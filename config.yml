@@ -8,3 +8,7 @@ db:
   password: secret
   dbname: auth_mfa
   sslmode: disable
+
+reglas:
+  host: localhost
+  grpc: 5092

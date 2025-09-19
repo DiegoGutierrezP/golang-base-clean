@@ -11,6 +11,7 @@ type (
 	Config struct {
 		Server *Server `mapstructure:"server"`
 		Db     *Db     `mapstructure:"db"`
+		Reglas *Reglas `mapstructure:"reglas"`
 	}
 
 	Server struct {
@@ -24,6 +25,11 @@ type (
 		Password string `mapstructure:"password"`
 		DBName   string `mapstructure:"dbname"`
 		SSLMode  string `mapstructure:"sslmode"`
+	}
+
+	Reglas struct {
+		Host string `mapstructure:"host"`
+		Grpc int    `mapstructure:"grpc"`
 	}
 )
 
