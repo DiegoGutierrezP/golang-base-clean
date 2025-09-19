@@ -23,6 +23,9 @@ func Bootstrap(config BootstrapConfig) {
 	routes.NewHealthRouter(api, "/v1/health").Setup()
 	routes.NewTodoRouter(api, "/v1/todos", config.DB).Setup()
 
+	routes.NewHelloRouter(api, "/v1/hello", config.Config.Reglas.Host, config.Config.Reglas.Grpc).Setup()
+	routes.NewTimeRouter(api, "/v1/time", config.Config.Reglas.Host, config.Config.Reglas.Grpc).Setup()
+
 	serverUrl := fmt.Sprintf(":%d", config.Config.Server.Port)
 	config.App.Run(serverUrl)
 }

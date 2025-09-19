@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func NewDatabase(conf *Config) *gorm.DB {
+func NewDatabase(conf Config) *gorm.DB {
 
 	dsn := fmt.Sprintf(
 		"host=%s user=%s password=%s dbname=%s port=%d sslmode=%s",
