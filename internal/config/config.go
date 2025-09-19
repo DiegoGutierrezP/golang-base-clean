@@ -29,10 +29,10 @@ type (
 
 var (
 	once           sync.Once
-	configInstance *Config
+	configInstance Config
 )
 
-func GetConfig() *Config {
+func GetConfig() Config {
 	once.Do(func() {
 		viper.SetConfigName("config")
 		viper.SetConfigType("yaml")

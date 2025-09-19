@@ -10,16 +10,18 @@ import (
 )
 
 type BootstrapConfig struct {
+	Prefix string
 	DB     *gorm.DB
 	App    *gin.Engine
-	Config *Config
+	Config Config
 }
 
-func Bootstrap(config *BootstrapConfig) {
+func Bootstrap(config BootstrapConfig) {
 	config.App.Use(middleware.ErrorHandler())
+	api := config.App.Group(config.Prefix)
 
-	routes.NewHealthRouter(config.App, "v1/health", config.DB).Setup()
-	routes.NewTodoRouter(config.App, "v1/todos", config.DB).Setup()
+	routes.NewHealthRouter(api, "/v1/health").Setup()
+	routes.NewTodoRouter(api, "/v1/todos", config.DB).Setup()
 
 	serverUrl := fmt.Sprintf(":%d", config.Config.Server.Port)
 	config.App.Run(serverUrl)
