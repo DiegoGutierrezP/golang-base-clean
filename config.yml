@@ -8,3 +8,6 @@ db:
   password: secret
   dbname: auth_mfa
   sslmode: disable
+
+calimaco:
+  authapi: https://auth-staging.calimaco.com/api/auth/login

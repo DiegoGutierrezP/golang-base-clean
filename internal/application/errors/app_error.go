@@ -21,6 +21,10 @@ func NewBadRequestException(msg string, detail string) *AppError {
 	return &AppError{StatusCode: http.StatusBadRequest, Message: msg, Detail: detail}
 }
 
+func NewUnauthorizedException(msg string, detail string) *AppError {
+	return &AppError{StatusCode: http.StatusUnauthorized, Message: msg, Detail: detail}
+}
+
 func NewNotFoundException(msg string, detail string) *AppError {
 	return &AppError{StatusCode: http.StatusNotFound, Message: msg, Detail: detail}
 }

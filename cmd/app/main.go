@@ -1,20 +1,21 @@
 package main
 
 import (
-	fmt "fmt"
-	config "msa-auth-mfa/internal/config"
+	"fmt"
+	app "msa-auth-mfa/internal"
+	"msa-auth-mfa/internal/config"
 )
 
 func main() {
 	cfg := config.GetConfig()
 	// db := config.NewDatabase(cfg)
-	app := config.NewGinServer(cfg)
+	server := config.NewGinServer(cfg)
 	prefix := "ms-mfa"
 
-	config.Bootstrap(config.BootstrapConfig{
+	app.Bootstrap(app.BootstrapConfig{
 		Prefix: prefix,
 		// DB:     db,
-		App:    app,
+		Server: server,
 		Config: cfg,
 	})
 

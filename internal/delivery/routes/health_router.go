@@ -1,7 +1,7 @@
 package routes
 
 import (
-	gin "github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin"
 )
 
 type HealthRouter struct {

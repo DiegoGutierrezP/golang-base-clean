@@ -9,8 +9,9 @@ import (
 
 type (
 	Config struct {
-		Server *Server `mapstructure:"server"`
-		Db     *Db     `mapstructure:"db"`
+		Server   *Server   `mapstructure:"server"`
+		Db       *Db       `mapstructure:"db"`
+		Calimaco *Calimaco `mapstructure:"calimaco"`
 	}
 
 	Server struct {
@@ -24,6 +25,10 @@ type (
 		Password string `mapstructure:"password"`
 		DBName   string `mapstructure:"dbname"`
 		SSLMode  string `mapstructure:"sslmode"`
+	}
+
+	Calimaco struct {
+		AuthApi string `mapstructure:"authapi"`
 	}
 )
 
