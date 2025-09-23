@@ -19,101 +19,101 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ReglaService_Validar_FullMethodName = "/ruler.ReglaService/Validar"
+	RulerService_Validate_FullMethodName = "/ruler.RulerService/Validate"
 )
 
-// ReglaServiceClient is the client API for ReglaService service.
+// RulerServiceClient is the client API for RulerService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-type ReglaServiceClient interface {
-	Validar(ctx context.Context, in *ValidacionRequest, opts ...grpc.CallOption) (*ValidacionResponse, error)
+type RulerServiceClient interface {
+	Validate(ctx context.Context, in *ValidationRequest, opts ...grpc.CallOption) (*ValidationResponse, error)
 }
 
-type reglaServiceClient struct {
+type rulerServiceClient struct {
 	cc grpc.ClientConnInterface
 }
 
-func NewReglaServiceClient(cc grpc.ClientConnInterface) ReglaServiceClient {
-	return &reglaServiceClient{cc}
+func NewRulerServiceClient(cc grpc.ClientConnInterface) RulerServiceClient {
+	return &rulerServiceClient{cc}
 }
 
-func (c *reglaServiceClient) Validar(ctx context.Context, in *ValidacionRequest, opts ...grpc.CallOption) (*ValidacionResponse, error) {
+func (c *rulerServiceClient) Validate(ctx context.Context, in *ValidationRequest, opts ...grpc.CallOption) (*ValidationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ValidacionResponse)
-	err := c.cc.Invoke(ctx, ReglaService_Validar_FullMethodName, in, out, cOpts...)
+	out := new(ValidationResponse)
+	err := c.cc.Invoke(ctx, RulerService_Validate_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// ReglaServiceServer is the server API for ReglaService service.
-// All implementations must embed UnimplementedReglaServiceServer
+// RulerServiceServer is the server API for RulerService service.
+// All implementations must embed UnimplementedRulerServiceServer
 // for forward compatibility.
-type ReglaServiceServer interface {
-	Validar(context.Context, *ValidacionRequest) (*ValidacionResponse, error)
-	mustEmbedUnimplementedReglaServiceServer()
+type RulerServiceServer interface {
+	Validate(context.Context, *ValidationRequest) (*ValidationResponse, error)
+	mustEmbedUnimplementedRulerServiceServer()
 }
 
-// UnimplementedReglaServiceServer must be embedded to have
+// UnimplementedRulerServiceServer must be embedded to have
 // forward compatible implementations.
 //
 // NOTE: this should be embedded by value instead of pointer to avoid a nil
 // pointer dereference when methods are called.
-type UnimplementedReglaServiceServer struct{}
+type UnimplementedRulerServiceServer struct{}
 
-func (UnimplementedReglaServiceServer) Validar(context.Context, *ValidacionRequest) (*ValidacionResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Validar not implemented")
+func (UnimplementedRulerServiceServer) Validate(context.Context, *ValidationRequest) (*ValidationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Validate not implemented")
 }
-func (UnimplementedReglaServiceServer) mustEmbedUnimplementedReglaServiceServer() {}
-func (UnimplementedReglaServiceServer) testEmbeddedByValue()                      {}
+func (UnimplementedRulerServiceServer) mustEmbedUnimplementedRulerServiceServer() {}
+func (UnimplementedRulerServiceServer) testEmbeddedByValue()                      {}
 
-// UnsafeReglaServiceServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to ReglaServiceServer will
+// UnsafeRulerServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to RulerServiceServer will
 // result in compilation errors.
-type UnsafeReglaServiceServer interface {
-	mustEmbedUnimplementedReglaServiceServer()
+type UnsafeRulerServiceServer interface {
+	mustEmbedUnimplementedRulerServiceServer()
 }
 
-func RegisterReglaServiceServer(s grpc.ServiceRegistrar, srv ReglaServiceServer) {
-	// If the following call pancis, it indicates UnimplementedReglaServiceServer was
+func RegisterRulerServiceServer(s grpc.ServiceRegistrar, srv RulerServiceServer) {
+	// If the following call pancis, it indicates UnimplementedRulerServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
 	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
 		t.testEmbeddedByValue()
 	}
-	s.RegisterService(&ReglaService_ServiceDesc, srv)
+	s.RegisterService(&RulerService_ServiceDesc, srv)
 }
 
-func _ReglaService_Validar_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ValidacionRequest)
+func _RulerService_Validate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ValidationRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ReglaServiceServer).Validar(ctx, in)
+		return srv.(RulerServiceServer).Validate(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ReglaService_Validar_FullMethodName,
+		FullMethod: RulerService_Validate_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ReglaServiceServer).Validar(ctx, req.(*ValidacionRequest))
+		return srv.(RulerServiceServer).Validate(ctx, req.(*ValidationRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-// ReglaService_ServiceDesc is the grpc.ServiceDesc for ReglaService service.
+// RulerService_ServiceDesc is the grpc.ServiceDesc for RulerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
-var ReglaService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "ruler.ReglaService",
-	HandlerType: (*ReglaServiceServer)(nil),
+var RulerService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "ruler.RulerService",
+	HandlerType: (*RulerServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "Validar",
-			Handler:    _ReglaService_Validar_Handler,
+			MethodName: "Validate",
+			Handler:    _RulerService_Validate_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

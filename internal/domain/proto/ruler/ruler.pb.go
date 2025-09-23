@@ -21,29 +21,29 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type ValidacionRequest struct {
+type ValidationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UsuarioId     string                 `protobuf:"bytes,1,opt,name=usuarioId,proto3" json:"usuarioId,omitempty"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`
 	Accion        string                 `protobuf:"bytes,2,opt,name=accion,proto3" json:"accion,omitempty"`
-	Parametros    map[string]string      `protobuf:"bytes,3,rep,name=parametros,proto3" json:"parametros,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Parameters    map[string]string      `protobuf:"bytes,3,rep,name=parameters,proto3" json:"parameters,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ValidacionRequest) Reset() {
-	*x = ValidacionRequest{}
+func (x *ValidationRequest) Reset() {
+	*x = ValidationRequest{}
 	mi := &file_ruler_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ValidacionRequest) String() string {
+func (x *ValidationRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ValidacionRequest) ProtoMessage() {}
+func (*ValidationRequest) ProtoMessage() {}
 
-func (x *ValidacionRequest) ProtoReflect() protoreflect.Message {
+func (x *ValidationRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_ruler_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -55,33 +55,33 @@ func (x *ValidacionRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ValidacionRequest.ProtoReflect.Descriptor instead.
-func (*ValidacionRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use ValidationRequest.ProtoReflect.Descriptor instead.
+func (*ValidationRequest) Descriptor() ([]byte, []int) {
 	return file_ruler_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *ValidacionRequest) GetUsuarioId() string {
+func (x *ValidationRequest) GetUserId() string {
 	if x != nil {
-		return x.UsuarioId
+		return x.UserId
 	}
 	return ""
 }
 
-func (x *ValidacionRequest) GetAccion() string {
+func (x *ValidationRequest) GetAccion() string {
 	if x != nil {
 		return x.Accion
 	}
 	return ""
 }
 
-func (x *ValidacionRequest) GetParametros() map[string]string {
+func (x *ValidationRequest) GetParameters() map[string]string {
 	if x != nil {
-		return x.Parametros
+		return x.Parameters
 	}
 	return nil
 }
 
-type ValidacionResponse struct {
+type ValidationResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	IsValid       bool                   `protobuf:"varint,1,opt,name=isValid,proto3" json:"isValid,omitempty"`
 	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
@@ -91,20 +91,20 @@ type ValidacionResponse struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ValidacionResponse) Reset() {
-	*x = ValidacionResponse{}
+func (x *ValidationResponse) Reset() {
+	*x = ValidationResponse{}
 	mi := &file_ruler_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ValidacionResponse) String() string {
+func (x *ValidationResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ValidacionResponse) ProtoMessage() {}
+func (*ValidationResponse) ProtoMessage() {}
 
-func (x *ValidacionResponse) ProtoReflect() protoreflect.Message {
+func (x *ValidationResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_ruler_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -116,33 +116,33 @@ func (x *ValidacionResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ValidacionResponse.ProtoReflect.Descriptor instead.
-func (*ValidacionResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use ValidationResponse.ProtoReflect.Descriptor instead.
+func (*ValidationResponse) Descriptor() ([]byte, []int) {
 	return file_ruler_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *ValidacionResponse) GetIsValid() bool {
+func (x *ValidationResponse) GetIsValid() bool {
 	if x != nil {
 		return x.IsValid
 	}
 	return false
 }
 
-func (x *ValidacionResponse) GetMessage() string {
+func (x *ValidationResponse) GetMessage() string {
 	if x != nil {
 		return x.Message
 	}
 	return ""
 }
 
-func (x *ValidacionResponse) GetErrorCode() string {
+func (x *ValidationResponse) GetErrorCode() string {
 	if x != nil {
 		return x.ErrorCode
 	}
 	return ""
 }
 
-func (x *ValidacionResponse) GetData() map[string]string {
+func (x *ValidationResponse) GetData() map[string]string {
 	if x != nil {
 		return x.Data
 	}
@@ -153,26 +153,26 @@ var File_ruler_proto protoreflect.FileDescriptor
 
 const file_ruler_proto_rawDesc = "" +
 	"\n" +
-	"\vruler.proto\x12\x05ruler\"\xd2\x01\n" +
-	"\x11ValidacionRequest\x12\x1c\n" +
-	"\tusuarioId\x18\x01 \x01(\tR\tusuarioId\x12\x16\n" +
+	"\vruler.proto\x12\x05ruler\"\xcc\x01\n" +
+	"\x11ValidationRequest\x12\x16\n" +
+	"\x06userId\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
 	"\x06accion\x18\x02 \x01(\tR\x06accion\x12H\n" +
 	"\n" +
-	"parametros\x18\x03 \x03(\v2(.ruler.ValidacionRequest.ParametrosEntryR\n" +
-	"parametros\x1a=\n" +
-	"\x0fParametrosEntry\x12\x10\n" +
+	"parameters\x18\x03 \x03(\v2(.ruler.ValidationRequest.ParametersEntryR\n" +
+	"parameters\x1a=\n" +
+	"\x0fParametersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd8\x01\n" +
-	"\x12ValidacionResponse\x12\x18\n" +
+	"\x12ValidationResponse\x12\x18\n" +
 	"\aisValid\x18\x01 \x01(\bR\aisValid\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12\x1c\n" +
 	"\terrorCode\x18\x03 \x01(\tR\terrorCode\x127\n" +
-	"\x04data\x18\x04 \x03(\v2#.ruler.ValidacionResponse.DataEntryR\x04data\x1a7\n" +
+	"\x04data\x18\x04 \x03(\v2#.ruler.ValidationResponse.DataEntryR\x04data\x1a7\n" +
 	"\tDataEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012N\n" +
-	"\fReglaService\x12>\n" +
-	"\aValidar\x12\x18.ruler.ValidacionRequest\x1a\x19.ruler.ValidacionResponseB#Z!internal/domain/proto/ruler;rulerb\x06proto3"
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012O\n" +
+	"\fRulerService\x12?\n" +
+	"\bValidate\x12\x18.ruler.ValidationRequest\x1a\x19.ruler.ValidationResponseB#Z!internal/domain/proto/ruler;rulerb\x06proto3"
 
 var (
 	file_ruler_proto_rawDescOnce sync.Once
@@ -188,16 +188,16 @@ func file_ruler_proto_rawDescGZIP() []byte {
 
 var file_ruler_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_ruler_proto_goTypes = []any{
-	(*ValidacionRequest)(nil),  // 0: ruler.ValidacionRequest
-	(*ValidacionResponse)(nil), // 1: ruler.ValidacionResponse
-	nil,                        // 2: ruler.ValidacionRequest.ParametrosEntry
-	nil,                        // 3: ruler.ValidacionResponse.DataEntry
+	(*ValidationRequest)(nil),  // 0: ruler.ValidationRequest
+	(*ValidationResponse)(nil), // 1: ruler.ValidationResponse
+	nil,                        // 2: ruler.ValidationRequest.ParametersEntry
+	nil,                        // 3: ruler.ValidationResponse.DataEntry
 }
 var file_ruler_proto_depIdxs = []int32{
-	2, // 0: ruler.ValidacionRequest.parametros:type_name -> ruler.ValidacionRequest.ParametrosEntry
-	3, // 1: ruler.ValidacionResponse.data:type_name -> ruler.ValidacionResponse.DataEntry
-	0, // 2: ruler.ReglaService.Validar:input_type -> ruler.ValidacionRequest
-	1, // 3: ruler.ReglaService.Validar:output_type -> ruler.ValidacionResponse
+	2, // 0: ruler.ValidationRequest.parameters:type_name -> ruler.ValidationRequest.ParametersEntry
+	3, // 1: ruler.ValidationResponse.data:type_name -> ruler.ValidationResponse.DataEntry
+	0, // 2: ruler.RulerService.Validate:input_type -> ruler.ValidationRequest
+	1, // 3: ruler.RulerService.Validate:output_type -> ruler.ValidationResponse
 	3, // [3:4] is the sub-list for method output_type
 	2, // [2:3] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name

@@ -6,20 +6,20 @@ import (
 
 	grpccli "msa-auth-mfa/internal/infrastructure/grpc"
 
-	"github.com/gin-gonic/gin"
+	gin "github.com/gin-gonic/gin"
 )
 
-type ReglaController struct {
+type RulerController struct {
 	host string
 	port int
 }
 
-func NewReglaController(host string, port int) *ReglaController {
-	return &ReglaController{host: host, port: port}
+func NewRulerController(host string, port int) *RulerController {
+	return &RulerController{host: host, port: port}
 }
 
-func (ctrl *ReglaController) Validar(c *gin.Context) {
-	usuarioId := c.Param("usuarioId")
+func (ctrl *RulerController) Validate(c *gin.Context) {
+	userId := c.Param("usurId")
 	accion := c.Param("accion")
 
 	params := map[string]string{}
@@ -31,7 +31,7 @@ func (ctrl *ReglaController) Validar(c *gin.Context) {
 
 	addr := fmt.Sprintf("%s:%d", ctrl.host, ctrl.port)
 
-	res, err := grpccli.CallSayRuler(addr, usuarioId, accion, params)
+	res, err := grpccli.CallSayRuler(addr, userId, accion, params)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

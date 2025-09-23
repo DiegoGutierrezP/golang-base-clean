@@ -4,17 +4,17 @@ package ruler;
 
 option go_package = "internal/domain/proto/ruler;ruler";
 
-service ReglaService {
-  rpc Validar (ValidacionRequest) returns (ValidacionResponse);
+service RulerService {
+  rpc Validate (ValidationRequest) returns (ValidationResponse);
 }
 
-message ValidacionRequest {
-  string usuarioId = 1;
+message ValidationRequest {
+  string userId = 1;
   string accion = 2;
-  map<string, string> parametros = 3;
+  map<string, string> parameters = 3;
 }
 
-message ValidacionResponse {
+message ValidationResponse {
   bool isValid = 1;
   string message = 2;
   string errorCode = 3;

@@ -6,21 +6,21 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type ReglaRouter struct {
+type RulerRouter struct {
 	Router *gin.RouterGroup
 	Host   string
 	Port   int
 }
 
-func NewRulerRouter(router *gin.RouterGroup, baseUrl string, host string, port int) *ReglaRouter {
-	return &ReglaRouter{
+func NewRulerRouter(router *gin.RouterGroup, baseUrl string, host string, port int) *RulerRouter {
+	return &RulerRouter{
 		Router: router.Group(baseUrl),
 		Host:   host,
 		Port:   port,
 	}
 }
 
-func (r *ReglaRouter) Setup() {
-	reglaCtrl := controllers.NewReglaController(r.Host, r.Port)
-	r.Router.GET("/:usuarioId/:accion", reglaCtrl.Validar)
+func (r *RulerRouter) Setup() {
+	reglaCtrl := controllers.NewRulerController(r.Host, r.Port)
+	r.Router.GET("/:usurId/:accion", reglaCtrl.Validate)
 }
