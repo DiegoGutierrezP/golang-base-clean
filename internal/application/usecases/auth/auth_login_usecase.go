@@ -68,28 +68,9 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (any, error) 
 	}
 
 	if requireTwoFAA {
-		challengeId := uuid.New().String()
-		challengeId = fmt.Sprintf("%v:%v", user.ID, challengeId)
-
-		redisKey := fmt.Sprintf("mfa:%v", challengeId)
-		fmt.Println(redisKey)
-
-		now := time.Now().UTC()
-		payload := dtos.AuthLoginPayload{
-			UserId:          int(user.ID),
-			CalimacoId:      calimacoUser.UserID,
-			CalimacoSession: calimacoUser.Session,
-			CreatedAt:       now,
-			UpdatedAt:       now,
-		}
-
-		dataBytes, err := json.Marshal(payload)
+		challengeId, err := uc.generateChallenge(user, calimacoUser)
 		if err != nil {
-			return nil, appErrors.NewInternalException("Error al codificar la data ", err)
-		}
-
-		if err := uc.redisService.Set(redisKey, string(dataBytes), 300); err != nil {
-			return nil, appErrors.NewInternalException("Error al insertar a redis ", err)
+			return nil, err
 		}
 
 		return challengeId, nil
@@ -118,4 +99,32 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 	}
 
 	return user, nil
+}
+
+func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser dtos.CalimacoLoginUser) (string, error) {
+	challengeId := uuid.New().String()
+	challengeId = fmt.Sprintf("%v:%v", user.ID, challengeId)
+
+	redisKey := fmt.Sprintf("mfa:%v", challengeId)
+	fmt.Println(redisKey)
+
+	now := time.Now().UTC()
+	payload := dtos.AuthLoginPayload{
+		UserId:          int(user.ID),
+		CalimacoId:      calimacoUser.UserID,
+		CalimacoSession: calimacoUser.Session,
+		CreatedAt:       now,
+		UpdatedAt:       now,
+	}
+
+	dataBytes, err := json.Marshal(payload)
+	if err != nil {
+		return "", appErrors.NewInternalException("Error al codificar la data ", err)
+	}
+
+	if err := uc.redisService.Set(redisKey, string(dataBytes), 300); err != nil {
+		return "", appErrors.NewInternalException("Error al insertar a redis ", err)
+	}
+
+	return challengeId, nil
 }
