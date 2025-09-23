@@ -1,4 +1,5 @@
 server:
+  env: desarrollo
   port: 3090
 
 db:

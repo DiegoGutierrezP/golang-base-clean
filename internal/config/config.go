@@ -15,7 +15,8 @@ type (
 	}
 
 	Server struct {
-		Port int `mapstructure:"port"`
+		Port int    `mapstructure:"port"`
+		Env  string `mapstructure:"env"`
 	}
 
 	Db struct {
