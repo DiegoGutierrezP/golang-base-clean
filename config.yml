@@ -10,6 +10,6 @@ db:
   dbname: auth_mfa
   sslmode: disable
 
-reglas:
+rulerEngine:
   host: localhost
   grpc: 5092

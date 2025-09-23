@@ -9,9 +9,9 @@ import (
 
 type (
 	Config struct {
-		Server *Server `mapstructure:"server"`
-		Db     *Db     `mapstructure:"db"`
-		Reglas *Reglas `mapstructure:"reglas"`
+		Server      *Server      `mapstructure:"server"`
+		Db          *Db          `mapstructure:"db"`
+		RulerEngine *RulerEngine `mapstructure:"RulerEngine"`
 	}
 
 	Server struct {
@@ -28,7 +28,7 @@ type (
 		SSLMode  string `mapstructure:"sslmode"`
 	}
 
-	Reglas struct {
+	RulerEngine struct {
 		Host string `mapstructure:"host"`
 		Grpc int    `mapstructure:"grpc"`
 	}
