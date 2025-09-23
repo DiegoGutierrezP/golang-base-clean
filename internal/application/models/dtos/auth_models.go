@@ -3,13 +3,12 @@ package dtos
 import "time"
 
 type (
-	AuthLoginTokenPayload struct {
-		UserId     int       `json:"user_id"`
-		CalimacoId int       `json:"calimaco_id"`
-		Alias      string    `json:"alias"`
-		Email      string    `json:"email"`
-		Password   string    `json:"password"`
-		Iat        time.Time `json:"iat"`
-		Exp        time.Time `json:"exp"`
+	AuthLoginPayload struct {
+		UserId          int       `json:"user_id"`
+		CalimacoId      int       `json:"calimaco_id"`
+		CalimacoSession string    `json:"calimaco_session"`
+		OtpHash         *string   `json:"otp_hash"`
+		CreatedAt       time.Time `json:"created_at"`
+		UpdatedAt       time.Time `json:"updated_at"`
 	}
 )

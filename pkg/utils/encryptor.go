@@ -17,6 +17,12 @@ func GenerateKey(n int) ([]byte, error) {
 	return key, err
 }
 
+func GenerateClientSecret() string {
+	key := make([]byte, 20) // 160 bits recomendado
+	_, _ = rand.Read(key)
+	return base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(key)
+}
+
 // Encriptar usando AES-GCM, devuelve ciphertext codificado en base64
 func EncryptAESGCM(plain []byte, key []byte) (string, error) {
 	block, err := aes.NewCipher(key)

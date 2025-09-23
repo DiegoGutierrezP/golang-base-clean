@@ -43,7 +43,7 @@ func (ctrl *TodoController) Register(c *gin.Context) {
 	var insertTodo requests.InsertTodoDto
 
 	if err := c.ShouldBindJSON(&insertTodo); err != nil {
-		c.Error(appErrors.NewBadRequestException("datos inválidos", err.Error()))
+		c.Error(appErrors.NewBadRequestException("datos inválidos", err))
 		return
 	}
 

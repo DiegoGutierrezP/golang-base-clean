@@ -25,7 +25,7 @@ func (uc *TodoInsertUseCase) Execute(request *requests.InsertTodoDto) (*entities
 
 	if err := uc.todoRepository.Create(todo); err != nil {
 		// c.Log.WithError(err).Error("failed to create address")
-		return nil, appErrors.NewInternalException("no se pudo registrar el todo", err.Error())
+		return nil, appErrors.NewInternalException("no se pudo registrar el todo", err)
 	}
 
 	return todo, nil

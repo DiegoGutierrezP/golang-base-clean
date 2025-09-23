@@ -2,8 +2,13 @@ package dtos
 
 type CalimacoLoginUser struct {
 	Alias           string  `json:"alias"`
+	Affiliate       any     `json:"affiliate"`
 	UserID          int     `json:"user"`
 	Email           string  `json:"email"`
+	Mobile          string  `json:"mobile"`
+	FirstName       string  `json:"firstName"`
+	LastName        string  `json:"lastName"`
+	Gender          string  `json:"gender"`
 	Status          string  `json:"status"`
 	Db              int     `json:"db"`
 	Country         string  `json:"country"`
@@ -27,5 +32,15 @@ type CalimacoLoginResponse struct {
 	Ip          string            `json:"ip"`
 	Code        int               `json:"code"`
 	Description string            `json:"description"`
+	User        CalimacoLoginUser `json:"user"`
+}
+
+type CalimacoUserDetailResponse struct {
+	Type        string            `json:"type"`
+	Company     string            `json:"company"`
+	Event       string            `json:"event"`
+	Result      string            `json:"result"`
+	Ip          string            `json:"ip"`
+	Description *string           `json:"description"`
 	User        CalimacoLoginUser `json:"user"`
 }

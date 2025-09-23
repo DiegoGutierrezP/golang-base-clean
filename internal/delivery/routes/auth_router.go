@@ -33,14 +33,16 @@ func (r *AuthRouter) Setup() {
 	calimacoGateway := gateways.NewCalimacoGateway(r.CalimacoConfig.ApiUrl, r.CalimacoConfig.AuthApiUrl)
 
 	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, userRepository, r.Redis)
-	verifyLoginUseCase := auth.NewVerifyLoginUseCase(userRepository)
+	mfaChallengeUseCase := auth.NewMfaChallengeUseCase(calimacoGateway, userRepository, r.Redis)
+	mfaVerifyUseCase := auth.NewMfaVerifyUseCase(calimacoGateway, userRepository, r.Redis)
 
-	authController := controllers.NewAuthController(authLoginUseCase, verifyLoginUseCase)
+	authController := controllers.NewAuthController(authLoginUseCase, mfaChallengeUseCase, mfaVerifyUseCase)
 
 	r.registerRoutes(authController)
 }
 
 func (r *AuthRouter) registerRoutes(authController *controllers.AuthController) {
 	r.Router.POST("/login", authController.Login)
-	r.Router.POST("/login/verify", authController.VerifyLogin)
+	r.Router.POST("/mfa/challenge", authController.MfaChallenge)
+	r.Router.POST("/mfa/verify", authController.MfaVerify)
 }

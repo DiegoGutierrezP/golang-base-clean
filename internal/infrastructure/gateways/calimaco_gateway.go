@@ -49,15 +49,15 @@ func (s *CalimacoGateway) Login(alias string, password string, captcha string, c
 		return nil, fmt.Errorf("error parseando JSON: %w", err)
 	}
 
-	if loginResp.Result != "OK" {
-		return nil, fmt.Errorf("API Error: %s", loginResp.Description)
-	}
+	// if loginResp.Result != "OK" {
+	// 	return nil, fmt.Errorf("API Error: %s", loginResp.Description)
+	// }
 
 	return &loginResp, nil
 
 }
 
-func (s *CalimacoGateway) GetUserDetails(session string, company string) (any, error) {
+func (s *CalimacoGateway) GetUserDetails(session string, company string) (*dtos.CalimacoUserDetailResponse, error) {
 	data := url.Values{}
 	data.Set("session", session)
 	data.Set("company", company)
@@ -76,5 +76,18 @@ func (s *CalimacoGateway) GetUserDetails(session string, company string) (any, e
 		return nil, fmt.Errorf("error leyendo respuesta: %w", err)
 	}
 
-	return body, nil
+	var apiResp dtos.CalimacoUserDetailResponse
+	if err := json.Unmarshal(body, &apiResp); err != nil {
+		return nil, fmt.Errorf("error parseando JSON: %w", err)
+	}
+
+	// if apiResp.Result != "OK" {
+	// 	desc := ""
+	// 	if apiResp.Description != nil {
+	// 		desc = *apiResp.Description
+	// 	}
+	// 	return nil, fmt.Errorf("API Error: %s", desc)
+	// }
+
+	return &apiResp, nil
 }
