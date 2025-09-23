@@ -9,5 +9,11 @@ db:
   dbname: auth_mfa
   sslmode: disable
 
+redis:
+  host: localhost
+  port: 6379
+  password:
+
 calimaco:
-  authapi: https://auth-staging.calimaco.com/api/auth/login
+  authapiurl: https://auth-staging.calimaco.com/api/auth/login
+  apiurl: https://api-staging.calimaco.com/api

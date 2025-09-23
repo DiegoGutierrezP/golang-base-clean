@@ -4,7 +4,9 @@ import (
 	"msa-auth-mfa/internal/application/usecases/auth"
 	"msa-auth-mfa/internal/config"
 	"msa-auth-mfa/internal/delivery/controllers"
-	"msa-auth-mfa/internal/infrastructure/services"
+	"msa-auth-mfa/internal/infrastructure/cache"
+	"msa-auth-mfa/internal/infrastructure/gateways"
+	"msa-auth-mfa/internal/infrastructure/repositories"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -13,27 +15,32 @@ import (
 type AuthRouter struct {
 	Router         *gin.RouterGroup
 	DB             *gorm.DB
+	Redis          *cache.RedisCache
 	CalimacoConfig *config.Calimaco
 }
 
-func NewAuthRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, calimacoConfig *config.Calimaco) *AuthRouter {
+func NewAuthRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, redis *cache.RedisCache, calimacoConfig *config.Calimaco) *AuthRouter {
 	return &AuthRouter{
 		Router:         router.Group(baseUrl),
 		DB:             db,
 		CalimacoConfig: calimacoConfig,
+		Redis:          redis,
 	}
 }
 
 func (r *AuthRouter) Setup() {
-	calimacoService := services.NewCalimacoService(r.CalimacoConfig.AuthApi)
+	userRepository := repositories.NewUserRepository(r.DB)
+	calimacoGateway := gateways.NewCalimacoGateway(r.CalimacoConfig.ApiUrl, r.CalimacoConfig.AuthApiUrl)
 
-	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoService)
+	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, userRepository, r.Redis)
+	verifyLoginUseCase := auth.NewVerifyLoginUseCase(userRepository)
 
-	authController := controllers.NewAuthController(authLoginUseCase)
+	authController := controllers.NewAuthController(authLoginUseCase, verifyLoginUseCase)
 
 	r.registerRoutes(authController)
 }
 
 func (r *AuthRouter) registerRoutes(authController *controllers.AuthController) {
 	r.Router.POST("/login", authController.Login)
+	r.Router.POST("/login/verify", authController.VerifyLogin)
 }

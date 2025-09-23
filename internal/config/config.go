@@ -12,6 +12,7 @@ type (
 		Server   *Server   `mapstructure:"server"`
 		Db       *Db       `mapstructure:"db"`
 		Calimaco *Calimaco `mapstructure:"calimaco"`
+		Redis    *Redis    `mapstructure:"redis"`
 	}
 
 	Server struct {
@@ -27,8 +28,15 @@ type (
 		SSLMode  string `mapstructure:"sslmode"`
 	}
 
+	Redis struct {
+		Host     string `mapstructure:"host"`
+		Port     int    `mapstructure:"port"`
+		Password string `mapstructure:"password"`
+	}
+
 	Calimaco struct {
-		AuthApi string `mapstructure:"authapi"`
+		AuthApiUrl string `mapstructure:"authapiurl"`
+		ApiUrl     string `mapstructure:"apiurl"`
 	}
 )
 

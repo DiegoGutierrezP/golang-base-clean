@@ -12,14 +12,17 @@ import (
 )
 
 type AuthController struct {
-	authLoginUseCase *auth.AuthLoginUseCase
+	authLoginUseCase   *auth.AuthLoginUseCase
+	verifyLoginUseCase *auth.VerifyLoginUseCase
 }
 
 func NewAuthController(
 	authLoginUseCase *auth.AuthLoginUseCase,
+	verifyLoginUseCase *auth.VerifyLoginUseCase,
 ) *AuthController {
 	return &AuthController{
-		authLoginUseCase: authLoginUseCase,
+		authLoginUseCase:   authLoginUseCase,
+		verifyLoginUseCase: verifyLoginUseCase,
 	}
 }
 
@@ -39,6 +42,26 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 
 	c.JSON(http.StatusOK, responses.ApiResponse{
 		Message: "login correcto",
+		Data:    resp,
+	})
+}
+
+func (ctrl *AuthController) VerifyLogin(c *gin.Context) {
+	var request requests.AuthVerifyLoginRequest
+
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.Error(appErrors.NewBadRequestException("datos inválidos", err.Error()))
+		return
+	}
+
+	resp, err := ctrl.verifyLoginUseCase.Execute(&request)
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, responses.ApiResponse{
+		Message: "oka",
 		Data:    resp,
 	})
 }
