@@ -9,14 +9,16 @@ import (
 
 type (
 	Config struct {
-		Server   *Server   `mapstructure:"server"`
-		Db       *Db       `mapstructure:"db"`
-		Calimaco *Calimaco `mapstructure:"calimaco"`
-		Redis    *Redis    `mapstructure:"redis"`
+		Server      *Server      `mapstructure:"server"`
+		Db          *Db          `mapstructure:"db"`
+		Calimaco    *Calimaco    `mapstructure:"calimaco"`
+		Redis       *Redis       `mapstructure:"redis"`
+		RulerEngine *RulerEngine `mapstructure:"RulerEngine"`
 	}
 
 	Server struct {
-		Port int `mapstructure:"port"`
+		Port int    `mapstructure:"port"`
+		Env  string `mapstructure:"env"`
 	}
 
 	Db struct {
@@ -37,6 +39,11 @@ type (
 	Calimaco struct {
 		AuthApiUrl string `mapstructure:"authapiurl"`
 		ApiUrl     string `mapstructure:"apiurl"`
+	}
+
+	RulerEngine struct {
+		Host string `mapstructure:"host"`
+		Grpc int    `mapstructure:"grpc"`
 	}
 )
 

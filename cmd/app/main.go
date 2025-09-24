@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	app "msa-auth-mfa/internal"
 	"msa-auth-mfa/internal/config"
 
@@ -25,6 +24,4 @@ func main() {
 		Config: cfg,
 		Redis:  redis,
 	})
-
-	fmt.Println("Servidor en puerto:", cfg.Server.Port)
 }

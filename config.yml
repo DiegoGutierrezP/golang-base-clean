@@ -1,4 +1,5 @@
 server:
+  env: desarrollo
   port: 3090
 
 db:
@@ -17,3 +18,7 @@ redis:
 calimaco:
   authapiurl: https://auth-staging.calimaco.com/api/auth/login
   apiurl: https://api-staging.calimaco.com/api
+
+rulerEngine:
+  host: localhost
+  grpc: 5092
