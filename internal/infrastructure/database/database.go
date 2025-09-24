@@ -1,13 +1,14 @@
-package config
+package database
 
 import (
 	"fmt"
+	"msa-auth-mfa/internal/config"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
-func NewDatabase(conf *Config) *gorm.DB {
+func NewDatabase(conf *config.Config) *gorm.DB {
 
 	dsn := fmt.Sprintf(
 		"host=%s user=%s password=%s dbname=%s port=%d sslmode=%s",

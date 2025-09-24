@@ -1,6 +1,10 @@
 package repositories
 
-import "gorm.io/gorm"
+import (
+	"errors"
+
+	"gorm.io/gorm"
+)
 
 type Repository[T any] struct {
 	DB *gorm.DB
@@ -24,8 +28,21 @@ func (r *Repository[T]) CountById(id any) (int64, error) {
 	return total, err
 }
 
-func (r *Repository[T]) FindById(entity *T, id any) error {
-	return r.DB.Where("id = ?", id).Take(entity).Error
+// func (r *Repository[T]) FindById(entity *T, id any) error {
+// 	return r.DB.Where("id = ?", id).Take(entity).Error
+// }
+
+func (r *Repository[T]) FindById(id any) (*T, error) {
+	var entity T
+	result := r.DB.Where("id = ?", id).First(&entity)
+
+	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if result.Error != nil {
+		return nil, result.Error
+	}
+	return &entity, nil
 }
 
 func (r *Repository[T]) FindAll() ([]T, error) {

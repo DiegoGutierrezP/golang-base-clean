@@ -9,12 +9,16 @@ import (
 
 type (
 	Config struct {
-		Server *Server `mapstructure:"server"`
-		Db     *Db     `mapstructure:"db"`
+		Server      *Server      `mapstructure:"server"`
+		Db          *Db          `mapstructure:"db"`
+		Calimaco    *Calimaco    `mapstructure:"calimaco"`
+		Redis       *Redis       `mapstructure:"redis"`
+		RulerEngine *RulerEngine `mapstructure:"RulerEngine"`
 	}
 
 	Server struct {
-		Port int `mapstructure:"port"`
+		Port int    `mapstructure:"port"`
+		Env  string `mapstructure:"env"`
 	}
 
 	Db struct {
@@ -25,14 +29,30 @@ type (
 		DBName   string `mapstructure:"dbname"`
 		SSLMode  string `mapstructure:"sslmode"`
 	}
+
+	Redis struct {
+		Host     string `mapstructure:"host"`
+		Port     int    `mapstructure:"port"`
+		Password string `mapstructure:"password"`
+	}
+
+	Calimaco struct {
+		AuthApiUrl string `mapstructure:"authapiurl"`
+		ApiUrl     string `mapstructure:"apiurl"`
+	}
+
+	RulerEngine struct {
+		Host string `mapstructure:"host"`
+		Grpc int    `mapstructure:"grpc"`
+	}
 )
 
 var (
 	once           sync.Once
-	configInstance *Config
+	configInstance Config
 )
 
-func GetConfig() *Config {
+func GetConfig() Config {
 	once.Do(func() {
 		viper.SetConfigName("config")
 		viper.SetConfigType("yaml")

@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package ruler;
+
+option go_package = "internal/domain/proto/ruler;ruler";
+
+service RulerService {
+  rpc Blacklist (BlacklistReq) returns (BlacklistRes);
+}
+
+message BlacklistReq {
+  string ip_address = 1;
+}
+
+message BlacklistRes {
+  bool isValid = 1;
+  string message = 2;
+  string errorCode = 3;
+  map<string, string> data = 4;
+}
