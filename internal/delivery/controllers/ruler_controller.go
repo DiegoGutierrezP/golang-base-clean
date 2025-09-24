@@ -18,9 +18,8 @@ func NewRulerController(host string, port int) *RulerController {
 	return &RulerController{host: host, port: port}
 }
 
-func (ctrl *RulerController) Validate(c *gin.Context) {
-	userId := c.Param("usurId")
-	accion := c.Param("accion")
+func (ctrl *RulerController) Blacklist(c *gin.Context) {
+	ip_address := c.Param("ip_address")
 
 	params := map[string]string{}
 	for key, values := range c.Request.URL.Query() {
@@ -30,8 +29,7 @@ func (ctrl *RulerController) Validate(c *gin.Context) {
 	}
 
 	addr := fmt.Sprintf("%s:%d", ctrl.host, ctrl.port)
-
-	res, err := grpccli.CallSayRuler(addr, userId, accion, params)
+	res, err := grpccli.CallSayRuler(addr, ip_address)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

@@ -21,29 +21,27 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type ValidationRequest struct {
+type BlacklistReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`
-	Accion        string                 `protobuf:"bytes,2,opt,name=accion,proto3" json:"accion,omitempty"`
-	Parameters    map[string]string      `protobuf:"bytes,3,rep,name=parameters,proto3" json:"parameters,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	IpAddress     string                 `protobuf:"bytes,1,opt,name=ip_address,json=ipAddress,proto3" json:"ip_address,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ValidationRequest) Reset() {
-	*x = ValidationRequest{}
+func (x *BlacklistReq) Reset() {
+	*x = BlacklistReq{}
 	mi := &file_ruler_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ValidationRequest) String() string {
+func (x *BlacklistReq) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ValidationRequest) ProtoMessage() {}
+func (*BlacklistReq) ProtoMessage() {}
 
-func (x *ValidationRequest) ProtoReflect() protoreflect.Message {
+func (x *BlacklistReq) ProtoReflect() protoreflect.Message {
 	mi := &file_ruler_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -55,33 +53,19 @@ func (x *ValidationRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ValidationRequest.ProtoReflect.Descriptor instead.
-func (*ValidationRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use BlacklistReq.ProtoReflect.Descriptor instead.
+func (*BlacklistReq) Descriptor() ([]byte, []int) {
 	return file_ruler_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *ValidationRequest) GetUserId() string {
+func (x *BlacklistReq) GetIpAddress() string {
 	if x != nil {
-		return x.UserId
+		return x.IpAddress
 	}
 	return ""
 }
 
-func (x *ValidationRequest) GetAccion() string {
-	if x != nil {
-		return x.Accion
-	}
-	return ""
-}
-
-func (x *ValidationRequest) GetParameters() map[string]string {
-	if x != nil {
-		return x.Parameters
-	}
-	return nil
-}
-
-type ValidationResponse struct {
+type BlacklistRes struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	IsValid       bool                   `protobuf:"varint,1,opt,name=isValid,proto3" json:"isValid,omitempty"`
 	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
@@ -91,20 +75,20 @@ type ValidationResponse struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ValidationResponse) Reset() {
-	*x = ValidationResponse{}
+func (x *BlacklistRes) Reset() {
+	*x = BlacklistRes{}
 	mi := &file_ruler_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ValidationResponse) String() string {
+func (x *BlacklistRes) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ValidationResponse) ProtoMessage() {}
+func (*BlacklistRes) ProtoMessage() {}
 
-func (x *ValidationResponse) ProtoReflect() protoreflect.Message {
+func (x *BlacklistRes) ProtoReflect() protoreflect.Message {
 	mi := &file_ruler_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -116,33 +100,33 @@ func (x *ValidationResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ValidationResponse.ProtoReflect.Descriptor instead.
-func (*ValidationResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use BlacklistRes.ProtoReflect.Descriptor instead.
+func (*BlacklistRes) Descriptor() ([]byte, []int) {
 	return file_ruler_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *ValidationResponse) GetIsValid() bool {
+func (x *BlacklistRes) GetIsValid() bool {
 	if x != nil {
 		return x.IsValid
 	}
 	return false
 }
 
-func (x *ValidationResponse) GetMessage() string {
+func (x *BlacklistRes) GetMessage() string {
 	if x != nil {
 		return x.Message
 	}
 	return ""
 }
 
-func (x *ValidationResponse) GetErrorCode() string {
+func (x *BlacklistRes) GetErrorCode() string {
 	if x != nil {
 		return x.ErrorCode
 	}
 	return ""
 }
 
-func (x *ValidationResponse) GetData() map[string]string {
+func (x *BlacklistRes) GetData() map[string]string {
 	if x != nil {
 		return x.Data
 	}
@@ -153,26 +137,20 @@ var File_ruler_proto protoreflect.FileDescriptor
 
 const file_ruler_proto_rawDesc = "" +
 	"\n" +
-	"\vruler.proto\x12\x05ruler\"\xcc\x01\n" +
-	"\x11ValidationRequest\x12\x16\n" +
-	"\x06userId\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
-	"\x06accion\x18\x02 \x01(\tR\x06accion\x12H\n" +
+	"\vruler.proto\x12\x05ruler\"-\n" +
+	"\fBlacklistReq\x12\x1d\n" +
 	"\n" +
-	"parameters\x18\x03 \x03(\v2(.ruler.ValidationRequest.ParametersEntryR\n" +
-	"parameters\x1a=\n" +
-	"\x0fParametersEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd8\x01\n" +
-	"\x12ValidationResponse\x12\x18\n" +
+	"ip_address\x18\x01 \x01(\tR\tipAddress\"\xcc\x01\n" +
+	"\fBlacklistRes\x12\x18\n" +
 	"\aisValid\x18\x01 \x01(\bR\aisValid\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12\x1c\n" +
-	"\terrorCode\x18\x03 \x01(\tR\terrorCode\x127\n" +
-	"\x04data\x18\x04 \x03(\v2#.ruler.ValidationResponse.DataEntryR\x04data\x1a7\n" +
+	"\terrorCode\x18\x03 \x01(\tR\terrorCode\x121\n" +
+	"\x04data\x18\x04 \x03(\v2\x1d.ruler.BlacklistRes.DataEntryR\x04data\x1a7\n" +
 	"\tDataEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012O\n" +
-	"\fRulerService\x12?\n" +
-	"\bValidate\x12\x18.ruler.ValidationRequest\x1a\x19.ruler.ValidationResponseB#Z!internal/domain/proto/ruler;rulerb\x06proto3"
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012E\n" +
+	"\fRulerService\x125\n" +
+	"\tBlacklist\x12\x13.ruler.BlacklistReq\x1a\x13.ruler.BlacklistResB#Z!internal/domain/proto/ruler;rulerb\x06proto3"
 
 var (
 	file_ruler_proto_rawDescOnce sync.Once
@@ -186,23 +164,21 @@ func file_ruler_proto_rawDescGZIP() []byte {
 	return file_ruler_proto_rawDescData
 }
 
-var file_ruler_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_ruler_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_ruler_proto_goTypes = []any{
-	(*ValidationRequest)(nil),  // 0: ruler.ValidationRequest
-	(*ValidationResponse)(nil), // 1: ruler.ValidationResponse
-	nil,                        // 2: ruler.ValidationRequest.ParametersEntry
-	nil,                        // 3: ruler.ValidationResponse.DataEntry
+	(*BlacklistReq)(nil), // 0: ruler.BlacklistReq
+	(*BlacklistRes)(nil), // 1: ruler.BlacklistRes
+	nil,                  // 2: ruler.BlacklistRes.DataEntry
 }
 var file_ruler_proto_depIdxs = []int32{
-	2, // 0: ruler.ValidationRequest.parameters:type_name -> ruler.ValidationRequest.ParametersEntry
-	3, // 1: ruler.ValidationResponse.data:type_name -> ruler.ValidationResponse.DataEntry
-	0, // 2: ruler.RulerService.Validate:input_type -> ruler.ValidationRequest
-	1, // 3: ruler.RulerService.Validate:output_type -> ruler.ValidationResponse
-	3, // [3:4] is the sub-list for method output_type
-	2, // [2:3] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	2, // 0: ruler.BlacklistRes.data:type_name -> ruler.BlacklistRes.DataEntry
+	0, // 1: ruler.RulerService.Blacklist:input_type -> ruler.BlacklistReq
+	1, // 2: ruler.RulerService.Blacklist:output_type -> ruler.BlacklistRes
+	2, // [2:3] is the sub-list for method output_type
+	1, // [1:2] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_ruler_proto_init() }
@@ -216,7 +192,7 @@ func file_ruler_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ruler_proto_rawDesc), len(file_ruler_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

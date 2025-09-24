@@ -5,16 +5,14 @@ package ruler;
 option go_package = "internal/domain/proto/ruler;ruler";
 
 service RulerService {
-  rpc Validate (ValidationRequest) returns (ValidationResponse);
+  rpc Blacklist (BlacklistReq) returns (BlacklistRes);
 }
 
-message ValidationRequest {
-  string userId = 1;
-  string accion = 2;
-  map<string, string> parameters = 3;
+message BlacklistReq {
+  string ip_address = 1;
 }
 
-message ValidationResponse {
+message BlacklistRes {
   bool isValid = 1;
   string message = 2;
   string errorCode = 3;

@@ -19,14 +19,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RulerService_Validate_FullMethodName = "/ruler.RulerService/Validate"
+	RulerService_Blacklist_FullMethodName = "/ruler.RulerService/Blacklist"
 )
 
 // RulerServiceClient is the client API for RulerService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type RulerServiceClient interface {
-	Validate(ctx context.Context, in *ValidationRequest, opts ...grpc.CallOption) (*ValidationResponse, error)
+	Blacklist(ctx context.Context, in *BlacklistReq, opts ...grpc.CallOption) (*BlacklistRes, error)
 }
 
 type rulerServiceClient struct {
@@ -37,10 +37,10 @@ func NewRulerServiceClient(cc grpc.ClientConnInterface) RulerServiceClient {
 	return &rulerServiceClient{cc}
 }
 
-func (c *rulerServiceClient) Validate(ctx context.Context, in *ValidationRequest, opts ...grpc.CallOption) (*ValidationResponse, error) {
+func (c *rulerServiceClient) Blacklist(ctx context.Context, in *BlacklistReq, opts ...grpc.CallOption) (*BlacklistRes, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ValidationResponse)
-	err := c.cc.Invoke(ctx, RulerService_Validate_FullMethodName, in, out, cOpts...)
+	out := new(BlacklistRes)
+	err := c.cc.Invoke(ctx, RulerService_Blacklist_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +51,7 @@ func (c *rulerServiceClient) Validate(ctx context.Context, in *ValidationRequest
 // All implementations must embed UnimplementedRulerServiceServer
 // for forward compatibility.
 type RulerServiceServer interface {
-	Validate(context.Context, *ValidationRequest) (*ValidationResponse, error)
+	Blacklist(context.Context, *BlacklistReq) (*BlacklistRes, error)
 	mustEmbedUnimplementedRulerServiceServer()
 }
 
@@ -62,8 +62,8 @@ type RulerServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedRulerServiceServer struct{}
 
-func (UnimplementedRulerServiceServer) Validate(context.Context, *ValidationRequest) (*ValidationResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Validate not implemented")
+func (UnimplementedRulerServiceServer) Blacklist(context.Context, *BlacklistReq) (*BlacklistRes, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Blacklist not implemented")
 }
 func (UnimplementedRulerServiceServer) mustEmbedUnimplementedRulerServiceServer() {}
 func (UnimplementedRulerServiceServer) testEmbeddedByValue()                      {}
@@ -86,20 +86,20 @@ func RegisterRulerServiceServer(s grpc.ServiceRegistrar, srv RulerServiceServer)
 	s.RegisterService(&RulerService_ServiceDesc, srv)
 }
 
-func _RulerService_Validate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ValidationRequest)
+func _RulerService_Blacklist_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BlacklistReq)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(RulerServiceServer).Validate(ctx, in)
+		return srv.(RulerServiceServer).Blacklist(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: RulerService_Validate_FullMethodName,
+		FullMethod: RulerService_Blacklist_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RulerServiceServer).Validate(ctx, req.(*ValidationRequest))
+		return srv.(RulerServiceServer).Blacklist(ctx, req.(*BlacklistReq))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -112,8 +112,8 @@ var RulerService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*RulerServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "Validate",
-			Handler:    _RulerService_Validate_Handler,
+			MethodName: "Blacklist",
+			Handler:    _RulerService_Blacklist_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

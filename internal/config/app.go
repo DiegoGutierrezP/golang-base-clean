@@ -23,7 +23,7 @@ func Bootstrap(config BootstrapConfig) {
 
 	routes.NewHealthRouter(api, "/v1/health").Setup()
 	routes.NewTodoRouter(api, "/v1/todos", config.DB).Setup()
-	routes.NewRulerRouter(api, "/v1/ruler", config.Config.RulerEngine.Host, config.Config.RulerEngine.Grpc).Setup()
+	routes.NewRulerRouter(api, "/v1/ruler/blacklist", config.Config.RulerEngine.Host, config.Config.RulerEngine.Grpc).Setup()
 
 	for _, ri := range config.App.Routes() {
 		log.Printf("endpoint %s %s -> %s", ri.Method, ri.Path, ri.Handler)
