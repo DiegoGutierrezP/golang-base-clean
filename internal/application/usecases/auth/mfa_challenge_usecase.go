@@ -29,6 +29,7 @@ func NewMfaChallengeUseCase(calimacoGateway *gateways.CalimacoGateway, userRepos
 
 func (uc *MfaChallengeUseCase) Execute(rq *requests.AuthMfaChallengeRequest) (any, error) {
 	company := "ATP"
+
 	redisKey := fmt.Sprintf("mfa:%v", rq.ChallengeId)
 	redisValue, err := uc.redisService.Get(redisKey)
 

@@ -31,8 +31,8 @@ func NewAuthLoginUseCase(calimacoGateway *gateways.CalimacoGateway, userReposito
 }
 
 func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (any, error) {
-
 	company := "ATP"
+
 	resp, err := uc.calimacoGateway.Login(rq.Alias, rq.Password, rq.Captcha, company)
 
 	if err != nil {
@@ -55,8 +55,10 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (any, error) 
 		return nil, appErrors.NewInternalException("Error al buscar al usuario en nuestra bd ", err)
 	}
 
+	// if user exist in db,  the 2FA step depends on the value of the TwoFAActive column.
 	requireTwoFAA := user != nil && user.TwoFAActive
 
+	// if user doesnt exist in DB , register them
 	if user == nil {
 		user, err = uc.registerUser(calimacoUser)
 
@@ -64,9 +66,11 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (any, error) 
 			return nil, err
 		}
 
+		//if user is new in mfa, the 2FA step is required
 		requireTwoFAA = true
 	}
 
+	// if the 2FA step is active, we must generate a challenge
 	if requireTwoFAA {
 		challengeId, err := uc.generateChallenge(user, calimacoUser)
 		if err != nil {
@@ -76,6 +80,7 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (any, error) 
 		return challengeId, nil
 	}
 
+	//TODO: define format response
 	return calimacoUser, nil
 }
 

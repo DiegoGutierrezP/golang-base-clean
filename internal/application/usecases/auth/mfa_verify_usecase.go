@@ -61,6 +61,9 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.AuthMfaVerifyRequest) (any, err
 		return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", err)
 	}
 
+	// agregar la session generada en el login
+	userData.User.Session = payload.CalimacoSession
+
 	uc.redisService.Delete(redisKey)
 
 	return userData.User, nil
