@@ -33,7 +33,7 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 	var loginRequest requests.AuthLoginRequest
 
 	if err := c.ShouldBindJSON(&loginRequest); err != nil {
-		c.Error(appErrors.NewBadRequestException("datos inválidos", err))
+		c.Error(appErrors.NewBadRequestException("datos inválidos", "", err))
 		return
 	}
 
@@ -44,8 +44,9 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, responses.ApiResponse{
-		Message: "login correcto",
-		Data:    resp,
+		Code:    resp.Code,
+		Message: resp.Message,
+		Data:    resp.Data,
 	})
 }
 
@@ -53,7 +54,7 @@ func (ctrl *AuthController) MfaChallenge(c *gin.Context) {
 	var request requests.AuthMfaChallengeRequest
 
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.Error(appErrors.NewBadRequestException("datos inválidos", err))
+		c.Error(appErrors.NewBadRequestException("datos inválidos", "", err))
 		return
 	}
 
@@ -64,8 +65,9 @@ func (ctrl *AuthController) MfaChallenge(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, responses.ApiResponse{
-		Message: "oka",
-		Data:    resp,
+		Code:    resp.Code,
+		Message: resp.Message,
+		Data:    resp.Data,
 	})
 }
 
@@ -84,7 +86,8 @@ func (ctrl *AuthController) MfaVerify(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, responses.ApiResponse{
-		Message: "oka",
-		Data:    resp,
+		Code:    resp.Code,
+		Message: resp.Message,
+		Data:    resp.Data,
 	})
 }
