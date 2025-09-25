@@ -38,9 +38,9 @@ func ErrorHandler() gin.HandlerFunc {
 				}
 
 				c.JSON(appErr.StatusCode, responses.ApiResponse{
-					Code:    appErr.AppCode,
-					Message: appErr.Message,
-					Error:   errDetail,
+					Code:         appErr.AppCode,
+					Message:      appErr.Message,
+					ErrorDetails: errDetail,
 				})
 				c.Abort()
 				return
@@ -48,8 +48,8 @@ func ErrorHandler() gin.HandlerFunc {
 
 			// Si es error genérico, responde 500
 			c.JSON(http.StatusInternalServerError, responses.ApiResponse{
-				Message: "internal server error",
-				Error:   err.Error(),
+				Message:      "internal server error",
+				ErrorDetails: err.Error(),
 			})
 			c.Abort()
 		}
