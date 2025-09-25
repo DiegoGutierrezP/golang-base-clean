@@ -6,7 +6,9 @@ import (
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
-	"msa-auth-mfa/internal/domain/constants"
+	"msa-auth-mfa/internal/application/models/responses"
+	"msa-auth-mfa/internal/domain/constants/appcode"
+	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/cache"
 	"msa-auth-mfa/internal/infrastructure/gateways"
@@ -31,29 +33,31 @@ func NewAuthLoginUseCase(calimacoGateway *gateways.CalimacoGateway, userReposito
 	}
 }
 
-func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (any, error) {
+func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.UseCaseBaseResponse[any], error) {
 	company := "ATP"
 
-	resp, err := uc.calimacoGateway.Login(rq.Alias, rq.Password, rq.Captcha, company)
+	var response responses.UseCaseBaseResponse[any]
+
+	calimacoResponse, err := uc.calimacoGateway.Login(rq.Alias, rq.Password, rq.Captcha, company)
 
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Error al llamar la api calimaco ", err)
+		return nil, appErrors.NewBadRequestException("Error al llamar la api calimaco ", "", err)
 	}
 
-	if resp.Result != "OK" {
-		if resp.Code == 2 {
-			return nil, appErrors.NewUnauthorizedException("Credenciales inválidas", nil)
+	if calimacoResponse.Result != "OK" {
+		if calimacoResponse.Code == 2 {
+			return nil, appErrors.NewUnauthorizedException("Credenciales inválidas", appcode.AuthInvalidCredentials, nil)
 		}
-		return nil, appErrors.NewBadRequestException("Hubo un error en el login", nil)
+		return nil, appErrors.NewBadRequestException("Hubo un error en el login", "", nil)
 	}
 
-	calimacoUser := resp.User
+	calimacoUser := calimacoResponse.User
 
 	//verify if client exists in mfs db
 	user, err := uc.userRepository.FindByCalimacoId(int64(calimacoUser.UserID))
 
 	if err != nil {
-		return nil, appErrors.NewInternalException("Error al buscar al usuario en nuestra bd ", err)
+		return nil, appErrors.NewInternalException("Error al buscar al usuario en nuestra bd ", "", err)
 	}
 
 	// if user exist in db,  the 2FA step depends on the value of the TwoFAActive column.
@@ -71,18 +75,21 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (any, error) 
 		requireTwoFAA = true
 	}
 
+	response.Code = appcode.SuccessLogin
+	response.Data = calimacoResponse
+
 	// if the 2FA step is active, we must generate a challenge
 	if requireTwoFAA {
-		challengeId, err := uc.generateChallenge(user, calimacoUser)
+		challenge, err := uc.generateChallenge(user, calimacoUser)
 		if err != nil {
 			return nil, err
 		}
 
-		return challengeId, nil
+		response.Code = appcode.AuthPendingTwoFA
+		response.Data = challenge
 	}
 
-	//TODO: define format response
-	return calimacoUser, nil
+	return &response, nil
 }
 
 func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*entities.User, error) {
@@ -95,19 +102,19 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 		CalimacoID:  int64(calimacoUser.UserID),
 		Alias:       calimacoUser.Alias,
 		TwoFAActive: false,
-		TwoFAMethod: string(constants.TwofaMethodSMS),
+		TwoFAMethod: string(twofamethod.SMS),
 		TwoFASecret: secretKey,
 		LastLoginAt: &now,
 	}
 
 	if err := uc.userRepository.Create(user); err != nil {
-		return nil, appErrors.NewInternalException("Error al crear el usuario en nuestra bd ", err)
+		return nil, appErrors.NewInternalException("Error al crear el usuario en nuestra bd ", "", err)
 	}
 
 	return user, nil
 }
 
-func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser dtos.CalimacoLoginUser) (string, error) {
+func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser dtos.CalimacoLoginUser) (*dtos.AuthChallengeDto, error) {
 	challengeId := uuid.New().String()
 	challengeId = fmt.Sprintf("%v:%v", user.ID, challengeId)
 
@@ -125,12 +132,14 @@ func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser 
 
 	dataBytes, err := json.Marshal(payload)
 	if err != nil {
-		return "", appErrors.NewInternalException("Error al codificar la data ", err)
+		return nil, appErrors.NewInternalException("Error al codificar la data ", "", err)
 	}
 
 	if err := uc.redisService.Set(redisKey, string(dataBytes), 300); err != nil {
-		return "", appErrors.NewInternalException("Error al insertar a redis ", err)
+		return nil, appErrors.NewInternalException("Error al insertar a redis ", "", err)
 	}
 
-	return challengeId, nil
+	challengeResult := dtos.AuthChallengeDto{ChallengeId: challengeId}
+
+	return &challengeResult, nil
 }

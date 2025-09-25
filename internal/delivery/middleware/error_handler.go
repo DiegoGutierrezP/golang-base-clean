@@ -38,6 +38,7 @@ func ErrorHandler() gin.HandlerFunc {
 				}
 
 				c.JSON(appErr.StatusCode, responses.ApiResponse{
+					Code:    appErr.AppCode,
 					Message: appErr.Message,
 					Error:   errDetail,
 				})
