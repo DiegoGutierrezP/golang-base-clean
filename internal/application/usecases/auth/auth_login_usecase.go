@@ -6,6 +6,7 @@ import (
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
+	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/cache"
 	"msa-auth-mfa/internal/infrastructure/gateways"
@@ -94,7 +95,7 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 		CalimacoID:  int64(calimacoUser.UserID),
 		Alias:       calimacoUser.Alias,
 		TwoFAActive: false,
-		TwoFAMethod: "sms",
+		TwoFAMethod: string(constants.TwofaMethodSMS),
 		TwoFASecret: secretKey,
 		LastLoginAt: &now,
 	}
