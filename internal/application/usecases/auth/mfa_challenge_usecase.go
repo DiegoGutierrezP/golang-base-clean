@@ -64,7 +64,7 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.AuthMfaChallengeRequest) (*r
 	userData, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession, company)
 
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+		return nil, appErrors.NewInternalException("Ocurrio al obtener el usuario", "", err)
 	}
 
 	otpCode, err := utils.GenerateOTP(6)
@@ -77,9 +77,12 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.AuthMfaChallengeRequest) (*r
 
 	fmt.Println("otp: " + otpCode)
 
+	destination, err := uc.retrieveDestination(user.TwoFAMethod, userData.User)
+	if err != nil {
+		return nil, err
+	}
+
 	//TODO: send otp code (email, sms)
-	fmt.Printf("email: %v", userData.User.Email)
-	fmt.Printf("mobile: %v", userData.User.Mobile)
 
 	// actualizar challenge redis
 	payload.OtpHash = &otpHash
@@ -89,18 +92,34 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.AuthMfaChallengeRequest) (*r
 		return nil, appErrors.NewInternalException("Error al codificar la data ", "", err)
 	}
 
-	if err := uc.redisService.Set(redisKey, string(dataBytes), 300); err != nil {
+	// TODO: retrieve it from rule engine
+	const ttlSeconds int = 300
+
+	if err := uc.redisService.Set(redisKey, string(dataBytes), ttlSeconds); err != nil {
 		return nil, appErrors.NewInternalException("Error al insertar a redis ", "", err)
 	}
 
-	// result := map[string]any{
-	// 	"otp_code":     otpCode,
-	// 	"otp_hash":     otpHash,
-	// 	"challenge_id": rq.ChallengeId,
-	// }
-
-	response.Data = dtos.AuthChallengeDto{ChallengeId: rq.ChallengeId}
+	response.Data = dtos.AuthChallengeDto{
+		ChallengeId: rq.ChallengeId,
+		TwofaMethod: user.TwoFAMethod,
+		Destination: destination,
+		Ttl:         ttlSeconds,
+	}
 
 	return &response, nil
 
+}
+
+func (uc *MfaChallengeUseCase) retrieveDestination(twofaMethod string, userCalimaco dtos.CalimacoLoginUser) (string, error) {
+	var destination string
+	switch twofaMethod {
+	case "sms":
+		destination = userCalimaco.Mobile
+	case "email":
+		destination = userCalimaco.Email
+	default:
+		return "", appErrors.NewBadRequestException("Metodo 2FA inválido", "", nil)
+	}
+
+	return destination, nil
 }

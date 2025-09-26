@@ -13,8 +13,9 @@ type User struct {
 	TwoFASecret string `gorm:"column:twofa_secret;size:255" json:"-"` // solo backend
 	TwoFAMethod string `gorm:"column:twofa_method;size:50" json:"twofa_method"`
 
-	Status      int16      `gorm:"default:1" json:"status"`
-	LastLoginAt *time.Time `json:"last_login_at"`
+	Status             int16      `gorm:"default:1" json:"status"`
+	LastLoginAt        *time.Time `json:"last_login_at"`
+	SuggestEnableTwofa bool       `gorm:"column:suggest_enable_twofa;default:false" json:"suggest_enable_twofa"`
 
 	CreatedAt time.Time `gorm:"autoCreateTime" json:"created_at"`
 	UpdatedAt time.Time `gorm:"autoUpdateTime" json:"updated_at"`
