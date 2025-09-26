@@ -41,7 +41,7 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 	calimacoResponse, err := uc.calimacoGateway.Login(rq.Alias, rq.Password, rq.Captcha, company)
 
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Error al llamar la api calimaco ", "", err)
+		return nil, appErrors.NewInternalException("Error al llamar la api calimaco ", "", err)
 	}
 
 	if calimacoResponse.Result != "OK" {
@@ -60,9 +60,6 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 		return nil, appErrors.NewInternalException("Error al buscar al usuario en nuestra bd ", "", err)
 	}
 
-	// if user exist in db,  the 2FA step depends on the value of the TwoFAActive column.
-	requireTwoFAA := user != nil && user.TwoFAActive
-
 	// if user doesnt exist in DB , register them
 	if user == nil {
 		user, err = uc.registerUser(calimacoUser)
@@ -70,16 +67,16 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 		if err != nil {
 			return nil, err
 		}
-
-		//if user is new in mfa, the 2FA step is required
-		requireTwoFAA = true
 	}
 
 	response.Code = appcode.SuccessLogin
+	if !user.TwoFAActive && user.SuggestEnableTwofa {
+		response.Code = appcode.SuggestEnableTwoFA
+	}
 	response.Data = calimacoResponse
 
 	// if the 2FA step is active, we must generate a challenge
-	if requireTwoFAA {
+	if user.TwoFAActive {
 		challenge, err := uc.generateChallenge(user, calimacoUser)
 		if err != nil {
 			return nil, err
@@ -99,12 +96,13 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 	secretKey := utils.GenerateClientSecret()
 
 	user := &entities.User{
-		CalimacoID:  int64(calimacoUser.UserID),
-		Alias:       calimacoUser.Alias,
-		TwoFAActive: false,
-		TwoFAMethod: string(twofamethod.SMS),
-		TwoFASecret: secretKey,
-		LastLoginAt: &now,
+		CalimacoID:         int64(calimacoUser.UserID),
+		Alias:              calimacoUser.Alias,
+		TwoFAActive:        false,
+		TwoFAMethod:        string(twofamethod.SMS),
+		TwoFASecret:        secretKey,
+		LastLoginAt:        &now,
+		SuggestEnableTwofa: true,
 	}
 
 	if err := uc.userRepository.Create(user); err != nil {

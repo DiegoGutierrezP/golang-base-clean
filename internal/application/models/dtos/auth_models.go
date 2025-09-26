@@ -14,5 +14,8 @@ type (
 
 	AuthChallengeDto struct {
 		ChallengeId string `json:"challenge_id"`
+		TwofaMethod string `json:"twofa_method,omitempty"`
+		Destination string `json:"destination,omitempty"`
+		Ttl         int    `json:"ttl,omitempty"`
 	}
 )
