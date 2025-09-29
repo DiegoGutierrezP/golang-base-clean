@@ -8,6 +8,7 @@ import (
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/domain/constants/appcode"
+	"msa-auth-mfa/internal/domain/constants/challengetype"
 	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/cache"
@@ -23,6 +24,7 @@ type AuthLoginUseCase struct {
 	calimacoGateway *gateways.CalimacoGateway
 	userRepository  *repositories.UserRepository
 	redisService    *cache.RedisCache
+	company         string
 }
 
 func NewAuthLoginUseCase(calimacoGateway *gateways.CalimacoGateway, userRepository *repositories.UserRepository, redisService *cache.RedisCache) *AuthLoginUseCase {
@@ -30,15 +32,15 @@ func NewAuthLoginUseCase(calimacoGateway *gateways.CalimacoGateway, userReposito
 		calimacoGateway: calimacoGateway,
 		userRepository:  userRepository,
 		redisService:    redisService,
+		company:         "ATP",
 	}
 }
 
 func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.UseCaseBaseResponse[any], error) {
-	company := "ATP"
 
 	var response responses.UseCaseBaseResponse[any]
 
-	calimacoResponse, err := uc.calimacoGateway.Login(rq.Alias, rq.Password, rq.Captcha, company)
+	calimacoResponse, err := uc.calimacoGateway.Login(rq.Alias, rq.Password, rq.Captcha, uc.company)
 
 	if err != nil {
 		return nil, appErrors.NewInternalException("Error al llamar la api calimaco ", "", err)
@@ -112,7 +114,7 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 	return user, nil
 }
 
-func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser dtos.CalimacoLoginUser) (*dtos.AuthChallengeDto, error) {
+func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser dtos.CalimacoLoginUser) (*dtos.MfaChallengeDto, error) {
 	challengeId := uuid.New().String()
 	challengeId = fmt.Sprintf("%v:%v", user.ID, challengeId)
 
@@ -120,10 +122,11 @@ func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser 
 	fmt.Println(redisKey)
 
 	now := time.Now().UTC()
-	payload := dtos.AuthLoginPayload{
+	payload := dtos.MfaChallengePayload{
 		UserId:          int(user.ID),
 		CalimacoId:      calimacoUser.UserID,
 		CalimacoSession: calimacoUser.Session,
+		Type:            challengetype.Authentication,
 		CreatedAt:       now,
 		UpdatedAt:       now,
 	}
@@ -137,7 +140,7 @@ func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser 
 		return nil, appErrors.NewInternalException("Error al insertar a redis ", "", err)
 	}
 
-	challengeResult := dtos.AuthChallengeDto{ChallengeId: challengeId}
+	challengeResult := dtos.MfaChallengeDto{ChallengeId: challengeId}
 
 	return &challengeResult, nil
 }

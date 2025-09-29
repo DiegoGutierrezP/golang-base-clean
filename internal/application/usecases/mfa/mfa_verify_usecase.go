@@ -1,4 +1,4 @@
-package auth
+package mfa
 
 import (
 	"encoding/json"
@@ -8,6 +8,7 @@ import (
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/domain/constants/appcode"
+	"msa-auth-mfa/internal/domain/constants/challengetype"
 	"msa-auth-mfa/internal/infrastructure/cache"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
@@ -18,6 +19,7 @@ type MfaVerifyUseCase struct {
 	calimacoGateway *gateways.CalimacoGateway
 	userRepository  *repositories.UserRepository
 	redisService    *cache.RedisCache
+	company         string
 }
 
 func NewMfaVerifyUseCase(calimacoGateway *gateways.CalimacoGateway, userRepository *repositories.UserRepository, redisService *cache.RedisCache) *MfaVerifyUseCase {
@@ -25,11 +27,11 @@ func NewMfaVerifyUseCase(calimacoGateway *gateways.CalimacoGateway, userReposito
 		calimacoGateway: calimacoGateway,
 		userRepository:  userRepository,
 		redisService:    redisService,
+		company:         "ATP",
 	}
 }
 
-func (uc *MfaVerifyUseCase) Execute(rq *requests.AuthMfaVerifyRequest) (*responses.UseCaseBaseResponse[dtos.CalimacoUserDetailResponse], error) {
-	company := "ATP"
+func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.UseCaseBaseResponse[any], error) {
 
 	redisKey := fmt.Sprintf("mfa:%v", rq.ChallengeId)
 	redisValue, err := uc.redisService.Get(redisKey)
@@ -38,7 +40,7 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.AuthMfaVerifyRequest) (*respons
 		return nil, appErrors.NewBadRequestException("Invalid redis key", "", err)
 	}
 
-	var payload dtos.AuthLoginPayload
+	var payload dtos.MfaChallengePayload
 	err = json.Unmarshal([]byte(redisValue), &payload)
 
 	if err != nil {
@@ -57,19 +59,23 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.AuthMfaVerifyRequest) (*respons
 		return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)
 	}
 
-	userData, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession, company)
+	var respData any = nil
+	if payload.Type == challengetype.Authentication {
+		userData, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession, uc.company)
 
-	if err != nil {
-		return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+		if err != nil {
+			return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+		}
+
+		// agregar la session generada en el login
+		userData.User.Session = payload.CalimacoSession
+		respData = userData
 	}
-
-	// agregar la session generada en el login
-	userData.User.Session = payload.CalimacoSession
 
 	uc.redisService.Delete(redisKey)
 
-	return &responses.UseCaseBaseResponse[dtos.CalimacoUserDetailResponse]{
+	return &responses.UseCaseBaseResponse[any]{
 		Code: appcode.AuthOtpValid,
-		Data: *userData,
+		Data: respData,
 	}, nil
 }
