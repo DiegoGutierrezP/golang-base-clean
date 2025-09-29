@@ -1,5 +1,9 @@
 package dtos
 
+import (
+	appErrors "msa-auth-mfa/internal/application/errors"
+)
+
 type CalimacoLoginUser struct {
 	Alias           string  `json:"alias"`
 	Affiliate       any     `json:"affiliate"`
@@ -23,8 +27,7 @@ type CalimacoLoginUser struct {
 	ClientDevice    string  `json:"client_device"`
 	Session         string  `json:"session"`
 }
-
-type CalimacoLoginResponse struct {
+type CalimacoResponse struct {
 	Type        string            `json:"type"`
 	Company     string            `json:"company"`
 	Event       string            `json:"event"`
@@ -35,12 +38,30 @@ type CalimacoLoginResponse struct {
 	User        CalimacoLoginUser `json:"user"`
 }
 
-type CalimacoUserDetailResponse struct {
-	Type        string            `json:"type"`
-	Company     string            `json:"company"`
-	Event       string            `json:"event"`
-	Result      string            `json:"result"`
-	Ip          string            `json:"ip"`
-	Description *string           `json:"description"`
-	User        CalimacoLoginUser `json:"user"`
+func (cr *CalimacoResponse) IsSuccess() bool {
+	return cr.Result == "OK"
+}
+
+func (cr *CalimacoResponse) Error() error {
+	if !cr.IsSuccess() {
+		switch cr.Code {
+		case 1:
+			return appErrors.NewBadRequestException("hubo un error en el login", "", nil)
+		case 2:
+			return appErrors.NewUnauthorizedException("credenciales inválidas. Por favor revisa tu usuario y contraseña e inténtalo de nuevo", "", nil)
+		case 3:
+			return appErrors.NewBadRequestException("hubo un error. Por favor inténtalo nuevamente", "", nil)
+		case 4:
+			return appErrors.NewBadRequestException("parece que estás fuera de Perú, por favor", "", nil)
+		case 5:
+			return appErrors.NewBadRequestException("por tu seguridad, cambia tu contraseña", "", nil)
+		case -1:
+			return appErrors.NewBadRequestException("hubo un error. Por favor inténtalo nuevamente", "", nil)
+		case -26:
+			return appErrors.NewBadRequestException("tu cuenta ha sido suspendida", "", nil)
+		default:
+			return appErrors.NewBadRequestException("Ocurrio un error desconocido", "", nil)
+		}
+	}
+	return nil
 }

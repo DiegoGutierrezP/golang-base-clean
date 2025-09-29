@@ -14,6 +14,7 @@ type (
 		Calimaco    *Calimaco    `mapstructure:"calimaco"`
 		Redis       *Redis       `mapstructure:"redis"`
 		RulerEngine *RulerEngine `mapstructure:"RulerEngine"`
+		Otp         *Otp         `mapstructure:"otp"`
 	}
 
 	Server struct {
@@ -39,11 +40,17 @@ type (
 	Calimaco struct {
 		AuthApiUrl string `mapstructure:"authapiurl"`
 		ApiUrl     string `mapstructure:"apiurl"`
+		Company    string `mapstructure:"company"`
 	}
 
 	RulerEngine struct {
 		Host string `mapstructure:"host"`
 		Grpc int    `mapstructure:"grpc"`
+	}
+
+	Otp struct {
+		TtlSeconds  int `mapstructure:"ttlseconds"`
+		MaxAttempts int `mapstructure:"maxattempts"`
 	}
 )
 

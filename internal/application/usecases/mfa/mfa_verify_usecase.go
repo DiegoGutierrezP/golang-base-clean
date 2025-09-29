@@ -1,4 +1,4 @@
-package auth
+package mfa
 
 import (
 	"encoding/json"
@@ -8,6 +8,7 @@ import (
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/domain/constants/appcode"
+	"msa-auth-mfa/internal/domain/constants/challengetype"
 	"msa-auth-mfa/internal/infrastructure/cache"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
@@ -28,8 +29,7 @@ func NewMfaVerifyUseCase(calimacoGateway *gateways.CalimacoGateway, userReposito
 	}
 }
 
-func (uc *MfaVerifyUseCase) Execute(rq *requests.AuthMfaVerifyRequest) (*responses.UseCaseBaseResponse[dtos.CalimacoUserDetailResponse], error) {
-	company := "ATP"
+func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.UseCaseBaseResponse[any], error) {
 
 	redisKey := fmt.Sprintf("mfa:%v", rq.ChallengeId)
 	redisValue, err := uc.redisService.Get(redisKey)
@@ -38,7 +38,7 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.AuthMfaVerifyRequest) (*respons
 		return nil, appErrors.NewBadRequestException("Invalid redis key", "", err)
 	}
 
-	var payload dtos.AuthLoginPayload
+	var payload dtos.MfaChallengePayload
 	err = json.Unmarshal([]byte(redisValue), &payload)
 
 	if err != nil {
@@ -57,19 +57,38 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.AuthMfaVerifyRequest) (*respons
 		return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)
 	}
 
-	userData, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession, company)
-
-	if err != nil {
-		return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+	var respData any = nil
+	if err := uc.getDataResponse(&respData, payload); err != nil {
+		return nil, err
 	}
-
-	// agregar la session generada en el login
-	userData.User.Session = payload.CalimacoSession
 
 	uc.redisService.Delete(redisKey)
 
-	return &responses.UseCaseBaseResponse[dtos.CalimacoUserDetailResponse]{
+	return &responses.UseCaseBaseResponse[any]{
 		Code: appcode.AuthOtpValid,
-		Data: *userData,
+		Data: respData,
 	}, nil
+}
+
+func (uc *MfaVerifyUseCase) getDataResponse(respData *any, payload dtos.MfaChallengePayload) error {
+	// tipo de respuesta segun el challenge type
+	switch payload.Type {
+	// en caso de que el tipo de challenge sea AUTHENTICATION se duelve la data del usuario como parte del login
+	case challengetype.Authentication:
+		calimacoResponse, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession)
+
+		if err != nil {
+			return appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+		}
+
+		if !calimacoResponse.IsSuccess() {
+			return calimacoResponse.Error()
+		}
+
+		// agregar la session generada en el login
+		calimacoResponse.User.Session = payload.CalimacoSession
+		*respData = calimacoResponse
+	}
+
+	return nil
 }

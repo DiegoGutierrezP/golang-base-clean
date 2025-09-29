@@ -13,36 +13,32 @@ import (
 )
 
 type AuthRouter struct {
-	Router         *gin.RouterGroup
-	DB             *gorm.DB
-	Redis          *cache.RedisCache
-	CalimacoConfig *config.Calimaco
+	Router *gin.RouterGroup
+	DB     *gorm.DB
+	Redis  *cache.RedisCache
+	Config *config.Config
 }
 
-func NewAuthRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, redis *cache.RedisCache, calimacoConfig *config.Calimaco) *AuthRouter {
+func NewAuthRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, redis *cache.RedisCache, config *config.Config) *AuthRouter {
 	return &AuthRouter{
-		Router:         router.Group(baseUrl),
-		DB:             db,
-		CalimacoConfig: calimacoConfig,
-		Redis:          redis,
+		Router: router.Group(baseUrl),
+		DB:     db,
+		Redis:  redis,
+		Config: config,
 	}
 }
 
 func (r *AuthRouter) Setup() {
 	userRepository := repositories.NewUserRepository(r.DB)
-	calimacoGateway := gateways.NewCalimacoGateway(r.CalimacoConfig.ApiUrl, r.CalimacoConfig.AuthApiUrl)
+	calimacoGateway := gateways.NewCalimacoGateway(r.Config)
 
 	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, userRepository, r.Redis)
-	mfaChallengeUseCase := auth.NewMfaChallengeUseCase(calimacoGateway, userRepository, r.Redis)
-	mfaVerifyUseCase := auth.NewMfaVerifyUseCase(calimacoGateway, userRepository, r.Redis)
 
-	authController := controllers.NewAuthController(authLoginUseCase, mfaChallengeUseCase, mfaVerifyUseCase)
+	authController := controllers.NewAuthController(authLoginUseCase)
 
 	r.registerRoutes(authController)
 }
 
 func (r *AuthRouter) registerRoutes(authController *controllers.AuthController) {
 	r.Router.POST("/login", authController.Login)
-	r.Router.POST("/mfa/challenge", authController.MfaChallenge)
-	r.Router.POST("/mfa/verify", authController.MfaVerify)
 }

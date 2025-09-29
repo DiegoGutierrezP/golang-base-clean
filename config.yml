@@ -18,6 +18,11 @@ redis:
 calimaco:
   authapiurl: https://auth-staging.calimaco.com/api/auth/login
   apiurl: https://api-staging.calimaco.com/api
+  company: "ATP"
+
+otp:
+  ttlseconds: 300
+  maxattempts: 5
 
 rulerEngine:
   host: localhost
