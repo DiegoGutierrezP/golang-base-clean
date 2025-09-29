@@ -1,8 +1,10 @@
 package responses
 
+import "msa-auth-mfa/internal/domain/constants/appcode"
+
 type ApiResponse struct {
-	Code    string `json:"code,omitempty"`
-	Message string `json:"message"`
-	Data    any    `json:"data,omitempty"`
-	Error   string `json:"error,omitempty"`
+	Code         appcode.AppCode `json:"code,omitempty"`
+	Message      string          `json:"message,omitempty"`
+	Data         any             `json:"data,omitempty"`
+	ErrorDetails string          `json:"error_details,omitempty"`
 }

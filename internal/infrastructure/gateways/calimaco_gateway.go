@@ -39,7 +39,7 @@ func (s *CalimacoGateway) Login(alias string, password string, captcha string, c
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
-	fmt.Println(string(body))
+
 	if err != nil {
 		return nil, fmt.Errorf("error leyendo respuesta: %w", err)
 	}
@@ -80,14 +80,6 @@ func (s *CalimacoGateway) GetUserDetails(session string, company string) (*dtos.
 	if err := json.Unmarshal(body, &apiResp); err != nil {
 		return nil, fmt.Errorf("error parseando JSON: %w", err)
 	}
-
-	// if apiResp.Result != "OK" {
-	// 	desc := ""
-	// 	if apiResp.Description != nil {
-	// 		desc = *apiResp.Description
-	// 	}
-	// 	return nil, fmt.Errorf("API Error: %s", desc)
-	// }
 
 	return &apiResp, nil
 }

@@ -6,6 +6,7 @@ import (
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
+	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/infrastructure/cache"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
@@ -27,74 +28,98 @@ func NewMfaChallengeUseCase(calimacoGateway *gateways.CalimacoGateway, userRepos
 	}
 }
 
-func (uc *MfaChallengeUseCase) Execute(rq *requests.AuthMfaChallengeRequest) (any, error) {
+func (uc *MfaChallengeUseCase) Execute(rq *requests.AuthMfaChallengeRequest) (*responses.UseCaseBaseResponse[any], error) {
 	company := "ATP"
+
+	var response responses.UseCaseBaseResponse[any]
 
 	redisKey := fmt.Sprintf("mfa:%v", rq.ChallengeId)
 	redisValue, err := uc.redisService.Get(redisKey)
 
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Invalid redis key", err)
+		return nil, appErrors.NewBadRequestException("Invalid redis key", "", err)
 	}
 
 	var payload dtos.AuthLoginPayload
 	err = json.Unmarshal([]byte(redisValue), &payload)
 
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Invalid payload ", err)
+		return nil, appErrors.NewBadRequestException("Invalid payload ", "", err)
 	}
 
 	if payload.OtpHash != nil {
-		return nil, appErrors.NewBadRequestException("Invalid payload: challenge used", err)
+		return nil, appErrors.NewBadRequestException("Invalid payload: challenge used", "", err)
 	}
 
 	user, err := uc.userRepository.FindById(payload.UserId)
 
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", err)
+		return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
 	}
 
 	if user == nil {
-		return nil, appErrors.NewBadRequestException("Usuario no encontrado", nil)
+		return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 	}
 
 	userData, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession, company)
 
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", err)
+		return nil, appErrors.NewInternalException("Ocurrio al obtener el usuario", "", err)
 	}
 
 	otpCode, err := utils.GenerateOTP(6)
 
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Error al generar el otp code", err)
+		return nil, appErrors.NewBadRequestException("Error al generar el otp code", "", err)
 	}
 
 	otpHash := utils.HashOTP(otpCode, []byte(user.TwoFASecret))
 
-	fmt.Printf("email: %v", userData.User.Email)
-	fmt.Printf("mobile: %v", userData.User.Mobile)
+	fmt.Println("otp: " + otpCode)
+
+	destination, err := uc.retrieveDestination(user.TwoFAMethod, userData.User)
+	if err != nil {
+		return nil, err
+	}
+
+	//TODO: send otp code (email, sms)
 
 	// actualizar challenge redis
 	payload.OtpHash = &otpHash
 	payload.UpdatedAt = time.Now().UTC()
 	dataBytes, err := json.Marshal(payload)
 	if err != nil {
-		return nil, appErrors.NewInternalException("Error al codificar la data ", err)
+		return nil, appErrors.NewInternalException("Error al codificar la data ", "", err)
 	}
 
-	if err := uc.redisService.Set(redisKey, string(dataBytes), 300); err != nil {
-		return nil, appErrors.NewInternalException("Error al insertar a redis ", err)
+	// TODO: retrieve it from rule engine
+	const ttlSeconds int = 300
+
+	if err := uc.redisService.Set(redisKey, string(dataBytes), ttlSeconds); err != nil {
+		return nil, appErrors.NewInternalException("Error al insertar a redis ", "", err)
 	}
 
-	//TODO: send otp code (email, sms)
-
-	result := map[string]any{
-		"otp_code":     otpCode,
-		"otp_hash":     otpHash,
-		"challenge_id": rq.ChallengeId,
+	response.Data = dtos.AuthChallengeDto{
+		ChallengeId: rq.ChallengeId,
+		TwofaMethod: user.TwoFAMethod,
+		Destination: destination,
+		Ttl:         ttlSeconds,
 	}
 
-	return result, nil
+	return &response, nil
 
+}
+
+func (uc *MfaChallengeUseCase) retrieveDestination(twofaMethod string, userCalimaco dtos.CalimacoLoginUser) (string, error) {
+	var destination string
+	switch twofaMethod {
+	case "sms":
+		destination = userCalimaco.Mobile
+	case "email":
+		destination = userCalimaco.Email
+	default:
+		return "", appErrors.NewBadRequestException("Metodo 2FA inválido", "", nil)
+	}
+
+	return destination, nil
 }
