@@ -19,7 +19,8 @@ func NewRulerController(host string, port int) *RulerController {
 }
 
 func (ctrl *RulerController) Blacklist(c *gin.Context) {
-	ip_address := c.Param("ip_address")
+	ipAddress := c.Param("ip_address")
+	ipUser := c.Param("ip_user")
 
 	params := map[string]string{}
 	for key, values := range c.Request.URL.Query() {
@@ -29,15 +30,15 @@ func (ctrl *RulerController) Blacklist(c *gin.Context) {
 	}
 
 	addr := fmt.Sprintf("%s:%d", ctrl.host, ctrl.port)
-	res, err := grpccli.CallSayRuler(addr, ip_address)
+	res, err := grpccli.CallSayRuler(addr, "MFA", ipUser, ipAddress)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"success":   res.IsValid,
-		"message":   res.Message,
-		"errorCode": res.ErrorCode,
-		"data":      res.Data,
+		"code":         res.Code,
+		"message":      res.Message,
+		"errorDetails": res.ErrorDetails,
+		"data":         res.Data,
 	})
 }

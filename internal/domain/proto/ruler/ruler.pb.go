@@ -21,27 +21,29 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type BlacklistReq struct {
+type PolicyRuleReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	IpAddress     string                 `protobuf:"bytes,1,opt,name=ip_address,json=ipAddress,proto3" json:"ip_address,omitempty"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`
+	AppName       string                 `protobuf:"bytes,2,opt,name=appName,proto3" json:"appName,omitempty"`
+	IpAddress     string                 `protobuf:"bytes,3,opt,name=ipAddress,proto3" json:"ipAddress,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *BlacklistReq) Reset() {
-	*x = BlacklistReq{}
+func (x *PolicyRuleReq) Reset() {
+	*x = PolicyRuleReq{}
 	mi := &file_ruler_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *BlacklistReq) String() string {
+func (x *PolicyRuleReq) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*BlacklistReq) ProtoMessage() {}
+func (*PolicyRuleReq) ProtoMessage() {}
 
-func (x *BlacklistReq) ProtoReflect() protoreflect.Message {
+func (x *PolicyRuleReq) ProtoReflect() protoreflect.Message {
 	mi := &file_ruler_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -53,42 +55,56 @@ func (x *BlacklistReq) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use BlacklistReq.ProtoReflect.Descriptor instead.
-func (*BlacklistReq) Descriptor() ([]byte, []int) {
+// Deprecated: Use PolicyRuleReq.ProtoReflect.Descriptor instead.
+func (*PolicyRuleReq) Descriptor() ([]byte, []int) {
 	return file_ruler_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *BlacklistReq) GetIpAddress() string {
+func (x *PolicyRuleReq) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *PolicyRuleReq) GetAppName() string {
+	if x != nil {
+		return x.AppName
+	}
+	return ""
+}
+
+func (x *PolicyRuleReq) GetIpAddress() string {
 	if x != nil {
 		return x.IpAddress
 	}
 	return ""
 }
 
-type BlacklistRes struct {
+type PolicyRuleRes struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	IsValid       bool                   `protobuf:"varint,1,opt,name=isValid,proto3" json:"isValid,omitempty"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	ErrorCode     string                 `protobuf:"bytes,3,opt,name=errorCode,proto3" json:"errorCode,omitempty"`
-	Data          map[string]string      `protobuf:"bytes,4,rep,name=data,proto3" json:"data,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Data          map[string]string      `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	ErrorDetails  string                 `protobuf:"bytes,4,opt,name=errorDetails,proto3" json:"errorDetails,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *BlacklistRes) Reset() {
-	*x = BlacklistRes{}
+func (x *PolicyRuleRes) Reset() {
+	*x = PolicyRuleRes{}
 	mi := &file_ruler_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *BlacklistRes) String() string {
+func (x *PolicyRuleRes) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*BlacklistRes) ProtoMessage() {}
+func (*PolicyRuleRes) ProtoMessage() {}
 
-func (x *BlacklistRes) ProtoReflect() protoreflect.Message {
+func (x *PolicyRuleRes) ProtoReflect() protoreflect.Message {
 	mi := &file_ruler_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -100,57 +116,59 @@ func (x *BlacklistRes) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use BlacklistRes.ProtoReflect.Descriptor instead.
-func (*BlacklistRes) Descriptor() ([]byte, []int) {
+// Deprecated: Use PolicyRuleRes.ProtoReflect.Descriptor instead.
+func (*PolicyRuleRes) Descriptor() ([]byte, []int) {
 	return file_ruler_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *BlacklistRes) GetIsValid() bool {
+func (x *PolicyRuleRes) GetCode() string {
 	if x != nil {
-		return x.IsValid
+		return x.Code
 	}
-	return false
+	return ""
 }
 
-func (x *BlacklistRes) GetMessage() string {
+func (x *PolicyRuleRes) GetMessage() string {
 	if x != nil {
 		return x.Message
 	}
 	return ""
 }
 
-func (x *BlacklistRes) GetErrorCode() string {
-	if x != nil {
-		return x.ErrorCode
-	}
-	return ""
-}
-
-func (x *BlacklistRes) GetData() map[string]string {
+func (x *PolicyRuleRes) GetData() map[string]string {
 	if x != nil {
 		return x.Data
 	}
 	return nil
 }
 
+func (x *PolicyRuleRes) GetErrorDetails() string {
+	if x != nil {
+		return x.ErrorDetails
+	}
+	return ""
+}
+
 var File_ruler_proto protoreflect.FileDescriptor
 
 const file_ruler_proto_rawDesc = "" +
 	"\n" +
-	"\vruler.proto\x12\x05ruler\"-\n" +
-	"\fBlacklistReq\x12\x1d\n" +
-	"\n" +
-	"ip_address\x18\x01 \x01(\tR\tipAddress\"\xcc\x01\n" +
-	"\fBlacklistRes\x12\x18\n" +
-	"\aisValid\x18\x01 \x01(\bR\aisValid\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\x12\x1c\n" +
-	"\terrorCode\x18\x03 \x01(\tR\terrorCode\x121\n" +
-	"\x04data\x18\x04 \x03(\v2\x1d.ruler.BlacklistRes.DataEntryR\x04data\x1a7\n" +
+	"\vruler.proto\x12\x05ruler\"_\n" +
+	"\rPolicyRuleReq\x12\x16\n" +
+	"\x06userId\x18\x01 \x01(\tR\x06userId\x12\x18\n" +
+	"\aappName\x18\x02 \x01(\tR\aappName\x12\x1c\n" +
+	"\tipAddress\x18\x03 \x01(\tR\tipAddress\"\xce\x01\n" +
+	"\rPolicyRuleRes\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\x122\n" +
+	"\x04data\x18\x03 \x03(\v2\x1e.ruler.PolicyRuleRes.DataEntryR\x04data\x12\"\n" +
+	"\ferrorDetails\x18\x04 \x01(\tR\ferrorDetails\x1a7\n" +
 	"\tDataEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012E\n" +
-	"\fRulerService\x125\n" +
-	"\tBlacklist\x12\x13.ruler.BlacklistReq\x1a\x13.ruler.BlacklistResB#Z!internal/domain/proto/ruler;rulerb\x06proto3"
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012H\n" +
+	"\fRulerService\x128\n" +
+	"\n" +
+	"PolicyRule\x12\x14.ruler.PolicyRuleReq\x1a\x14.ruler.PolicyRuleResB#Z!internal/domain/proto/ruler;rulerb\x06proto3"
 
 var (
 	file_ruler_proto_rawDescOnce sync.Once
@@ -166,14 +184,14 @@ func file_ruler_proto_rawDescGZIP() []byte {
 
 var file_ruler_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_ruler_proto_goTypes = []any{
-	(*BlacklistReq)(nil), // 0: ruler.BlacklistReq
-	(*BlacklistRes)(nil), // 1: ruler.BlacklistRes
-	nil,                  // 2: ruler.BlacklistRes.DataEntry
+	(*PolicyRuleReq)(nil), // 0: ruler.PolicyRuleReq
+	(*PolicyRuleRes)(nil), // 1: ruler.PolicyRuleRes
+	nil,                   // 2: ruler.PolicyRuleRes.DataEntry
 }
 var file_ruler_proto_depIdxs = []int32{
-	2, // 0: ruler.BlacklistRes.data:type_name -> ruler.BlacklistRes.DataEntry
-	0, // 1: ruler.RulerService.Blacklist:input_type -> ruler.BlacklistReq
-	1, // 2: ruler.RulerService.Blacklist:output_type -> ruler.BlacklistRes
+	2, // 0: ruler.PolicyRuleRes.data:type_name -> ruler.PolicyRuleRes.DataEntry
+	0, // 1: ruler.RulerService.PolicyRule:input_type -> ruler.PolicyRuleReq
+	1, // 2: ruler.RulerService.PolicyRule:output_type -> ruler.PolicyRuleRes
 	2, // [2:3] is the sub-list for method output_type
 	1, // [1:2] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
