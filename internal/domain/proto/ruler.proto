@@ -10,7 +10,8 @@ service RulerService {
 
 message PolicyRuleReq {
   string userId = 1;
-  string ipAddress = 2;
+  string appName = 2;
+  string ipAddress = 3;
 }
 
 message PolicyRuleRes {

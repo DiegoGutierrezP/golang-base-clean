@@ -24,7 +24,8 @@ const (
 type PolicyRuleReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`
-	IpAddress     string                 `protobuf:"bytes,2,opt,name=ipAddress,proto3" json:"ipAddress,omitempty"`
+	AppName       string                 `protobuf:"bytes,2,opt,name=appName,proto3" json:"appName,omitempty"`
+	IpAddress     string                 `protobuf:"bytes,3,opt,name=ipAddress,proto3" json:"ipAddress,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -62,6 +63,13 @@ func (*PolicyRuleReq) Descriptor() ([]byte, []int) {
 func (x *PolicyRuleReq) GetUserId() string {
 	if x != nil {
 		return x.UserId
+	}
+	return ""
+}
+
+func (x *PolicyRuleReq) GetAppName() string {
+	if x != nil {
+		return x.AppName
 	}
 	return ""
 }
@@ -145,10 +153,11 @@ var File_ruler_proto protoreflect.FileDescriptor
 
 const file_ruler_proto_rawDesc = "" +
 	"\n" +
-	"\vruler.proto\x12\x05ruler\"E\n" +
+	"\vruler.proto\x12\x05ruler\"_\n" +
 	"\rPolicyRuleReq\x12\x16\n" +
-	"\x06userId\x18\x01 \x01(\tR\x06userId\x12\x1c\n" +
-	"\tipAddress\x18\x02 \x01(\tR\tipAddress\"\xce\x01\n" +
+	"\x06userId\x18\x01 \x01(\tR\x06userId\x12\x18\n" +
+	"\aappName\x18\x02 \x01(\tR\aappName\x12\x1c\n" +
+	"\tipAddress\x18\x03 \x01(\tR\tipAddress\"\xce\x01\n" +
 	"\rPolicyRuleRes\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x122\n" +
