@@ -19,14 +19,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RulerService_Blacklist_FullMethodName = "/ruler.RulerService/Blacklist"
+	RulerService_PolicyRule_FullMethodName = "/ruler.RulerService/PolicyRule"
 )
 
 // RulerServiceClient is the client API for RulerService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type RulerServiceClient interface {
-	Blacklist(ctx context.Context, in *BlacklistReq, opts ...grpc.CallOption) (*BlacklistRes, error)
+	PolicyRule(ctx context.Context, in *PolicyRuleReq, opts ...grpc.CallOption) (*PolicyRuleRes, error)
 }
 
 type rulerServiceClient struct {
@@ -37,10 +37,10 @@ func NewRulerServiceClient(cc grpc.ClientConnInterface) RulerServiceClient {
 	return &rulerServiceClient{cc}
 }
 
-func (c *rulerServiceClient) Blacklist(ctx context.Context, in *BlacklistReq, opts ...grpc.CallOption) (*BlacklistRes, error) {
+func (c *rulerServiceClient) PolicyRule(ctx context.Context, in *PolicyRuleReq, opts ...grpc.CallOption) (*PolicyRuleRes, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(BlacklistRes)
-	err := c.cc.Invoke(ctx, RulerService_Blacklist_FullMethodName, in, out, cOpts...)
+	out := new(PolicyRuleRes)
+	err := c.cc.Invoke(ctx, RulerService_PolicyRule_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +51,7 @@ func (c *rulerServiceClient) Blacklist(ctx context.Context, in *BlacklistReq, op
 // All implementations must embed UnimplementedRulerServiceServer
 // for forward compatibility.
 type RulerServiceServer interface {
-	Blacklist(context.Context, *BlacklistReq) (*BlacklistRes, error)
+	PolicyRule(context.Context, *PolicyRuleReq) (*PolicyRuleRes, error)
 	mustEmbedUnimplementedRulerServiceServer()
 }
 
@@ -62,8 +62,8 @@ type RulerServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedRulerServiceServer struct{}
 
-func (UnimplementedRulerServiceServer) Blacklist(context.Context, *BlacklistReq) (*BlacklistRes, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Blacklist not implemented")
+func (UnimplementedRulerServiceServer) PolicyRule(context.Context, *PolicyRuleReq) (*PolicyRuleRes, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PolicyRule not implemented")
 }
 func (UnimplementedRulerServiceServer) mustEmbedUnimplementedRulerServiceServer() {}
 func (UnimplementedRulerServiceServer) testEmbeddedByValue()                      {}
@@ -86,20 +86,20 @@ func RegisterRulerServiceServer(s grpc.ServiceRegistrar, srv RulerServiceServer)
 	s.RegisterService(&RulerService_ServiceDesc, srv)
 }
 
-func _RulerService_Blacklist_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(BlacklistReq)
+func _RulerService_PolicyRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PolicyRuleReq)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(RulerServiceServer).Blacklist(ctx, in)
+		return srv.(RulerServiceServer).PolicyRule(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: RulerService_Blacklist_FullMethodName,
+		FullMethod: RulerService_PolicyRule_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RulerServiceServer).Blacklist(ctx, req.(*BlacklistReq))
+		return srv.(RulerServiceServer).PolicyRule(ctx, req.(*PolicyRuleReq))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -112,8 +112,8 @@ var RulerService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*RulerServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "Blacklist",
-			Handler:    _RulerService_Blacklist_Handler,
+			MethodName: "PolicyRule",
+			Handler:    _RulerService_PolicyRule_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

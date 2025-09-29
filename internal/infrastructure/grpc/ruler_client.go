@@ -10,7 +10,7 @@ import (
 	insecure "google.golang.org/grpc/credentials/insecure"
 )
 
-func CallSayRuler(addr, ip_address string) (*pb.BlacklistRes, error) {
+func CallSayRuler(addr, ip_user string, ip_address string) (*pb.PolicyRuleRes, error) {
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, err
@@ -22,8 +22,9 @@ func CallSayRuler(addr, ip_address string) (*pb.BlacklistRes, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 
-	res, err := c.Blacklist(ctx, &pb.BlacklistReq{
+	res, err := c.PolicyRule(ctx, &pb.PolicyRuleReq{
 		IpAddress: ip_address,
+		UserId:    ip_user,
 	})
 	if err != nil {
 		return nil, err
