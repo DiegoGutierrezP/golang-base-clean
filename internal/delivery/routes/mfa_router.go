@@ -13,28 +13,29 @@ import (
 )
 
 type MfaRouter struct {
-	Router         *gin.RouterGroup
-	DB             *gorm.DB
-	Redis          *cache.RedisCache
-	CalimacoConfig *config.Calimaco
+	Router *gin.RouterGroup
+	DB     *gorm.DB
+	Redis  *cache.RedisCache
+	Config *config.Config
 }
 
-func NewMfaRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, redis *cache.RedisCache, calimacoConfig *config.Calimaco) *MfaRouter {
+func NewMfaRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, redis *cache.RedisCache, config *config.Config) *MfaRouter {
 	return &MfaRouter{
-		Router:         router.Group(baseUrl),
-		DB:             db,
-		CalimacoConfig: calimacoConfig,
-		Redis:          redis,
+		Router: router.Group(baseUrl),
+		DB:     db,
+		Config: config,
+		Redis:  redis,
 	}
 }
 
 func (r *MfaRouter) Setup() {
 	userRepository := repositories.NewUserRepository(r.DB)
 	challengeRepository := repositories.NewChallengeRepository(r.DB)
-	calimacoGateway := gateways.NewCalimacoGateway(r.CalimacoConfig.ApiUrl, r.CalimacoConfig.AuthApiUrl)
 
-	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, userRepository, challengeRepository, r.Redis)
-	mfaChallengeBySessionUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, userRepository, challengeRepository, r.Redis)
+	calimacoGateway := gateways.NewCalimacoGateway(r.Config)
+
+	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, userRepository, challengeRepository, r.Redis, r.Config)
+	mfaChallengeBySessionUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, userRepository, challengeRepository, r.Redis, r.Config)
 	mfaVerifyUseCase := mfa.NewMfaVerifyUseCase(calimacoGateway, userRepository, r.Redis)
 
 	mfaController := controllers.NewMfaController(mfaChallengeUseCase, mfaChallengeBySessionUseCase, mfaVerifyUseCase)

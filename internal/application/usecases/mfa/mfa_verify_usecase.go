@@ -19,7 +19,6 @@ type MfaVerifyUseCase struct {
 	calimacoGateway *gateways.CalimacoGateway
 	userRepository  *repositories.UserRepository
 	redisService    *cache.RedisCache
-	company         string
 }
 
 func NewMfaVerifyUseCase(calimacoGateway *gateways.CalimacoGateway, userRepository *repositories.UserRepository, redisService *cache.RedisCache) *MfaVerifyUseCase {
@@ -27,7 +26,6 @@ func NewMfaVerifyUseCase(calimacoGateway *gateways.CalimacoGateway, userReposito
 		calimacoGateway: calimacoGateway,
 		userRepository:  userRepository,
 		redisService:    redisService,
-		company:         "ATP",
 	}
 }
 
@@ -75,16 +73,21 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.U
 func (uc *MfaVerifyUseCase) getDataResponse(respData *any, payload dtos.MfaChallengePayload) error {
 	// tipo de respuesta segun el challenge type
 	switch payload.Type {
+	// en caso de que el tipo de challenge sea AUTHENTICATION se duelve la data del usuario como parte del login
 	case challengetype.Authentication:
-		userData, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession, uc.company)
+		calimacoResponse, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession)
 
 		if err != nil {
 			return appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
 		}
 
+		if !calimacoResponse.IsSuccess() {
+			return calimacoResponse.Error()
+		}
+
 		// agregar la session generada en el login
-		userData.User.Session = payload.CalimacoSession
-		*respData = userData
+		calimacoResponse.User.Session = payload.CalimacoSession
+		*respData = calimacoResponse
 	}
 
 	return nil

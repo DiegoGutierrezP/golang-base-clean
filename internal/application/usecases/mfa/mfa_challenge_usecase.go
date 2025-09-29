@@ -7,6 +7,7 @@ import (
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
+	"msa-auth-mfa/internal/config"
 	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/cache"
@@ -21,16 +22,22 @@ type MfaChallengeUseCase struct {
 	userRepository      *repositories.UserRepository
 	challengeRepository *repositories.ChallengeRepository
 	redisService        *cache.RedisCache
-	company             string
+	otpTtlSeconds       int
 }
 
-func NewMfaChallengeUseCase(calimacoGateway *gateways.CalimacoGateway, userRepository *repositories.UserRepository, challengeRepository *repositories.ChallengeRepository, redisService *cache.RedisCache) *MfaChallengeUseCase {
+func NewMfaChallengeUseCase(
+	calimacoGateway *gateways.CalimacoGateway,
+	userRepository *repositories.UserRepository,
+	challengeRepository *repositories.ChallengeRepository,
+	redisService *cache.RedisCache,
+	config *config.Config,
+) *MfaChallengeUseCase {
 	return &MfaChallengeUseCase{
 		calimacoGateway:     calimacoGateway,
 		userRepository:      userRepository,
 		challengeRepository: challengeRepository,
 		redisService:        redisService,
-		company:             "ATP",
+		otpTtlSeconds:       config.Otp.TtlSeconds,
 	}
 }
 
@@ -66,10 +73,14 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 		return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 	}
 
-	userData, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession, uc.company)
+	calimacoResponse, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession)
 
 	if err != nil {
 		return nil, appErrors.NewInternalException("Ocurrio al obtener la información del usuario desde calimaco", "", err)
+	}
+
+	if !calimacoResponse.IsSuccess() {
+		return nil, calimacoResponse.Error()
 	}
 
 	otpCode, err := utils.GenerateOTP(6)
@@ -82,7 +93,7 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 
 	fmt.Println("otp: " + otpCode)
 
-	destination, err := uc.retrieveDestination(user.TwoFAMethod, userData.User)
+	destination, err := uc.retrieveDestination(user.TwoFAMethod, calimacoResponse.User)
 	if err != nil {
 		return nil, err
 	}
@@ -100,20 +111,17 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 		return nil, appErrors.NewInternalException("Error al codificar la data ", "", err)
 	}
 
-	// TODO: retrieve it from rule engine
-	const ttlSeconds int = 300
-
-	if err := uc.redisService.Set(redisKey, string(dataBytes), ttlSeconds); err != nil {
+	if err := uc.redisService.Set(redisKey, string(dataBytes), uc.otpTtlSeconds); err != nil {
 		return nil, appErrors.NewInternalException("Error al insertar a redis ", "", err)
 	}
 
-	uc.registerChallenge(rq.ChallengeId, payload, ttlSeconds)
+	uc.registerChallenge(rq.ChallengeId, payload, uc.otpTtlSeconds)
 
 	response.Data = dtos.MfaChallengeDto{
 		ChallengeId:    rq.ChallengeId,
 		DeliveryMethod: string(user.TwoFAMethod),
 		Destination:    destination,
-		Ttl:            ttlSeconds,
+		Ttl:            uc.otpTtlSeconds,
 	}
 
 	return &response, nil

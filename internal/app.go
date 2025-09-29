@@ -25,8 +25,8 @@ func Bootstrap(bc BootstrapConfig) {
 	api := bc.Server.Group(bc.Prefix)
 
 	routes.NewHealthRouter(api, "/v1/health").Setup()
-	routes.NewAuthRouter(api, "/v1/auth", bc.DB, bc.Redis, bc.Config.Calimaco).Setup()
-	routes.NewMfaRouter(api, "/v1/mfa", bc.DB, bc.Redis, bc.Config.Calimaco).Setup()
+	routes.NewAuthRouter(api, "/v1/auth", bc.DB, bc.Redis, &bc.Config).Setup()
+	routes.NewMfaRouter(api, "/v1/mfa", bc.DB, bc.Redis, &bc.Config).Setup()
 
 	routes.NewRulerRouter(api, "/v1/ruler/blacklist", bc.Config.RulerEngine.Host, bc.Config.RulerEngine.Grpc).Setup()
 

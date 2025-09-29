@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"msa-auth-mfa/internal/application/models/dtos"
+	"msa-auth-mfa/internal/config"
 	"net/http"
 	"net/url"
 	"time"
@@ -14,22 +15,24 @@ type CalimacoGateway struct {
 	client     *http.Client
 	authApiUrl string
 	apiUrl     string
+	company    string
 }
 
-func NewCalimacoGateway(apiUrl string, authApiUrl string) *CalimacoGateway {
+func NewCalimacoGateway(config *config.Config) *CalimacoGateway {
 	return &CalimacoGateway{
 		client:     &http.Client{Timeout: 30 * time.Second}, // timeout recomendado
-		authApiUrl: authApiUrl,
-		apiUrl:     apiUrl,
+		authApiUrl: config.Calimaco.AuthApiUrl,
+		apiUrl:     config.Calimaco.ApiUrl,
+		company:    config.Calimaco.Company,
 	}
 }
 
-func (s *CalimacoGateway) Login(alias string, password string, captcha string, company string) (*dtos.CalimacoLoginResponse, error) {
+func (s *CalimacoGateway) Login(alias string, password string, captcha string) (*dtos.CalimacoResponse, error) {
 	data := url.Values{}
 	data.Set("alias", alias)
 	data.Set("password", password)
 	data.Set("captcha", captcha)
-	data.Set("company", company)
+	data.Set("company", s.company)
 
 	resp, err := s.client.PostForm(s.authApiUrl, data)
 
@@ -44,7 +47,7 @@ func (s *CalimacoGateway) Login(alias string, password string, captcha string, c
 		return nil, fmt.Errorf("error leyendo respuesta: %w", err)
 	}
 
-	var loginResp dtos.CalimacoLoginResponse
+	var loginResp dtos.CalimacoResponse
 	if err := json.Unmarshal(body, &loginResp); err != nil {
 		return nil, fmt.Errorf("error parseando JSON: %w", err)
 	}
@@ -57,10 +60,10 @@ func (s *CalimacoGateway) Login(alias string, password string, captcha string, c
 
 }
 
-func (s *CalimacoGateway) GetUserDetails(session string, company string) (*dtos.CalimacoUserDetailResponse, error) {
+func (s *CalimacoGateway) GetUserDetails(session string) (*dtos.CalimacoResponse, error) {
 	data := url.Values{}
 	data.Set("session", session)
-	data.Set("company", company)
+	data.Set("company", s.company)
 
 	url := fmt.Sprintf("%s%s", s.apiUrl, "/data/getUserDetails")
 
@@ -76,7 +79,7 @@ func (s *CalimacoGateway) GetUserDetails(session string, company string) (*dtos.
 		return nil, fmt.Errorf("error leyendo respuesta: %w", err)
 	}
 
-	var apiResp dtos.CalimacoUserDetailResponse
+	var apiResp dtos.CalimacoResponse
 	if err := json.Unmarshal(body, &apiResp); err != nil {
 		return nil, fmt.Errorf("error parseando JSON: %w", err)
 	}

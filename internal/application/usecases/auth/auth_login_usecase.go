@@ -24,7 +24,6 @@ type AuthLoginUseCase struct {
 	calimacoGateway *gateways.CalimacoGateway
 	userRepository  *repositories.UserRepository
 	redisService    *cache.RedisCache
-	company         string
 }
 
 func NewAuthLoginUseCase(calimacoGateway *gateways.CalimacoGateway, userRepository *repositories.UserRepository, redisService *cache.RedisCache) *AuthLoginUseCase {
@@ -32,7 +31,6 @@ func NewAuthLoginUseCase(calimacoGateway *gateways.CalimacoGateway, userReposito
 		calimacoGateway: calimacoGateway,
 		userRepository:  userRepository,
 		redisService:    redisService,
-		company:         "ATP",
 	}
 }
 
@@ -40,17 +38,14 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 
 	var response responses.UseCaseBaseResponse[any]
 
-	calimacoResponse, err := uc.calimacoGateway.Login(rq.Alias, rq.Password, rq.Captcha, uc.company)
+	calimacoResponse, err := uc.calimacoGateway.Login(rq.Alias, rq.Password, rq.Captcha)
 
 	if err != nil {
 		return nil, appErrors.NewInternalException("Error al llamar la api calimaco ", "", err)
 	}
 
-	if calimacoResponse.Result != "OK" {
-		if calimacoResponse.Code == 2 {
-			return nil, appErrors.NewUnauthorizedException("Credenciales inválidas", appcode.AuthInvalidCredentials, nil)
-		}
-		return nil, appErrors.NewBadRequestException("Hubo un error en el login", "", nil)
+	if !calimacoResponse.IsSuccess() {
+		return nil, calimacoResponse.Error()
 	}
 
 	calimacoUser := calimacoResponse.User
