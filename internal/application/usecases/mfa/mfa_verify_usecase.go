@@ -60,16 +60,8 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.U
 	}
 
 	var respData any = nil
-	if payload.Type == challengetype.Authentication {
-		userData, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession, uc.company)
-
-		if err != nil {
-			return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
-		}
-
-		// agregar la session generada en el login
-		userData.User.Session = payload.CalimacoSession
-		respData = userData
+	if err := uc.getDataResponse(&respData, payload); err != nil {
+		return nil, err
 	}
 
 	uc.redisService.Delete(redisKey)
@@ -78,4 +70,22 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.U
 		Code: appcode.AuthOtpValid,
 		Data: respData,
 	}, nil
+}
+
+func (uc *MfaVerifyUseCase) getDataResponse(respData *any, payload dtos.MfaChallengePayload) error {
+	// tipo de respuesta segun el challenge type
+	switch payload.Type {
+	case challengetype.Authentication:
+		userData, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession, uc.company)
+
+		if err != nil {
+			return appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+		}
+
+		// agregar la session generada en el login
+		userData.User.Session = payload.CalimacoSession
+		*respData = userData
+	}
+
+	return nil
 }

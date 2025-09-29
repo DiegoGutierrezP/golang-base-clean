@@ -2,6 +2,7 @@ package dtos
 
 import (
 	"msa-auth-mfa/internal/domain/constants/challengetype"
+	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"time"
 )
 
@@ -14,12 +15,14 @@ type (
 	}
 
 	MfaChallengePayload struct {
-		UserId          int                         `json:"userId"`
-		CalimacoId      int                         `json:"calimacoId"`
-		CalimacoSession string                      `json:"calimacoSession"`
-		OtpHash         *string                     `json:"otpHash"`
-		Type            challengetype.ChallengeType `json:"type"`
-		CreatedAt       time.Time                   `json:"createdAt"`
-		UpdatedAt       time.Time                   `json:"updatedAt"`
+		UserId              int                         `json:"userId"`
+		CalimacoId          int                         `json:"calimacoId"`
+		CalimacoSession     string                      `json:"calimacoSession"`
+		OtpHash             *string                     `json:"otpHash"`
+		DeliveryMethod      *twofamethod.TwofaMethod    `json:"deliveryMethod"`
+		DeliveryDestination *string                     `json:"deliveryDestination"`
+		Type                challengetype.ChallengeType `json:"type"`
+		CreatedAt           time.Time                   `json:"createdAt"`
+		UpdatedAt           time.Time                   `json:"updatedAt"`
 	}
 )

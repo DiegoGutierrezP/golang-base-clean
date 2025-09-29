@@ -101,7 +101,7 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 		CalimacoID:         int64(calimacoUser.UserID),
 		Alias:              calimacoUser.Alias,
 		TwoFAActive:        false,
-		TwoFAMethod:        string(twofamethod.SMS),
+		TwoFAMethod:        twofamethod.SMS,
 		TwoFASecret:        secretKey,
 		LastLoginAt:        &now,
 		SuggestEnableTwofa: true,

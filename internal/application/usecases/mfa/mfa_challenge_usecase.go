@@ -7,6 +7,8 @@ import (
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
+	"msa-auth-mfa/internal/domain/constants/twofamethod"
+	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/cache"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
@@ -15,18 +17,20 @@ import (
 )
 
 type MfaChallengeUseCase struct {
-	calimacoGateway *gateways.CalimacoGateway
-	userRepository  *repositories.UserRepository
-	redisService    *cache.RedisCache
-	company         string
+	calimacoGateway     *gateways.CalimacoGateway
+	userRepository      *repositories.UserRepository
+	challengeRepository *repositories.ChallengeRepository
+	redisService        *cache.RedisCache
+	company             string
 }
 
-func NewMfaChallengeUseCase(calimacoGateway *gateways.CalimacoGateway, userRepository *repositories.UserRepository, redisService *cache.RedisCache) *MfaChallengeUseCase {
+func NewMfaChallengeUseCase(calimacoGateway *gateways.CalimacoGateway, userRepository *repositories.UserRepository, challengeRepository *repositories.ChallengeRepository, redisService *cache.RedisCache) *MfaChallengeUseCase {
 	return &MfaChallengeUseCase{
-		calimacoGateway: calimacoGateway,
-		userRepository:  userRepository,
-		redisService:    redisService,
-		company:         "ATP",
+		calimacoGateway:     calimacoGateway,
+		userRepository:      userRepository,
+		challengeRepository: challengeRepository,
+		redisService:        redisService,
+		company:             "ATP",
 	}
 }
 
@@ -87,7 +91,10 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 
 	// actualizar challenge redis
 	payload.OtpHash = &otpHash
+	payload.DeliveryDestination = &destination
+	payload.DeliveryMethod = &user.TwoFAMethod
 	payload.UpdatedAt = time.Now().UTC()
+
 	dataBytes, err := json.Marshal(payload)
 	if err != nil {
 		return nil, appErrors.NewInternalException("Error al codificar la data ", "", err)
@@ -100,9 +107,11 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 		return nil, appErrors.NewInternalException("Error al insertar a redis ", "", err)
 	}
 
+	uc.registerChallenge(rq.ChallengeId, payload, ttlSeconds)
+
 	response.Data = dtos.MfaChallengeDto{
 		ChallengeId:    rq.ChallengeId,
-		DeliveryMethod: user.TwoFAMethod,
+		DeliveryMethod: string(user.TwoFAMethod),
 		Destination:    destination,
 		Ttl:            ttlSeconds,
 	}
@@ -111,12 +120,32 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 
 }
 
-func (uc *MfaChallengeUseCase) retrieveDestination(twofaMethod string, userCalimaco dtos.CalimacoLoginUser) (string, error) {
+func (uc *MfaChallengeUseCase) registerChallenge(challengeId string, payload dtos.MfaChallengePayload, ttl int) {
+	now := time.Now().UTC()
+	challengeEntity := &entities.Challenge{
+		UserID:              int64(payload.UserId),
+		ChallengeID:         challengeId,
+		DeliveryMethod:      payload.DeliveryMethod,
+		DeliveryDestination: payload.DeliveryDestination,
+		Type:                payload.Type,
+		OtpHash:             payload.OtpHash,
+		Status:              0,
+		ExpiresAt:           now.Add(time.Duration(ttl) * time.Second),
+		CreatedAt:           now,
+		UpdatedAt:           now,
+	}
+
+	if err := uc.challengeRepository.Create(challengeEntity); err != nil {
+		fmt.Println("Error al insertar el challenge entity en la db")
+	}
+}
+
+func (uc *MfaChallengeUseCase) retrieveDestination(method twofamethod.TwofaMethod, userCalimaco dtos.CalimacoLoginUser) (string, error) {
 	var destination string
-	switch twofaMethod {
-	case "sms":
+	switch method {
+	case twofamethod.SMS:
 		destination = userCalimaco.Mobile
-	case "email":
+	case twofamethod.Email:
 		destination = userCalimaco.Email
 	default:
 		return "", appErrors.NewBadRequestException("Metodo 2FA inválido", "", nil)

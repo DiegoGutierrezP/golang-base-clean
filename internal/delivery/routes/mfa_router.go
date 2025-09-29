@@ -30,10 +30,11 @@ func NewMfaRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, redis *c
 
 func (r *MfaRouter) Setup() {
 	userRepository := repositories.NewUserRepository(r.DB)
+	challengeRepository := repositories.NewChallengeRepository(r.DB)
 	calimacoGateway := gateways.NewCalimacoGateway(r.CalimacoConfig.ApiUrl, r.CalimacoConfig.AuthApiUrl)
 
-	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, userRepository, r.Redis)
-	mfaChallengeBySessionUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, userRepository, r.Redis)
+	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, userRepository, challengeRepository, r.Redis)
+	mfaChallengeBySessionUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, userRepository, challengeRepository, r.Redis)
 	mfaVerifyUseCase := mfa.NewMfaVerifyUseCase(calimacoGateway, userRepository, r.Redis)
 
 	mfaController := controllers.NewMfaController(mfaChallengeUseCase, mfaChallengeBySessionUseCase, mfaVerifyUseCase)

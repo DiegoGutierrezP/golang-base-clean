@@ -13,20 +13,20 @@ import (
 )
 
 type MfaController struct {
-	mfaChallengeUseCase          *mfa.MfaChallengeUseCase
-	mfaChallengeBySessionUseCase *mfa.MfaChallengeBySessionUseCase
-	mfaVerifyUseCase             *mfa.MfaVerifyUseCase
+	mfaChallengeUseCase        *mfa.MfaChallengeUseCase
+	mfaChallengeSessionUseCase *mfa.MfaChallengeSessionUseCase
+	mfaVerifyUseCase           *mfa.MfaVerifyUseCase
 }
 
 func NewMfaController(
 	mfaChallengeUseCase *mfa.MfaChallengeUseCase,
-	mfaChallengeBySessionUseCase *mfa.MfaChallengeBySessionUseCase,
+	mfaChallengeSessionUseCase *mfa.MfaChallengeSessionUseCase,
 	mfaVerifyUseCase *mfa.MfaVerifyUseCase,
 ) *MfaController {
 	return &MfaController{
-		mfaChallengeUseCase:          mfaChallengeUseCase,
-		mfaChallengeBySessionUseCase: mfaChallengeBySessionUseCase,
-		mfaVerifyUseCase:             mfaVerifyUseCase,
+		mfaChallengeUseCase:        mfaChallengeUseCase,
+		mfaChallengeSessionUseCase: mfaChallengeSessionUseCase,
+		mfaVerifyUseCase:           mfaVerifyUseCase,
 	}
 }
 
@@ -45,7 +45,7 @@ func (ctrl *MfaController) MfaChallenge(c *gin.Context) {
 	if request.ChallengeId != "" {
 		resp, err = ctrl.mfaChallengeUseCase.Execute(&request)
 	} else if calimacoSession != "" {
-		resp, err = ctrl.mfaChallengeBySessionUseCase.Execute(&requests.MfaChallengeSessionRequest{CalimacoSession: calimacoSession})
+		resp, err = ctrl.mfaChallengeSessionUseCase.Execute(&requests.MfaChallengeSessionRequest{CalimacoSession: calimacoSession})
 	} else {
 		c.Error(appErrors.NewBadRequestException("Parametros no proporcionados", "", nil))
 		return
