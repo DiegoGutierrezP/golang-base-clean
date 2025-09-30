@@ -39,3 +39,5 @@ tmp/
 # Other generated files
 dist/
 build/
+
+keys/

@@ -20,6 +20,7 @@ type MfaService struct {
 }
 
 func NewMfaService(redisService *cache.RedisCache, config *config.Config) *MfaService {
+
 	return &MfaService{
 		redisService:   redisService,
 		jwtSecret:      []byte(config.Mfa.JwtSecret),
@@ -84,7 +85,7 @@ func (s *MfaService) GenerateToken(payload dtos.MfaTokenPayload) (string, error)
 	// Sign the token with our secret key
 	tokenString, err := token.SignedString(s.jwtSecret)
 	if err != nil {
-		return "", err
+		return "", appErrors.NewInternalException("Error al generar el token ", "", err)
 	}
 	return tokenString, nil
 }
@@ -94,15 +95,15 @@ func (s *MfaService) ValidateToken(tokenString string) (*dtos.MfaTokenPayload, e
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
 		// Validate the signing method
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, errors.New("invalid token")
+			return nil, appErrors.NewInternalException("Token inválido", "", nil)
 		}
 		return s.jwtSecret, nil
 	})
 	if err != nil {
 		if errors.Is(err, jwt.ErrTokenExpired) {
-			return nil, errors.New("token has expired")
+			return nil, appErrors.NewUnauthorizedException("Token expirado", "", nil)
 		}
-		return nil, errors.New("invalid token")
+		return nil, appErrors.NewInternalException("Token inválido", "", nil)
 	}
 	// Extract and validate claims
 	if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
@@ -112,5 +113,5 @@ func (s *MfaService) ValidateToken(tokenString string) (*dtos.MfaTokenPayload, e
 			CalimacoSession: claims["calimacoSession"].(string),
 		}, nil
 	}
-	return nil, errors.New("invalid credentials")
+	return nil, appErrors.NewUnauthorizedException("Credenciales inválidas", "", nil)
 }
