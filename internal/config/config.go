@@ -14,7 +14,7 @@ type (
 		Calimaco    *Calimaco    `mapstructure:"calimaco"`
 		Redis       *Redis       `mapstructure:"redis"`
 		RulerEngine *RulerEngine `mapstructure:"RulerEngine"`
-		Otp         *Otp         `mapstructure:"otp"`
+		Mfa         *Mfa         `mapstructure:"mfa"`
 	}
 
 	Server struct {
@@ -48,9 +48,11 @@ type (
 		Grpc int    `mapstructure:"grpc"`
 	}
 
-	Otp struct {
-		TtlSeconds  int `mapstructure:"ttlseconds"`
-		MaxAttempts int `mapstructure:"maxattempts"`
+	Mfa struct {
+		JwtSecret             string `mapstructure:"jwtsecret"`
+		AccessTokenTTLMinutes int    `mapstructure:"accesstokenttlminutes"`
+		OtpTtlSeconds         int    `mapstructure:"otpttlseconds"`
+		OtpMaxAttempts        int    `mapstructure:"otpmaxattempts"`
 	}
 )
 

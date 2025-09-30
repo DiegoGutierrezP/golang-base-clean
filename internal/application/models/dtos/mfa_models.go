@@ -8,15 +8,15 @@ import (
 
 type (
 	MfaChallengeDto struct {
-		ChallengeId    string `json:"challengeId"`
-		DeliveryMethod string `json:"deliveryMethod,omitempty"`
-		Destination    string `json:"destination,omitempty"`
-		Ttl            int    `json:"ttl,omitempty"`
+		ChallengeId    string                  `json:"challengeId"`
+		DeliveryMethod twofamethod.TwofaMethod `json:"deliveryMethod,omitempty"`
+		Destination    string                  `json:"destination,omitempty"`
+		Ttl            int                     `json:"ttl,omitempty"`
 	}
 
 	MfaChallengePayload struct {
-		UserId              int                         `json:"userId"`
-		CalimacoId          int                         `json:"calimacoId"`
+		UserId              int64                       `json:"userId"`
+		CalimacoId          int64                       `json:"calimacoId"`
 		CalimacoSession     string                      `json:"calimacoSession"`
 		OtpHash             *string                     `json:"otpHash"`
 		DeliveryMethod      *twofamethod.TwofaMethod    `json:"deliveryMethod"`
@@ -24,5 +24,12 @@ type (
 		Type                challengetype.ChallengeType `json:"type"`
 		CreatedAt           time.Time                   `json:"createdAt"`
 		UpdatedAt           time.Time                   `json:"updatedAt"`
+	}
+
+	MfaTokenPayload struct {
+		UserId          int64  `json:"userId"`
+		CalimacoId      int64  `json:"calimacoId"`
+		ChallengeId     string `json:"challengeId"`
+		CalimacoSession string `json:"calimacoSession"`
 	}
 )
