@@ -1,0 +1,116 @@
+package services
+
+import (
+	"encoding/json"
+	"errors"
+	appErrors "msa-auth-mfa/internal/application/errors"
+	"msa-auth-mfa/internal/application/models/dtos"
+	"msa-auth-mfa/internal/config"
+	"msa-auth-mfa/internal/infrastructure/cache"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+)
+
+type MfaService struct {
+	redisService   *cache.RedisCache
+	jwtSecret      []byte
+	accessTokenTTL time.Duration
+	otpTtl         time.Duration
+}
+
+func NewMfaService(redisService *cache.RedisCache, config *config.Config) *MfaService {
+	return &MfaService{
+		redisService:   redisService,
+		jwtSecret:      []byte(config.Mfa.JwtSecret),
+		accessTokenTTL: time.Duration(config.Mfa.AccessTokenTTLMinutes) * time.Minute,
+		otpTtl:         time.Duration(config.Mfa.OtpTtlSeconds) * time.Second,
+	}
+}
+
+func (s *MfaService) SetChallenge(key string, payload dtos.MfaChallengePayload) (time.Duration, error) {
+	dataBytes, err := json.Marshal(payload)
+	if err != nil {
+		return 0, appErrors.NewInternalException("Error al codificar la data ", "", err)
+	}
+
+	if err := s.redisService.Set(key, string(dataBytes), s.otpTtl); err != nil {
+		return 0, appErrors.NewInternalException("Error al insertar a redis ", "", err)
+	}
+	return s.otpTtl, nil
+}
+
+func (s *MfaService) GetChallenge(key string) (*dtos.MfaChallengePayload, error) {
+	redisValue, err := s.redisService.Get(key)
+
+	if err != nil {
+		return nil, appErrors.NewBadRequestException("Invalid redis key", "", err)
+	}
+
+	var payload dtos.MfaChallengePayload
+	err = json.Unmarshal([]byte(redisValue), &payload)
+
+	if err != nil {
+		return nil, appErrors.NewBadRequestException("Invalid payload", "", err)
+	}
+
+	return &payload, nil
+}
+
+func (s *MfaService) DeleteChallenge(key string) (*dtos.MfaChallengePayload, error) {
+	if err := s.redisService.Delete(key); err != nil {
+		return nil, appErrors.NewBadRequestException("Invalid redis key", "", err)
+	}
+	return nil, nil
+}
+
+func (s *MfaService) GenerateToken(payload dtos.MfaTokenPayload) (string, error) {
+	// Set the expiration time
+	iat := time.Now().UTC()
+	exp := iat.Add(s.accessTokenTTL)
+
+	// Create the JWT claims
+	claims := jwt.MapClaims{
+		"sub":             payload.UserId,          // subject (user ID)
+		"userId":          payload.UserId,          // custom claim
+		"calimacoId":      payload.CalimacoId,      // custom claim
+		"calimacoSession": payload.CalimacoSession, // custom claim
+		"challengeId":     payload.ChallengeId,     // custom claim
+		"exp":             exp.Unix(),              // expiration time
+		"iat":             iat.Unix(),              // issued at time
+	}
+	// Create the token with claims
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	// Sign the token with our secret key
+	tokenString, err := token.SignedString(s.jwtSecret)
+	if err != nil {
+		return "", err
+	}
+	return tokenString, nil
+}
+
+func (s *MfaService) ValidateToken(tokenString string) (*dtos.MfaTokenPayload, error) {
+	// Parse the token
+	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
+		// Validate the signing method
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, errors.New("invalid token")
+		}
+		return s.jwtSecret, nil
+	})
+	if err != nil {
+		if errors.Is(err, jwt.ErrTokenExpired) {
+			return nil, errors.New("token has expired")
+		}
+		return nil, errors.New("invalid token")
+	}
+	// Extract and validate claims
+	if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
+		return &dtos.MfaTokenPayload{
+			UserId:          int64(claims["userId"].(float64)),
+			CalimacoId:      int64(claims["calimacoId"].(float64)),
+			CalimacoSession: claims["calimacoSession"].(string),
+		}, nil
+	}
+	return nil, errors.New("invalid credentials")
+}

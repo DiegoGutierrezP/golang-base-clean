@@ -7,6 +7,7 @@ import (
 	"msa-auth-mfa/internal/infrastructure/cache"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
+	"msa-auth-mfa/internal/infrastructure/services"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -29,15 +30,22 @@ func NewMfaRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, redis *c
 }
 
 func (r *MfaRouter) Setup() {
+	// Repositories
 	userRepository := repositories.NewUserRepository(r.DB)
 	challengeRepository := repositories.NewChallengeRepository(r.DB)
 
+	// Gateways
 	calimacoGateway := gateways.NewCalimacoGateway(r.Config)
 
-	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, userRepository, challengeRepository, r.Redis, r.Config)
-	mfaChallengeBySessionUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, userRepository, challengeRepository, r.Redis, r.Config)
-	mfaVerifyUseCase := mfa.NewMfaVerifyUseCase(calimacoGateway, userRepository, r.Redis)
+	// Services
+	mfaService := services.NewMfaService(r.Redis, r.Config)
 
+	// UseCases
+	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
+	mfaChallengeBySessionUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
+	mfaVerifyUseCase := mfa.NewMfaVerifyUseCase(calimacoGateway, mfaService, userRepository)
+
+	// Controllers
 	mfaController := controllers.NewMfaController(mfaChallengeUseCase, mfaChallengeBySessionUseCase, mfaVerifyUseCase)
 
 	r.registerRoutes(mfaController)

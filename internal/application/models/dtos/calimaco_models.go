@@ -7,7 +7,7 @@ import (
 type CalimacoLoginUser struct {
 	Alias           string  `json:"alias"`
 	Affiliate       any     `json:"affiliate"`
-	UserID          int     `json:"user"`
+	UserID          int64   `json:"user"`
 	Email           string  `json:"email"`
 	Mobile          string  `json:"mobile"`
 	FirstName       string  `json:"firstName"`
@@ -57,6 +57,8 @@ func (cr *CalimacoResponse) Error() error {
 			return appErrors.NewBadRequestException("por tu seguridad, cambia tu contraseña", "", nil)
 		case -1:
 			return appErrors.NewBadRequestException("hubo un error. Por favor inténtalo nuevamente", "", nil)
+		case -2:
+			return appErrors.NewBadRequestException("session inválida", "", nil)
 		case -26:
 			return appErrors.NewBadRequestException("tu cuenta ha sido suspendida", "", nil)
 		default:

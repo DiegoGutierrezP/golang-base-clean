@@ -20,9 +20,15 @@ calimaco:
   apiurl: https://api-staging.calimaco.com/api
   company: "ATP"
 
-otp:
-  ttlseconds: 300
-  maxattempts: 5
+# otp:
+#   ttlseconds: 300
+#   maxattempts: 5
+
+mfa:
+  jwtsecret: "your_jwt_secret_key"
+  accesstokenttlminutes: 30
+  otpttlseconds: 300
+  otpmaxattempts: 5
 
 rulerEngine:
   host: localhost

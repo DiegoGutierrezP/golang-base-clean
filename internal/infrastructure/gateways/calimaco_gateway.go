@@ -79,6 +79,8 @@ func (s *CalimacoGateway) GetUserDetails(session string) (*dtos.CalimacoResponse
 		return nil, fmt.Errorf("error leyendo respuesta: %w", err)
 	}
 
+	// fmt.Print(string(body))
+
 	var apiResp dtos.CalimacoResponse
 	if err := json.Unmarshal(body, &apiResp); err != nil {
 		return nil, fmt.Errorf("error parseando JSON: %w", err)
