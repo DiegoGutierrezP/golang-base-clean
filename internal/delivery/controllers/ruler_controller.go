@@ -36,6 +36,7 @@ func (ctrl *RulerController) Blacklist(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
+		"isSuccessful": res.IsSuccessful,
 		"code":         res.Code,
 		"message":      res.Message,
 		"errorDetails": res.ErrorDetails,
