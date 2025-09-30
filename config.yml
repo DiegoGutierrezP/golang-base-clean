@@ -25,8 +25,8 @@ calimaco:
 #   maxattempts: 5
 
 mfa:
-  jwtsecret: "your_jwt_secret_key"
-  accesstokenttlminutes: 30
+  jwtsecret: "d6a74279cd44a405122424072671b6ad6900a89d9346c93377c32ef83dc060d2" # openssl rand -hex 32
+  accesstokenttlminutes: 2
   otpttlseconds: 300
   otpmaxattempts: 5
 
