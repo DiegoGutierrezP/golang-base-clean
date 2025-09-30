@@ -83,10 +83,11 @@ func (x *PolicyRuleReq) GetIpAddress() string {
 
 type PolicyRuleRes struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          map[string]string      `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	IsSuccessful  bool                   `protobuf:"varint,1,opt,name=isSuccessful,proto3" json:"isSuccessful,omitempty"`
+	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Message       string                 `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
 	ErrorDetails  string                 `protobuf:"bytes,4,opt,name=errorDetails,proto3" json:"errorDetails,omitempty"`
+	Data          map[string]string      `protobuf:"bytes,5,rep,name=data,proto3" json:"data,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -121,6 +122,13 @@ func (*PolicyRuleRes) Descriptor() ([]byte, []int) {
 	return file_ruler_proto_rawDescGZIP(), []int{1}
 }
 
+func (x *PolicyRuleRes) GetIsSuccessful() bool {
+	if x != nil {
+		return x.IsSuccessful
+	}
+	return false
+}
+
 func (x *PolicyRuleRes) GetCode() string {
 	if x != nil {
 		return x.Code
@@ -135,18 +143,18 @@ func (x *PolicyRuleRes) GetMessage() string {
 	return ""
 }
 
-func (x *PolicyRuleRes) GetData() map[string]string {
-	if x != nil {
-		return x.Data
-	}
-	return nil
-}
-
 func (x *PolicyRuleRes) GetErrorDetails() string {
 	if x != nil {
 		return x.ErrorDetails
 	}
 	return ""
+}
+
+func (x *PolicyRuleRes) GetData() map[string]string {
+	if x != nil {
+		return x.Data
+	}
+	return nil
 }
 
 var File_ruler_proto protoreflect.FileDescriptor
@@ -157,12 +165,13 @@ const file_ruler_proto_rawDesc = "" +
 	"\rPolicyRuleReq\x12\x16\n" +
 	"\x06userId\x18\x01 \x01(\tR\x06userId\x12\x18\n" +
 	"\aappName\x18\x02 \x01(\tR\aappName\x12\x1c\n" +
-	"\tipAddress\x18\x03 \x01(\tR\tipAddress\"\xce\x01\n" +
-	"\rPolicyRuleRes\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\x122\n" +
-	"\x04data\x18\x03 \x03(\v2\x1e.ruler.PolicyRuleRes.DataEntryR\x04data\x12\"\n" +
-	"\ferrorDetails\x18\x04 \x01(\tR\ferrorDetails\x1a7\n" +
+	"\tipAddress\x18\x03 \x01(\tR\tipAddress\"\xf2\x01\n" +
+	"\rPolicyRuleRes\x12\"\n" +
+	"\fisSuccessful\x18\x01 \x01(\bR\fisSuccessful\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x18\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\x12\"\n" +
+	"\ferrorDetails\x18\x04 \x01(\tR\ferrorDetails\x122\n" +
+	"\x04data\x18\x05 \x03(\v2\x1e.ruler.PolicyRuleRes.DataEntryR\x04data\x1a7\n" +
 	"\tDataEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012H\n" +

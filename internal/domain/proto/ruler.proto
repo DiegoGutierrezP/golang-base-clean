@@ -15,8 +15,9 @@ message PolicyRuleReq {
 }
 
 message PolicyRuleRes {
-  string code = 1;
-  string message = 2;
-  map<string, string> data = 3;
+  bool isSuccessful = 1;
+  string code = 2;
+  string message = 3;
   string errorDetails = 4;
+  map<string, string> data = 5;
 }
