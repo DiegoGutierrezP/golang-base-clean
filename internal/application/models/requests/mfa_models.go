@@ -2,10 +2,7 @@ package requests
 
 type (
 	MfaChallengeRequest struct {
-		ChallengeId string `json:"challengeId"`
-	}
-
-	MfaChallengeSessionRequest struct {
+		ChallengeId     string `json:"challengeId"`
 		CalimacoSession string `json:"calimacoSession"`
 	}
 

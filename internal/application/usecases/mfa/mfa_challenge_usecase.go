@@ -73,6 +73,10 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 		return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 	}
 
+	if user.TwoFAMethod == "" {
+		return nil, appErrors.NewBadRequestException("Metodo 2FA no configurado", "", nil)
+	}
+
 	calimacoResponse, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession)
 
 	if err != nil {
@@ -100,7 +104,7 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 
 	//TODO: send otp code (email, sms)
 
-	// actualizar challenge redis
+	// update challenge
 	payload.OtpHash = &otpHash
 	payload.DeliveryDestination = &destination
 	payload.DeliveryMethod = &user.TwoFAMethod

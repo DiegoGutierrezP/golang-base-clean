@@ -57,12 +57,12 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.U
 		return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)
 	}
 
+	uc.redisService.Delete(redisKey)
+
 	var respData any = nil
-	if err := uc.getDataResponse(&respData, payload); err != nil {
+	if err := uc.handleChallengeType(&respData, payload); err != nil {
 		return nil, err
 	}
-
-	uc.redisService.Delete(redisKey)
 
 	return &responses.UseCaseBaseResponse[any]{
 		Code: appcode.AuthOtpValid,
@@ -70,8 +70,8 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.U
 	}, nil
 }
 
-func (uc *MfaVerifyUseCase) getDataResponse(respData *any, payload dtos.MfaChallengePayload) error {
-	// tipo de respuesta segun el challenge type
+func (uc *MfaVerifyUseCase) handleChallengeType(respData *any, payload dtos.MfaChallengePayload) error {
+	// challenge type
 	switch payload.Type {
 	// en caso de que el tipo de challenge sea AUTHENTICATION se duelve la data del usuario como parte del login
 	case challengetype.Authentication:
@@ -88,6 +88,10 @@ func (uc *MfaVerifyUseCase) getDataResponse(respData *any, payload dtos.MfaChall
 		// agregar la session generada en el login
 		calimacoResponse.User.Session = payload.CalimacoSession
 		*respData = calimacoResponse
+	case challengetype.Authorization:
+		*respData = "token12345" // TODO: generar token JWT
+	default:
+		*respData = nil
 	}
 
 	return nil

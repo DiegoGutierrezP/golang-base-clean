@@ -8,6 +8,7 @@ import (
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/config"
+	"msa-auth-mfa/internal/domain/constants/challengetype"
 	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/cache"
@@ -43,20 +44,20 @@ func NewMfaChallengeBySessionUseCase(
 	}
 }
 
-func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeSessionRequest) (*responses.UseCaseBaseResponse[dtos.MfaChallengeDto], error) {
+func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeRequest) (*responses.UseCaseBaseResponse[dtos.MfaChallengeDto], error) {
 	var response responses.UseCaseBaseResponse[dtos.MfaChallengeDto]
 
-	calimacResponse, err := uc.calimacoGateway.GetUserDetails(rq.CalimacoSession)
+	calimacoResponse, err := uc.calimacoGateway.GetUserDetails(rq.CalimacoSession)
 
 	if err != nil {
 		return nil, appErrors.NewInternalException("Ocurrio al obtener la información del usuario desde calimaco", "", err)
 	}
 
-	if !calimacResponse.IsSuccess() {
-		return nil, calimacResponse.Error()
+	if !calimacoResponse.IsSuccess() {
+		return nil, calimacoResponse.Error()
 	}
 
-	calimacoUser := calimacResponse.User
+	calimacoUser := calimacoResponse.User
 
 	user, err := uc.userRepository.FindByCalimacoId(int64(calimacoUser.UserID))
 
@@ -66,6 +67,10 @@ func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeSessionRe
 
 	if user == nil {
 		return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
+	}
+
+	if user.TwoFAMethod == "" {
+		return nil, appErrors.NewBadRequestException("Metodo 2FA no configurado", "", nil)
 	}
 
 	otpCode, err := utils.GenerateOTP(6)
@@ -93,6 +98,7 @@ func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeSessionRe
 		CalimacoSession:     calimacoUser.Session,
 		DeliveryMethod:      &user.TwoFAMethod,
 		DeliveryDestination: &destination,
+		Type:                challengetype.Authorization,
 		OtpHash:             &otpHash,
 		CreatedAt:           now,
 		UpdatedAt:           now,

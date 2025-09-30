@@ -45,7 +45,8 @@ func (ctrl *MfaController) MfaChallenge(c *gin.Context) {
 	if request.ChallengeId != "" {
 		resp, err = ctrl.mfaChallengeUseCase.Execute(&request)
 	} else if calimacoSession != "" {
-		resp, err = ctrl.mfaChallengeSessionUseCase.Execute(&requests.MfaChallengeSessionRequest{CalimacoSession: calimacoSession})
+		request.CalimacoSession = calimacoSession
+		resp, err = ctrl.mfaChallengeSessionUseCase.Execute(&request)
 	} else {
 		c.Error(appErrors.NewBadRequestException("Parametros no proporcionados", "", nil))
 		return
