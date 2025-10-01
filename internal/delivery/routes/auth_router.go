@@ -7,6 +7,7 @@ import (
 	"msa-auth-mfa/internal/infrastructure/cache"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
+	"msa-auth-mfa/internal/infrastructure/services"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -30,9 +31,12 @@ func NewAuthRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, redis *
 
 func (r *AuthRouter) Setup() {
 	userRepository := repositories.NewUserRepository(r.DB)
+
 	calimacoGateway := gateways.NewCalimacoGateway(r.Config)
 
-	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, userRepository, r.Redis)
+	mfaService := services.NewMfaService(r.Redis, r.Config)
+
+	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, mfaService, userRepository)
 
 	authController := controllers.NewAuthController(authLoginUseCase)
 

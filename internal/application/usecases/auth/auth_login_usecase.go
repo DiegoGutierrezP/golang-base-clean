@@ -1,8 +1,6 @@
 package auth
 
 import (
-	"encoding/json"
-	"fmt"
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
@@ -11,32 +9,32 @@ import (
 	"msa-auth-mfa/internal/domain/constants/challengetype"
 	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
-	"msa-auth-mfa/internal/infrastructure/cache"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
+	"msa-auth-mfa/internal/infrastructure/services"
 	"msa-auth-mfa/pkg/utils"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type AuthLoginUseCase struct {
 	calimacoGateway *gateways.CalimacoGateway
+	mfaService      *services.MfaService
 	userRepository  *repositories.UserRepository
-	redisService    *cache.RedisCache
 }
 
-func NewAuthLoginUseCase(calimacoGateway *gateways.CalimacoGateway, userRepository *repositories.UserRepository, redisService *cache.RedisCache) *AuthLoginUseCase {
+func NewAuthLoginUseCase(
+	calimacoGateway *gateways.CalimacoGateway,
+	mfaService *services.MfaService,
+	userRepository *repositories.UserRepository,
+) *AuthLoginUseCase {
 	return &AuthLoginUseCase{
 		calimacoGateway: calimacoGateway,
+		mfaService:      mfaService,
 		userRepository:  userRepository,
-		redisService:    redisService,
 	}
 }
 
 func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.UseCaseBaseResponse[any], error) {
-
-	var response responses.UseCaseBaseResponse[any]
 
 	calimacoResponse, err := uc.calimacoGateway.Login(rq.Alias, rq.Password, rq.Captcha)
 
@@ -51,7 +49,7 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 	calimacoUser := calimacoResponse.User
 
 	//verify if client exists in mfs db
-	user, err := uc.userRepository.FindByCalimacoId(int64(calimacoUser.UserID))
+	user, err := uc.userRepository.FindByCalimacoId(calimacoUser.UserID)
 
 	if err != nil {
 		return nil, appErrors.NewInternalException("Error al buscar al usuario en nuestra bd ", "", err)
@@ -65,6 +63,8 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 			return nil, err
 		}
 	}
+
+	var response responses.UseCaseBaseResponse[any]
 
 	response.Code = appcode.SuccessLogin
 	if !user.TwoFAActive && user.SuggestEnableTwofa {
@@ -93,7 +93,7 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 	secretKey := utils.GenerateClientSecret()
 
 	user := &entities.User{
-		CalimacoID:         int64(calimacoUser.UserID),
+		CalimacoID:         calimacoUser.UserID,
 		Alias:              calimacoUser.Alias,
 		TwoFAActive:        false,
 		TwoFAMethod:        twofamethod.SMS,
@@ -110,15 +110,12 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 }
 
 func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser dtos.CalimacoLoginUser) (*dtos.MfaChallengeDto, error) {
-	challengeId := uuid.New().String()
-	challengeId = fmt.Sprintf("%v:%v", user.ID, challengeId)
-
-	redisKey := fmt.Sprintf("mfa:%v", challengeId)
-	fmt.Println(redisKey)
+	challengeId := utils.GenerateChallengeId(user.ID)
+	redisKey := utils.ChallengeRedisKey(challengeId)
 
 	now := time.Now().UTC()
 	payload := dtos.MfaChallengePayload{
-		UserId:          int(user.ID),
+		UserId:          user.ID,
 		CalimacoId:      calimacoUser.UserID,
 		CalimacoSession: calimacoUser.Session,
 		Type:            challengetype.Authentication,
@@ -126,12 +123,7 @@ func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser 
 		UpdatedAt:       now,
 	}
 
-	dataBytes, err := json.Marshal(payload)
-	if err != nil {
-		return nil, appErrors.NewInternalException("Error al codificar la data ", "", err)
-	}
-
-	if err := uc.redisService.Set(redisKey, string(dataBytes), 300); err != nil {
+	if _, err := uc.mfaService.SetChallenge(redisKey, payload); err != nil {
 		return nil, appErrors.NewInternalException("Error al insertar a redis ", "", err)
 	}
 

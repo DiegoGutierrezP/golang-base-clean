@@ -30,8 +30,8 @@ func NewRedisCache(conf config.Config) *RedisCache {
 	}
 }
 
-func (r *RedisCache) Set(key string, value string, ttlSeconds int) error {
-	return r.client.Set(r.ctx, key, value, time.Duration(ttlSeconds)*time.Second).Err()
+func (r *RedisCache) Set(key string, value string, ttl time.Duration) error {
+	return r.client.Set(r.ctx, key, value, ttl).Err() // ttl in seconds
 }
 
 func (r *RedisCache) Get(key string) (string, error) {

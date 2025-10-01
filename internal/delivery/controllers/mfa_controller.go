@@ -14,23 +14,26 @@ import (
 )
 
 type MfaController struct {
-	mfaChallengeUseCase        *mfa.MfaChallengeUseCase
-	mfaChallengeSessionUseCase *mfa.MfaChallengeSessionUseCase
-	mfaVerifyUseCase           *mfa.MfaVerifyUseCase
-	mfaActivatedUseCase        *mfa.MfaActivatedUseCase
+	mfaChallengeUseCase             *mfa.MfaChallengeUseCase
+	mfaChallengeSessionUseCase      *mfa.MfaChallengeSessionUseCase
+	mfaVerifyUseCase                *mfa.MfaVerifyUseCase
+	mfaValidateAuthorizationUseCase *mfa.MfaValidateAuthorizationUseCase
+	mfaActivatedUseCase             *mfa.MfaActivatedUseCase
 }
 
 func NewMfaController(
 	mfaChallengeUseCase *mfa.MfaChallengeUseCase,
 	mfaChallengeSessionUseCase *mfa.MfaChallengeSessionUseCase,
 	mfaVerifyUseCase *mfa.MfaVerifyUseCase,
+	mfaValidateAuthorizationUseCase *mfa.MfaValidateAuthorizationUseCase,
 	mfaActivatedUseCase *mfa.MfaActivatedUseCase,
 ) *MfaController {
 	return &MfaController{
-		mfaChallengeUseCase:        mfaChallengeUseCase,
-		mfaChallengeSessionUseCase: mfaChallengeSessionUseCase,
-		mfaVerifyUseCase:           mfaVerifyUseCase,
-		mfaActivatedUseCase:        mfaActivatedUseCase,
+		mfaChallengeUseCase:             mfaChallengeUseCase,
+		mfaChallengeSessionUseCase:      mfaChallengeSessionUseCase,
+		mfaVerifyUseCase:                mfaVerifyUseCase,
+		mfaValidateAuthorizationUseCase: mfaValidateAuthorizationUseCase,
+		mfaActivatedUseCase:             mfaActivatedUseCase,
 	}
 }
 
@@ -49,7 +52,8 @@ func (ctrl *MfaController) MfaChallenge(c *gin.Context) {
 	if request.ChallengeId != "" {
 		resp, err = ctrl.mfaChallengeUseCase.Execute(&request)
 	} else if calimacoSession != "" {
-		resp, err = ctrl.mfaChallengeSessionUseCase.Execute(&requests.MfaChallengeSessionRequest{CalimacoSession: calimacoSession})
+		request.CalimacoSession = calimacoSession
+		resp, err = ctrl.mfaChallengeSessionUseCase.Execute(&request)
 	} else {
 		c.Error(appErrors.NewBadRequestException("Parametros no proporcionados", "", nil))
 		return
@@ -76,6 +80,27 @@ func (ctrl *MfaController) MfaVerify(c *gin.Context) {
 	}
 
 	resp, err := ctrl.mfaVerifyUseCase.Execute(&request)
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, responses.ApiResponse{
+		Code:    resp.Code,
+		Message: resp.Message,
+		Data:    resp.Data,
+	})
+}
+
+func (ctrl *MfaController) MfaValidateAuthorization(c *gin.Context) {
+	mfaAuthorizationToken := c.GetHeader("x-mfa-authorization")
+
+	if mfaAuthorizationToken == "" {
+		c.Error(appErrors.NewUnauthorizedException("MFA Authorization token es requerido", "", nil))
+		return
+	}
+
+	resp, err := ctrl.mfaValidateAuthorizationUseCase.Execute(mfaAuthorizationToken)
 	if err != nil {
 		c.Error(err)
 		return
