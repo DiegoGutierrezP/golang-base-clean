@@ -50,7 +50,11 @@ func (uc *MfaActivatedUseCase) Execute(payload *requests.MfaActivatedRequest, ca
 		return false, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 	}
 
-	uc.userRepository.UpdateTwoFAMethod(user.CalimacoID, payload)
+	err = uc.userRepository.UpdateTwoFAMethod(user.CalimacoID, payload)
+
+	if err != nil {
+		return false, appErrors.NewInternalException("Ocurrio un error al actualizar al usuario", "", err)
+	}
 
 	return true, nil
 
