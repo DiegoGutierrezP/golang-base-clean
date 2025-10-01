@@ -45,9 +45,10 @@ func (r *MfaRouter) Setup() {
 	mfaChallengeBySessionUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
 	mfaVerifyUseCase := mfa.NewMfaVerifyUseCase(calimacoGateway, mfaService, userRepository)
 	mfaValidateAuthorizationUseCase := mfa.NewMfaValidateAuthorizationUseCase(mfaService)
+	mfaActivatedUseCase := mfa.NewMfaActivatedUseCase(calimacoGateway, userRepository)
 
 	// Controllers
-	mfaController := controllers.NewMfaController(mfaChallengeUseCase, mfaChallengeBySessionUseCase, mfaVerifyUseCase, mfaValidateAuthorizationUseCase)
+	mfaController := controllers.NewMfaController(mfaChallengeUseCase, mfaChallengeBySessionUseCase, mfaVerifyUseCase, mfaValidateAuthorizationUseCase, mfaActivatedUseCase)
 
 	r.registerRoutes(mfaController)
 }
@@ -55,5 +56,6 @@ func (r *MfaRouter) Setup() {
 func (r *MfaRouter) registerRoutes(mfaController *controllers.MfaController) {
 	r.Router.POST("/challenge", mfaController.MfaChallenge)
 	r.Router.POST("/verify", mfaController.MfaVerify)
+	r.Router.POST("/activated", mfaController.MfaActivated)
 	r.Router.POST("/validate-authorization", mfaController.MfaValidateAuthorization)
 }

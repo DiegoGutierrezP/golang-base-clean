@@ -3,6 +3,7 @@ package internal
 import (
 	"fmt"
 	"log"
+	"msa-auth-mfa/internal/application/validations"
 	"msa-auth-mfa/internal/config"
 	"msa-auth-mfa/internal/delivery/middleware"
 	"msa-auth-mfa/internal/delivery/routes"
@@ -24,6 +25,7 @@ func Bootstrap(bc BootstrapConfig) {
 	bc.Server.Use(middleware.ErrorHandler())
 	api := bc.Server.Group(bc.Prefix)
 
+	validations.Register()
 	routes.NewHealthRouter(api, "/v1/health").Setup()
 	routes.NewAuthRouter(api, "/v1/auth", bc.DB, bc.Redis, &bc.Config).Setup()
 	routes.NewMfaRouter(api, "/v1/mfa", bc.DB, bc.Redis, &bc.Config).Setup()
