@@ -1,7 +1,6 @@
 package mfa
 
 import (
-	"fmt"
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/infrastructure/gateways"
@@ -27,7 +26,6 @@ func (uc *MfaActivatedUseCase) Execute(payload *requests.MfaActivatedRequest, ca
 
 	calimacoResponse, err := uc.calimacoGateway.GetUserDetails(calimacoSession)
 
-	fmt.Println("calimacoResponse", calimacoResponse)
 	if err != nil {
 		return false, appErrors.NewInternalException("Ocurrio al obtener la información del usuario desde calimaco", "", err)
 	}
@@ -37,8 +35,6 @@ func (uc *MfaActivatedUseCase) Execute(payload *requests.MfaActivatedRequest, ca
 	}
 
 	calimacoUser := calimacoResponse.User
-
-	fmt.Println("calimacoUser", calimacoUser)
 
 	user, err := uc.userRepository.FindByCalimacoId(int64(calimacoUser.UserID))
 
