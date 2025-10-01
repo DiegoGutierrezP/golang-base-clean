@@ -43,7 +43,3 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 		Data:    resp.Data,
 	})
 }
-
-func (ctrl *AuthController) Activated(c *gin.Context) {
-
-}
