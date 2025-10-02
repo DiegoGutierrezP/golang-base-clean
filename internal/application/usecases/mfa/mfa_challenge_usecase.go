@@ -40,9 +40,7 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 
 	var response responses.UseCaseBaseResponse[dtos.MfaChallengeDto]
 
-	redisKey := utils.ChallengeRedisKey(rq.ChallengeId)
-
-	challenge, err := uc.mfaService.GetChallenge(redisKey)
+	challenge, err := uc.mfaService.GetChallenge(rq.ChallengeId)
 	if err != nil {
 		return nil, appErrors.NewBadRequestException("Invalid challenge", "", err)
 	}
@@ -95,7 +93,7 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 	challenge.DeliveryMethod = &user.TwoFAMethod
 	challenge.UpdatedAt = time.Now().UTC()
 
-	challengeTtl, err := uc.mfaService.SetChallenge(redisKey, *challenge)
+	challengeTtl, err := uc.mfaService.SetChallenge(rq.ChallengeId, *challenge)
 	if err != nil {
 		return nil, appErrors.NewInternalException("Error al registrar el challenge", "", err)
 	}

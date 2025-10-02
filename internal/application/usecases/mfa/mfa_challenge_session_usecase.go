@@ -95,9 +95,8 @@ func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeRequest) 
 	}
 
 	challengeId := utils.GenerateChallengeId(user.ID)
-	redisKey := utils.ChallengeRedisKey(challengeId)
 
-	challengeTtl, err := uc.mfaService.SetChallenge(redisKey, payload)
+	challengeTtl, err := uc.mfaService.SetChallenge(challengeId, payload)
 	if err != nil {
 		return nil, appErrors.NewInternalException("Error al registrar el challenge", "", err)
 	}

@@ -111,7 +111,6 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 
 func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser dtos.CalimacoLoginUser) (*dtos.MfaChallengeDto, error) {
 	challengeId := utils.GenerateChallengeId(user.ID)
-	redisKey := utils.ChallengeRedisKey(challengeId)
 
 	now := time.Now().UTC()
 	payload := dtos.MfaChallengePayload{
@@ -123,7 +122,7 @@ func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser 
 		UpdatedAt:       now,
 	}
 
-	if _, err := uc.mfaService.SetChallenge(redisKey, payload); err != nil {
+	if _, err := uc.mfaService.SetChallenge(challengeId, payload); err != nil {
 		return nil, appErrors.NewInternalException("Error al insertar a redis ", "", err)
 	}
 
