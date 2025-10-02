@@ -28,9 +28,8 @@ func NewMfaVerifyUseCase(calimacoGateway *gateways.CalimacoGateway, mfaService *
 }
 
 func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.UseCaseBaseResponse[any], error) {
-	redisKey := utils.ChallengeRedisKey(rq.ChallengeId)
 
-	challenge, err := uc.mfaService.GetChallenge(redisKey)
+	challenge, err := uc.mfaService.GetChallenge(rq.ChallengeId)
 	if err != nil {
 		return nil, appErrors.NewBadRequestException("Invalid challenge", "", err)
 	}
@@ -47,7 +46,7 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.U
 		return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)
 	}
 
-	uc.mfaService.DeleteChallenge(redisKey)
+	uc.mfaService.DeleteChallenge(rq.ChallengeId)
 
 	var respData any = nil
 	if err := uc.handleChallengeType(&respData, challenge); err != nil {
