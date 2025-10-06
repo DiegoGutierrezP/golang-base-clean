@@ -31,7 +31,7 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.U
 
 	challenge, err := uc.mfaService.GetChallenge(rq.ChallengeId)
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Invalid challenge", "", err)
+		return nil, err
 	}
 
 	user, err := uc.userRepository.FindById(challenge.UserId)
@@ -48,18 +48,15 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.U
 
 	uc.mfaService.DeleteChallenge(rq.ChallengeId)
 
-	var respData any = nil
+	var respData responses.UseCaseBaseResponse[any]
 	if err := uc.handleChallengeType(&respData, challenge); err != nil {
 		return nil, err
 	}
 
-	return &responses.UseCaseBaseResponse[any]{
-		Code: appcode.AuthOtpValid,
-		Data: respData,
-	}, nil
+	return &respData, nil
 }
 
-func (uc *MfaVerifyUseCase) handleChallengeType(respData *any, payload *dtos.MfaChallengePayload) error {
+func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseResponse[any], payload *dtos.MfaChallengePayload) error {
 	// challenge type
 	switch payload.Type {
 	// en caso de que el tipo de challenge sea AUTHENTICATION se duelve la data del usuario como parte del login
@@ -76,7 +73,9 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *any, payload *dtos.Mfa
 
 		// agregar la session generada en el login
 		calimacoResponse.User.Session = payload.CalimacoSession
-		*respData = calimacoResponse
+
+		respData.Code = appcode.AuthOtpValid
+		respData.Data = calimacoResponse
 
 	// en caso de que el tipo de challenge sea AUTHORIZATION se debe generar un token JWT para acceder a los recursos protegidos
 	case challengetype.Authorization:
@@ -92,11 +91,10 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *any, payload *dtos.Mfa
 			return appErrors.NewInternalException("Error al generar el token", "", err)
 		}
 
-		*respData = map[string]string{
+		respData.Code = appcode.MfaVerified
+		respData.Data = map[string]string{
 			"mfaAuthorizationToken": mfaAuthorizationToken,
 		}
-	default:
-		*respData = nil
 	}
 
 	return nil
