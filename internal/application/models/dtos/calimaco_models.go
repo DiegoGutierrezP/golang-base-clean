@@ -2,6 +2,7 @@ package dtos
 
 import (
 	appErrors "msa-auth-mfa/internal/application/errors"
+	"msa-auth-mfa/internal/domain/constants/appcode"
 )
 
 type CalimacoLoginUser struct {
@@ -48,7 +49,7 @@ func (cr *CalimacoResponse) Error() error {
 		case 1:
 			return appErrors.NewBadRequestException("hubo un error en el login", "", nil)
 		case 2:
-			return appErrors.NewUnauthorizedException("credenciales inválidas. Por favor revisa tu usuario y contraseña e inténtalo de nuevo", "", nil)
+			return appErrors.NewUnauthorizedException("credenciales inválidas. Por favor revisa tu usuario y contraseña e inténtalo de nuevo", appcode.AuthInvalidCredentials, nil)
 		case 3:
 			return appErrors.NewBadRequestException("hubo un error. Por favor inténtalo nuevamente", "", nil)
 		case 4:

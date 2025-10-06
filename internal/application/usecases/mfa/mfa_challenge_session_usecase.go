@@ -6,6 +6,7 @@ import (
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
+	"msa-auth-mfa/internal/domain/constants/appcode"
 	"msa-auth-mfa/internal/domain/constants/challengetype"
 	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
@@ -103,6 +104,7 @@ func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeRequest) 
 
 	uc.registerChallenge(challengeId, payload, challengeTtl)
 
+	response.Code = appcode.MfaChallengeCreated
 	response.Data = dtos.MfaChallengeDto{
 		ChallengeId:    challengeId,
 		DeliveryMethod: user.TwoFAMethod,
