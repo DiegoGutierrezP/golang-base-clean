@@ -6,6 +6,7 @@ import (
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/config"
+	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/infrastructure/cache"
 	"msa-auth-mfa/pkg/utils"
 	"time"
@@ -14,19 +15,28 @@ import (
 )
 
 type MfaService struct {
-	redisService   *cache.RedisCache
-	jwtSecret      []byte
-	accessTokenTTL time.Duration
-	otpTtl         time.Duration
+	redisService    *cache.RedisCache
+	intermaxService *IntermaxService
+	mailService     *MailService
+	jwtSecret       []byte
+	accessTokenTTL  time.Duration
+	otpTtl          time.Duration
 }
 
-func NewMfaService(redisService *cache.RedisCache, config *config.Config) *MfaService {
+func NewMfaService(
+	redisService *cache.RedisCache,
+	intermaxService *IntermaxService,
+	mailService *MailService,
+	config *config.Config,
+) *MfaService {
 
 	return &MfaService{
-		redisService:   redisService,
-		jwtSecret:      []byte(config.Mfa.JwtSecret),
-		accessTokenTTL: time.Duration(config.Mfa.AccessTokenTTLMinutes) * time.Minute,
-		otpTtl:         time.Duration(config.Mfa.OtpTtlSeconds) * time.Second,
+		redisService:    redisService,
+		intermaxService: intermaxService,
+		mailService:     mailService,
+		jwtSecret:       []byte(config.Mfa.JwtSecret),
+		accessTokenTTL:  time.Duration(config.Mfa.AccessTokenTTLMinutes) * time.Minute,
+		otpTtl:          time.Duration(config.Mfa.OtpTtlSeconds) * time.Second,
 	}
 }
 
@@ -70,6 +80,29 @@ func (s *MfaService) DeleteChallenge(challengeId string) (*dtos.MfaChallengePayl
 		return nil, appErrors.NewBadRequestException("Invalid redis key", "", err)
 	}
 	return nil, nil
+}
+
+func (s *MfaService) SendChallenge(method twofamethod.TwofaMethod, destination string, code string) error {
+	switch method {
+	case twofamethod.SMS:
+		_, err := s.intermaxService.SendSms(destination, code)
+		if err != nil {
+			return err
+		}
+	case twofamethod.Email:
+		subject := "Código de verificación"
+		variables := map[string]string{
+			"Code": code,
+			"Name": "Usuario sobrino",
+		}
+		if err := s.mailService.SendMail([]string{destination}, subject, "otp_verification.html", variables, ""); err != nil {
+			return err
+		}
+	default:
+		return errors.New("método de envio inválido")
+	}
+
+	return nil
 }
 
 func (s *MfaService) GenerateToken(payload dtos.MfaTokenPayload) (string, error) {

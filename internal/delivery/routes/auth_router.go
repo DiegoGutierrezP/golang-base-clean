@@ -34,7 +34,7 @@ func (r *AuthRouter) Setup() {
 
 	calimacoGateway := gateways.NewCalimacoGateway(r.Config)
 
-	mfaService := services.NewMfaService(r.Redis, r.Config)
+	mfaService := services.NewMfaService(r.Redis, nil, nil, r.Config)
 
 	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, mfaService, userRepository)
 

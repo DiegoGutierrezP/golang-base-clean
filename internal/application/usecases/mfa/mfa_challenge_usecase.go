@@ -86,8 +86,6 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 		return nil, err
 	}
 
-	//TODO: send otp code (email, sms)
-
 	// update challenge
 	challenge.OtpHash = &otpHash
 	challenge.DeliveryDestination = &destination
@@ -97,6 +95,11 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 	challengeTtl, err := uc.mfaService.SetChallenge(rq.ChallengeId, *challenge)
 	if err != nil {
 		return nil, appErrors.NewInternalException("Error al registrar el challenge", "", err)
+	}
+
+	//send otp code (email, sms)
+	if err := uc.mfaService.SendChallenge(user.TwoFAMethod, destination, otpCode); err != nil {
+		return nil, appErrors.NewInternalException("Error al enviar el OTP", "", err)
 	}
 
 	uc.registerChallenge(rq.ChallengeId, *challenge, challengeTtl)
