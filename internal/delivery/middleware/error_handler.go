@@ -16,20 +16,6 @@ func ErrorHandler() gin.HandlerFunc {
 		if len(c.Errors) > 0 {
 			err := c.Errors.Last().Err
 
-			// 1. Errores de validación (binding/validator)
-			// var ve validator.ValidationErrors
-			// if errors.As(err, &ve) {
-			// 	out := make(map[string]string, len(ve))
-			// 	for _, fe := range ve {
-			// 		out[fe.Field()] = fe.Value()
-			// 	}
-			// 	c.JSON(http.StatusBadRequest, gin.H{"errors": out})
-			// 	c.Abort()
-			// 	return
-			// }
-
-			// Si es AppError, responde con el StatusCode correcto
-
 			if appErr, ok := err.(*appErrors.AppError); ok {
 
 				errDetail := ""
@@ -40,6 +26,7 @@ func ErrorHandler() gin.HandlerFunc {
 				c.JSON(appErr.StatusCode, responses.ApiResponse{
 					Code:         appErr.AppCode,
 					Message:      appErr.Message,
+					Data:         appErr.Data,
 					ErrorDetails: errDetail,
 				})
 				c.Abort()

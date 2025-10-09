@@ -12,6 +12,7 @@ type AppError struct {
 	AppCode     appcode.AppCode
 	Message     string // Mensaje para el cliente
 	OriginError error
+	Data        any
 }
 
 func (e *AppError) Error() string {
@@ -39,4 +40,8 @@ func NewNotFoundException(msg string, appCode appcode.AppCode, err error) *AppEr
 
 func NewInternalException(msg string, appCode appcode.AppCode, err error) *AppError {
 	return &AppError{StatusCode: http.StatusInternalServerError, Message: msg, OriginError: err, AppCode: appCode}
+}
+
+func NewCustomException(exception AppError) *AppError {
+	return &exception
 }

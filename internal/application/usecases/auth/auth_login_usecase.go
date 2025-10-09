@@ -73,15 +73,9 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 	if !user.TwoFAActive && user.SuggestEnableTwofa {
 		response.Code = appcode.SuggestEnableTwoFA
 	}
-	response.Data = calimacoResponse
 
 	// if the 2FA step is active, we must generate a challenge
 	if user.TwoFAActive {
-		// challenge, err := uc.generateChallenge(user, calimacoUser)
-		// if err != nil {
-		// 	return nil, err
-		// }
-
 		challengeResp, err := uc.mfaChallengeUseCase.Execute(&requests.MfaChallengeRequest{
 			CalimacoSession: calimacoResponse.User.Session,
 		})
@@ -90,8 +84,23 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 			return nil, err
 		}
 
-		response.Code = appcode.AuthPendingTwoFA
-		response.Data = challengeResp.Data
+		// response.Code = appcode.AuthPendingTwoFA
+		// response.Data = challengeResp.Data
+
+		validationError := appErrors.NewCustomException(appErrors.AppError{
+			StatusCode: 409,
+			Message:    "Flujo 2FA es requerido",
+			Data:       challengeResp.Data,
+		})
+
+		return nil, validationError
+	}
+
+	response.Data = dtos.AuthLoginDto{
+		AccessToken:      "123",
+		CalimacoSession:  calimacoResponse.User.Session,
+		Signature:        "signature123",
+		CalimacoResponse: calimacoResponse,
 	}
 
 	return &response, nil
