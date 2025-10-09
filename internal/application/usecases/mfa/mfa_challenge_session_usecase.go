@@ -79,8 +79,6 @@ func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeRequest) 
 		return nil, err
 	}
 
-	//TODO: send otp code (email, sms)
-
 	// create new challenge
 	now := time.Now().UTC()
 	payload := dtos.MfaChallengePayload{
@@ -102,7 +100,12 @@ func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeRequest) 
 		return nil, appErrors.NewInternalException("Error al registrar el challenge", "", err)
 	}
 
-	uc.registerChallenge(challengeId, payload, challengeTtl)
+	//send otp code (email, sms)
+	if err := uc.mfaService.SendChallenge(user.TwoFAMethod, destination, otpCode); err != nil {
+		return nil, appErrors.NewInternalException("Error al enviar el OTP", "", err)
+	}
+
+	go uc.registerChallenge(challengeId, payload, challengeTtl)
 
 	response.Code = appcode.MfaChallengeCreated
 	response.Data = dtos.MfaChallengeDto{

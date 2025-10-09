@@ -15,6 +15,8 @@ type (
 		Redis       *Redis       `mapstructure:"redis"`
 		RulerEngine *RulerEngine `mapstructure:"RulerEngine"`
 		Mfa         *Mfa         `mapstructure:"mfa"`
+		Intermax    *Intermax    `mapstructure:"intermax"`
+		Mail        *Mail        `mapstructure:"mail"`
 	}
 
 	Server struct {
@@ -53,6 +55,20 @@ type (
 		AccessTokenTTLMinutes int    `mapstructure:"accesstokenttlminutes"`
 		OtpTtlSeconds         int    `mapstructure:"otpttlseconds"`
 		OtpMaxAttempts        int    `mapstructure:"otpmaxattempts"`
+	}
+
+	Intermax struct {
+		ApiKey   string `mapstructure:"apikey"`
+		ApiToken string `mapstructure:"apitoken"`
+	}
+
+	Mail struct {
+		Host        string `mapstructure:"host"`
+		Port        int    `mapstructure:"port"`
+		Username    string `mapstructure:"username"`
+		Password    string `mapstructure:"password"`
+		FromAddress string `mapstructure:"fromaddress"`
+		FromName    string `mapstructure:"fromname"`
 	}
 )
 

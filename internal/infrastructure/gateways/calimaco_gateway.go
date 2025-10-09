@@ -47,6 +47,8 @@ func (s *CalimacoGateway) Login(alias string, password string, captcha string) (
 		return nil, fmt.Errorf("error leyendo respuesta: %w", err)
 	}
 
+	// fmt.Print(string(body))
+
 	var loginResp dtos.CalimacoResponse
 	if err := json.Unmarshal(body, &loginResp); err != nil {
 		return nil, fmt.Errorf("error parseando JSON: %w", err)

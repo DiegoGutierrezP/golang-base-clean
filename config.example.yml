@@ -20,12 +20,8 @@ calimaco:
   apiurl: https://api-staging.calimaco.com/api
   company: "ATP"
 
-# otp:
-#   ttlseconds: 300
-#   maxattempts: 5
-
 mfa:
-  jwtsecret: "d6a74279cd44a405122424072671b6ad6900a89d9346c93377c32ef83dc060d2" # openssl rand -hex 32
+  jwtsecret:
   accesstokenttlminutes: 2
   otpttlseconds: 300
   otpmaxattempts: 5
@@ -33,3 +29,15 @@ mfa:
 rulerEngine:
   host: localhost
   grpc: 5092
+
+intermax:
+  apikey:
+  apitoken:
+
+mail:
+  host:
+  port: 587
+  username:
+  password:
+  fromaddress:
+  fromname: "Apuesta Total"
