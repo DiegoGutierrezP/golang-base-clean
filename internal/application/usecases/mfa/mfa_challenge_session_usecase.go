@@ -105,7 +105,7 @@ func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeRequest) 
 		return nil, appErrors.NewInternalException("Error al enviar el OTP", "", err)
 	}
 
-	uc.registerChallenge(challengeId, payload, challengeTtl)
+	go uc.registerChallenge(challengeId, payload, challengeTtl)
 
 	response.Code = appcode.MfaChallengeCreated
 	response.Data = dtos.MfaChallengeDto{

@@ -14,21 +14,27 @@ import (
 )
 
 type MfaVerifyUseCase struct {
-	calimacoGateway *gateways.CalimacoGateway
-	mfaService      *services.MfaService
-	userRepository  *repositories.UserRepository
+	calimacoGateway     *gateways.CalimacoGateway
+	mfaService          *services.MfaService
+	userRepository      *repositories.UserRepository
+	challengeRepository *repositories.ChallengeRepository
 }
 
-func NewMfaVerifyUseCase(calimacoGateway *gateways.CalimacoGateway, mfaService *services.MfaService, userRepository *repositories.UserRepository) *MfaVerifyUseCase {
+func NewMfaVerifyUseCase(
+	calimacoGateway *gateways.CalimacoGateway,
+	mfaService *services.MfaService,
+	userRepository *repositories.UserRepository,
+	challengeRepository *repositories.ChallengeRepository,
+) *MfaVerifyUseCase {
 	return &MfaVerifyUseCase{
-		calimacoGateway: calimacoGateway,
-		mfaService:      mfaService,
-		userRepository:  userRepository,
+		calimacoGateway:     calimacoGateway,
+		mfaService:          mfaService,
+		userRepository:      userRepository,
+		challengeRepository: challengeRepository,
 	}
 }
 
 func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.UseCaseBaseResponse[any], error) {
-
 	challenge, err := uc.mfaService.GetChallenge(rq.ChallengeId)
 	if err != nil {
 		return nil, err
@@ -47,6 +53,8 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.U
 	}
 
 	uc.mfaService.DeleteChallenge(rq.ChallengeId)
+
+	go uc.challengeRepository.MarkChallengeVerified(rq.ChallengeId)
 
 	var respData responses.UseCaseBaseResponse[any]
 	if err := uc.handleChallengeType(&respData, challenge); err != nil {

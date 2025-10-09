@@ -45,7 +45,7 @@ func (r *MfaRouter) Setup() {
 	// UseCases
 	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
 	mfaChallengeBySessionUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
-	mfaVerifyUseCase := mfa.NewMfaVerifyUseCase(calimacoGateway, mfaService, userRepository)
+	mfaVerifyUseCase := mfa.NewMfaVerifyUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
 	mfaValidateAuthorizationUseCase := mfa.NewMfaValidateAuthorizationUseCase(mfaService)
 	mfaActivatedUseCase := mfa.NewMfaActivatedUseCase(calimacoGateway, userRepository)
 
