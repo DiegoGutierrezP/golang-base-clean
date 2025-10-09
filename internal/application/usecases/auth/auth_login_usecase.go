@@ -5,8 +5,8 @@ import (
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
+	"msa-auth-mfa/internal/application/usecases/mfa"
 	"msa-auth-mfa/internal/domain/constants/appcode"
-	"msa-auth-mfa/internal/domain/constants/challengetype"
 	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/gateways"
@@ -17,20 +17,23 @@ import (
 )
 
 type AuthLoginUseCase struct {
-	calimacoGateway *gateways.CalimacoGateway
-	mfaService      *services.MfaService
-	userRepository  *repositories.UserRepository
+	calimacoGateway     *gateways.CalimacoGateway
+	mfaService          *services.MfaService
+	userRepository      *repositories.UserRepository
+	mfaChallengeUseCase *mfa.MfaChallengeSessionUseCase
 }
 
 func NewAuthLoginUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
 	mfaService *services.MfaService,
 	userRepository *repositories.UserRepository,
+	mfaChallengeUseCase *mfa.MfaChallengeSessionUseCase,
 ) *AuthLoginUseCase {
 	return &AuthLoginUseCase{
-		calimacoGateway: calimacoGateway,
-		mfaService:      mfaService,
-		userRepository:  userRepository,
+		calimacoGateway:     calimacoGateway,
+		mfaService:          mfaService,
+		userRepository:      userRepository,
+		mfaChallengeUseCase: mfaChallengeUseCase,
 	}
 }
 
@@ -74,13 +77,21 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 
 	// if the 2FA step is active, we must generate a challenge
 	if user.TwoFAActive {
-		challenge, err := uc.generateChallenge(user, calimacoUser)
+		// challenge, err := uc.generateChallenge(user, calimacoUser)
+		// if err != nil {
+		// 	return nil, err
+		// }
+
+		challengeResp, err := uc.mfaChallengeUseCase.Execute(&requests.MfaChallengeRequest{
+			CalimacoSession: calimacoResponse.User.Session,
+		})
+
 		if err != nil {
 			return nil, err
 		}
 
 		response.Code = appcode.AuthPendingTwoFA
-		response.Data = challenge
+		response.Data = challengeResp.Data
 	}
 
 	return &response, nil
@@ -107,26 +118,4 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 	}
 
 	return user, nil
-}
-
-func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser dtos.CalimacoLoginUser) (*dtos.MfaChallengeDto, error) {
-	challengeId := utils.GenerateChallengeId(user.ID)
-
-	now := time.Now().UTC()
-	payload := dtos.MfaChallengePayload{
-		UserId:          user.ID,
-		CalimacoId:      calimacoUser.UserID,
-		CalimacoSession: calimacoUser.Session,
-		Type:            challengetype.Authentication,
-		CreatedAt:       now,
-		UpdatedAt:       now,
-	}
-
-	if _, err := uc.mfaService.SetChallenge(challengeId, payload); err != nil {
-		return nil, appErrors.NewInternalException("Error al insertar a redis ", "", err)
-	}
-
-	challengeResult := dtos.MfaChallengeDto{ChallengeId: challengeId}
-
-	return &challengeResult, nil
 }
