@@ -1,0 +1,43 @@
+server:
+  env: desarrollo
+  port: 3090
+
+db:
+  host: localhost
+  port: 5432
+  user: admin
+  password: secret
+  dbname: auth_mfa
+  sslmode: disable
+
+redis:
+  host: localhost
+  port: 6379
+  password:
+
+calimaco:
+  authapiurl: https://auth-staging.calimaco.com/api/auth/login
+  apiurl: https://api-staging.calimaco.com/api
+  company: "ATP"
+
+mfa:
+  jwtsecret:
+  accesstokenttlminutes: 2
+  otpttlseconds: 300
+  otpmaxattempts: 5
+
+rulerEngine:
+  host: localhost
+  grpc: 5092
+
+intermax:
+  apikey:
+  apitoken:
+
+mail:
+  host:
+  port: 587
+  username:
+  password:
+  fromaddress:
+  fromname: "Apuesta Total"
