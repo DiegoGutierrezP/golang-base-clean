@@ -41,11 +41,12 @@ func (r *MfaRouter) Setup() {
 	intermaxService := services.NewIntermaxService(r.Config)
 	mailService := services.NewMailService(r.Config)
 	mfaService := services.NewMfaService(r.Redis, intermaxService, mailService, r.Config)
+	authService := services.NewAuthService(r.Config)
 
 	// UseCases
 	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
 	mfaChallengeBySessionUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
-	mfaVerifyUseCase := mfa.NewMfaVerifyUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
+	mfaVerifyUseCase := mfa.NewMfaVerifyUseCase(calimacoGateway, authService, mfaService, userRepository, challengeRepository)
 	mfaValidateAuthorizationUseCase := mfa.NewMfaValidateAuthorizationUseCase(mfaService)
 	mfaActivatedUseCase := mfa.NewMfaActivatedUseCase(calimacoGateway, userRepository)
 

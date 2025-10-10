@@ -35,7 +35,7 @@ func NewMfaService(
 		intermaxService: intermaxService,
 		mailService:     mailService,
 		jwtSecret:       []byte(config.Mfa.JwtSecret),
-		accessTokenTTL:  time.Duration(config.Mfa.AccessTokenTTLMinutes) * time.Minute,
+		accessTokenTTL:  time.Duration(config.Mfa.JwtTTLMinutes) * time.Minute,
 		otpTtl:          time.Duration(config.Mfa.OtpTtlSeconds) * time.Second,
 	}
 }
@@ -105,20 +105,19 @@ func (s *MfaService) SendChallenge(method twofamethod.TwofaMethod, destination s
 	return nil
 }
 
-func (s *MfaService) GenerateToken(payload dtos.MfaTokenPayload) (string, error) {
+func (s *MfaService) GenerateMfaToken(payload dtos.MfaTokenPayload) (string, error) {
 	// Set the expiration time
 	iat := time.Now().UTC()
 	exp := iat.Add(s.accessTokenTTL)
 
 	// Create the JWT claims
 	claims := jwt.MapClaims{
-		"sub":             payload.UserId,          // subject (user ID)
-		"userId":          payload.UserId,          // custom claim
-		"calimacoId":      payload.CalimacoId,      // custom claim
-		"calimacoSession": payload.CalimacoSession, // custom claim
-		"challengeId":     payload.ChallengeId,     // custom claim
-		"exp":             exp.Unix(),              // expiration time
-		"iat":             iat.Unix(),              // issued at time
+		"sub":         payload.UserId,      // subject (user ID)
+		"userId":      payload.UserId,      // custom claim
+		"calimacoId":  payload.CalimacoId,  // custom claim
+		"challengeId": payload.ChallengeId, // custom claim
+		"exp":         exp.Unix(),          // expiration time
+		"iat":         iat.Unix(),          // issued at time
 	}
 	// Create the token with claims
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -130,7 +129,7 @@ func (s *MfaService) GenerateToken(payload dtos.MfaTokenPayload) (string, error)
 	return tokenString, nil
 }
 
-func (s *MfaService) ValidateToken(tokenString string) (*dtos.MfaTokenPayload, error) {
+func (s *MfaService) ValidateMfaToken(tokenString string) (*dtos.MfaTokenPayload, error) {
 	// Parse the token
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
 		// Validate the signing method
@@ -148,9 +147,9 @@ func (s *MfaService) ValidateToken(tokenString string) (*dtos.MfaTokenPayload, e
 	// Extract and validate claims
 	if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
 		return &dtos.MfaTokenPayload{
-			UserId:          int64(claims["userId"].(float64)),
-			CalimacoId:      int64(claims["calimacoId"].(float64)),
-			CalimacoSession: claims["calimacoSession"].(string),
+			UserId:      int64(claims["userId"].(float64)),
+			CalimacoId:  int64(claims["calimacoId"].(float64)),
+			ChallengeId: claims["challengeId"].(string),
 		}, nil
 	}
 	return nil, appErrors.NewUnauthorizedException("Credenciales inválidas", "", nil)

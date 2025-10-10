@@ -40,9 +40,8 @@ type (
 	}
 
 	Calimaco struct {
-		AuthApiUrl string `mapstructure:"authapiurl"`
-		ApiUrl     string `mapstructure:"apiurl"`
-		Company    string `mapstructure:"company"`
+		ApiUrl  string `mapstructure:"apiurl"`
+		Company string `mapstructure:"company"`
 	}
 
 	RulerEngine struct {
@@ -51,10 +50,12 @@ type (
 	}
 
 	Mfa struct {
-		JwtSecret             string `mapstructure:"jwtsecret"`
-		AccessTokenTTLMinutes int    `mapstructure:"accesstokenttlminutes"`
-		OtpTtlSeconds         int    `mapstructure:"otpttlseconds"`
-		OtpMaxAttempts        int    `mapstructure:"otpmaxattempts"`
+		JwtSecret         string `mapstructure:"jwtsecret"`
+		JwtTTLMinutes     int    `mapstructure:"jwtttlminutes"`
+		AuthJwtSecret     string `mapstructure:"authjwtsecret"`
+		AuthJwtTTLMinutes int    `mapstructure:"authjwtttlminutes"`
+		OtpTtlSeconds     int    `mapstructure:"otpttlseconds"`
+		OtpMaxAttempts    int    `mapstructure:"otpmaxattempts"`
 	}
 
 	Intermax struct {

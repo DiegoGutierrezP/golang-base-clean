@@ -17,7 +17,7 @@ func NewMfaValidateAuthorizationUseCase(mfaService *services.MfaService) *MfaVal
 
 func (uc *MfaValidateAuthorizationUseCase) Execute(token string) (*responses.UseCaseBaseResponse[any], error) {
 
-	payload, err := uc.mfaService.ValidateToken(token)
+	payload, err := uc.mfaService.ValidateMfaToken(token)
 	if err != nil {
 		return nil, err
 	}

@@ -1,9 +1,12 @@
 package requests
 
+import "msa-auth-mfa/internal/domain/constants/challengetype"
+
 type (
 	MfaChallengeRequest struct {
-		ChallengeId     string `json:"challengeId"`
-		CalimacoSession string `json:"calimacoSession"`
+		ChallengeId     string                      `json:"challengeId"`
+		CalimacoSession string                      `json:"calimacoSession"`
+		Type            challengetype.ChallengeType `json:"type"`
 	}
 
 	MfaVerifyRequest struct {
