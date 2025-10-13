@@ -1,29 +1,64 @@
 version: "3.9"
 
 services:
-  postgres:
+  mfa-db:
     image: postgres:16
-    container_name: postgres_db
+    container_name: mfa-db
     # restart: always
     environment:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: secret
       POSTGRES_DB: auth_mfa
     ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
-  redis:
+      - "5443:5432"
+    stdin_open: true
+    tty: true      
+    # volumes:
+    #   - postgres_data:/var/lib/postgresql/data
+    networks:
+      - rule-engine-net
+  mfa-cache:
     image: redis:7
-    container_name: redis_cache
+    container_name: mfa-cache
     # restart: always
     ports:
-      - "6379:6379"
+      - "6393:6379"
     command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - redis_data:/data
+    networks:
+      - rule-engine-net  
+    # volumes:
+    #   - redis_data:/data
+
+  mfa-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mfa-api
+    working_dir: /var/www/html
+    # volumes:
+    #  - .:/var/www/html
+    stdin_open: true
+    tty: true
+    ports:
+      - "3093:3090"
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=auth_mfa
+      - POSTGRES_HOST=mfa-db
+      - POSTGRES_PORT=5432
+      - REDIS_HOST=mfa-cache
+      - REDIS_PORT=6379
+    depends_on:
+      - mfa-db
+      - mfa-cache
+    networks:
+      - rule-engine-net
 
 volumes:
   postgres_data:
   redis_data:
+
+networks:
+  rule-engine-net:
+    driver: bridge

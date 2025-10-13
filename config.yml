@@ -3,7 +3,7 @@ server:
   port: 3090
 
 db:
-  host: localhost
+  host: mfa-db
   port: 5432
   user: admin
   password: secret
@@ -11,7 +11,7 @@ db:
   sslmode: disable
 
 redis:
-  host: localhost
+  host: mfa-cache
   port: 6379
   password:
 
@@ -31,5 +31,5 @@ mfa:
   otpmaxattempts: 5
 
 rulerEngine:
-  host: localhost
+  host: rule-engine-api
   grpc: 5092
