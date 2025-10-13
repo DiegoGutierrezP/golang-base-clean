@@ -2,6 +2,7 @@ package routes
 
 import (
 	"msa-auth-mfa/internal/application/usecases/auth"
+	"msa-auth-mfa/internal/application/usecases/mfa"
 	"msa-auth-mfa/internal/config"
 	"msa-auth-mfa/internal/delivery/controllers"
 	"msa-auth-mfa/internal/infrastructure/cache"
@@ -31,12 +32,17 @@ func NewAuthRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, redis *
 
 func (r *AuthRouter) Setup() {
 	userRepository := repositories.NewUserRepository(r.DB)
+	challengeRepository := repositories.NewChallengeRepository(r.DB)
 
 	calimacoGateway := gateways.NewCalimacoGateway(r.Config)
 
-	mfaService := services.NewMfaService(r.Redis, r.Config)
+	intermaxService := services.NewIntermaxService(r.Config)
+	mailService := services.NewMailService(r.Config)
+	mfaService := services.NewMfaService(r.Redis, intermaxService, mailService, r.Config)
+	authService := services.NewAuthService(r.Config)
 
-	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, mfaService, userRepository)
+	mfaChallengeUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
+	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, authService, userRepository, mfaChallengeUseCase)
 
 	authController := controllers.NewAuthController(authLoginUseCase)
 

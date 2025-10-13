@@ -15,6 +15,7 @@ type (
 	}
 
 	MfaChallengePayload struct {
+		ChallengeId         string                      `json:"challengeId"`
 		UserId              int64                       `json:"userId"`
 		CalimacoId          int64                       `json:"calimacoId"`
 		CalimacoSession     string                      `json:"calimacoSession"`
@@ -27,9 +28,8 @@ type (
 	}
 
 	MfaTokenPayload struct {
-		UserId          int64  `json:"userId"`
-		CalimacoId      int64  `json:"calimacoId"`
-		ChallengeId     string `json:"challengeId"`
-		CalimacoSession string `json:"calimacoSession"`
+		UserId      int64  `json:"userId"`
+		CalimacoId  int64  `json:"calimacoId"`
+		ChallengeId string `json:"challengeId"`
 	}
 )

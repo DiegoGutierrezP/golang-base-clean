@@ -14,24 +14,33 @@ import (
 )
 
 type MfaVerifyUseCase struct {
-	calimacoGateway *gateways.CalimacoGateway
-	mfaService      *services.MfaService
-	userRepository  *repositories.UserRepository
+	calimacoGateway     *gateways.CalimacoGateway
+	authService         *services.AuthService
+	mfaService          *services.MfaService
+	userRepository      *repositories.UserRepository
+	challengeRepository *repositories.ChallengeRepository
 }
 
-func NewMfaVerifyUseCase(calimacoGateway *gateways.CalimacoGateway, mfaService *services.MfaService, userRepository *repositories.UserRepository) *MfaVerifyUseCase {
+func NewMfaVerifyUseCase(
+	calimacoGateway *gateways.CalimacoGateway,
+	authService *services.AuthService,
+	mfaService *services.MfaService,
+	userRepository *repositories.UserRepository,
+	challengeRepository *repositories.ChallengeRepository,
+) *MfaVerifyUseCase {
 	return &MfaVerifyUseCase{
-		calimacoGateway: calimacoGateway,
-		mfaService:      mfaService,
-		userRepository:  userRepository,
+		calimacoGateway:     calimacoGateway,
+		authService:         authService,
+		mfaService:          mfaService,
+		userRepository:      userRepository,
+		challengeRepository: challengeRepository,
 	}
 }
 
 func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.UseCaseBaseResponse[any], error) {
-
 	challenge, err := uc.mfaService.GetChallenge(rq.ChallengeId)
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Invalid challenge", "", err)
+		return nil, err
 	}
 
 	user, err := uc.userRepository.FindById(challenge.UserId)
@@ -48,23 +57,22 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.U
 
 	uc.mfaService.DeleteChallenge(rq.ChallengeId)
 
-	var respData any = nil
+	go uc.challengeRepository.MarkChallengeVerified(rq.ChallengeId)
+
+	var respData responses.UseCaseBaseResponse[any]
 	if err := uc.handleChallengeType(&respData, challenge); err != nil {
 		return nil, err
 	}
 
-	return &responses.UseCaseBaseResponse[any]{
-		Code: appcode.AuthOtpValid,
-		Data: respData,
-	}, nil
+	return &respData, nil
 }
 
-func (uc *MfaVerifyUseCase) handleChallengeType(respData *any, payload *dtos.MfaChallengePayload) error {
+func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseResponse[any], payload *dtos.MfaChallengePayload) error {
 	// challenge type
 	switch payload.Type {
 	// en caso de que el tipo de challenge sea AUTHENTICATION se duelve la data del usuario como parte del login
 	case challengetype.Authentication:
-		calimacoResponse, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession)
+		calimacoResponse, err := uc.calimacoGateway.ValidateSession(payload.CalimacoSession)
 
 		if err != nil {
 			return appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
@@ -76,27 +84,43 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *any, payload *dtos.Mfa
 
 		// agregar la session generada en el login
 		calimacoResponse.User.Session = payload.CalimacoSession
-		*respData = calimacoResponse
+
+		accessToken, err := uc.authService.GenerateAccessToken(dtos.AuthTokenPayload{
+			UserId:     payload.UserId,
+			CalimacoId: payload.CalimacoId,
+			Email:      calimacoResponse.User.Email,
+			Phone:      calimacoResponse.User.Mobile,
+		})
+
+		if err != nil {
+			return err
+		}
+
+		respData.Code = appcode.AuthOtpValid
+		respData.Data = dtos.AuthLoginDto{
+			AccessToken:      accessToken,
+			CalimacoSession:  payload.CalimacoSession,
+			Signature:        "signature123",
+			CalimacoResponse: calimacoResponse,
+		}
 
 	// en caso de que el tipo de challenge sea AUTHORIZATION se debe generar un token JWT para acceder a los recursos protegidos
 	case challengetype.Authorization:
 
-		claims := dtos.MfaTokenPayload{
-			UserId:          payload.UserId,
-			CalimacoId:      payload.CalimacoId,
-			CalimacoSession: payload.CalimacoSession,
-		}
+		mfaAuthorizationToken, err := uc.mfaService.GenerateMfaToken(dtos.MfaTokenPayload{
+			UserId:      payload.UserId,
+			CalimacoId:  payload.CalimacoId,
+			ChallengeId: payload.ChallengeId,
+		})
 
-		mfaAuthorizationToken, err := uc.mfaService.GenerateToken(claims)
 		if err != nil {
 			return appErrors.NewInternalException("Error al generar el token", "", err)
 		}
 
-		*respData = map[string]string{
+		respData.Code = appcode.MfaVerified
+		respData.Data = map[string]string{
 			"mfaAuthorizationToken": mfaAuthorizationToken,
 		}
-	default:
-		*respData = nil
 	}
 
 	return nil

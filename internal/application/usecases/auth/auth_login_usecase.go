@@ -5,6 +5,7 @@ import (
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
+	"msa-auth-mfa/internal/application/usecases/mfa"
 	"msa-auth-mfa/internal/domain/constants/appcode"
 	"msa-auth-mfa/internal/domain/constants/challengetype"
 	"msa-auth-mfa/internal/domain/constants/twofamethod"
@@ -17,20 +18,23 @@ import (
 )
 
 type AuthLoginUseCase struct {
-	calimacoGateway *gateways.CalimacoGateway
-	mfaService      *services.MfaService
-	userRepository  *repositories.UserRepository
+	calimacoGateway     *gateways.CalimacoGateway
+	authService         *services.AuthService
+	userRepository      *repositories.UserRepository
+	mfaChallengeUseCase *mfa.MfaChallengeSessionUseCase
 }
 
 func NewAuthLoginUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
-	mfaService *services.MfaService,
+	authService *services.AuthService,
 	userRepository *repositories.UserRepository,
+	mfaChallengeUseCase *mfa.MfaChallengeSessionUseCase,
 ) *AuthLoginUseCase {
 	return &AuthLoginUseCase{
-		calimacoGateway: calimacoGateway,
-		mfaService:      mfaService,
-		userRepository:  userRepository,
+		calimacoGateway:     calimacoGateway,
+		authService:         authService,
+		userRepository:      userRepository,
+		mfaChallengeUseCase: mfaChallengeUseCase,
 	}
 }
 
@@ -70,23 +74,50 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 	if !user.TwoFAActive && user.SuggestEnableTwofa {
 		response.Code = appcode.SuggestEnableTwoFA
 	}
-	response.Data = calimacoResponse
 
+	//TODO: change logic to know when activate the 2fa flow
 	// if the 2FA step is active, we must generate a challenge
 	if user.TwoFAActive {
-		challenge, err := uc.generateChallenge(user, calimacoUser)
+		challengeResp, err := uc.mfaChallengeUseCase.Execute(&requests.MfaChallengeRequest{
+			CalimacoSession: calimacoUser.Session,
+			Type:            challengetype.Authentication,
+		})
+
 		if err != nil {
 			return nil, err
 		}
 
-		response.Code = appcode.AuthPendingTwoFA
-		response.Data = challenge
+		validationError := appErrors.NewCustomException(appErrors.AppError{
+			StatusCode: 409,
+			Message:    "Flujo 2FA es requerido",
+			Data:       challengeResp.Data,
+		})
+
+		return nil, validationError
+	}
+
+	accessToken, err := uc.authService.GenerateAccessToken(dtos.AuthTokenPayload{
+		UserId:     user.ID,
+		CalimacoId: user.CalimacoID,
+		Email:      calimacoUser.Email,
+		Phone:      calimacoUser.Mobile,
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	response.Data = dtos.AuthLoginDto{
+		AccessToken:      accessToken,
+		CalimacoSession:  calimacoUser.Session,
+		Signature:        "signature123",
+		CalimacoResponse: calimacoResponse,
 	}
 
 	return &response, nil
 }
 
-func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*entities.User, error) {
+func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoUser) (*entities.User, error) {
 	now := time.Now().UTC()
 
 	// secretKey, err := utils.GenerateKey(32)
@@ -96,7 +127,7 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 		CalimacoID:         calimacoUser.UserID,
 		Alias:              calimacoUser.Alias,
 		TwoFAActive:        false,
-		TwoFAMethod:        twofamethod.SMS,
+		TwoFAMethod:        twofamethod.SMS, // TODO: change this
 		TwoFASecret:        secretKey,
 		LastLoginAt:        &now,
 		SuggestEnableTwofa: true,
@@ -107,26 +138,4 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 	}
 
 	return user, nil
-}
-
-func (uc *AuthLoginUseCase) generateChallenge(user *entities.User, calimacoUser dtos.CalimacoLoginUser) (*dtos.MfaChallengeDto, error) {
-	challengeId := utils.GenerateChallengeId(user.ID)
-
-	now := time.Now().UTC()
-	payload := dtos.MfaChallengePayload{
-		UserId:          user.ID,
-		CalimacoId:      calimacoUser.UserID,
-		CalimacoSession: calimacoUser.Session,
-		Type:            challengetype.Authentication,
-		CreatedAt:       now,
-		UpdatedAt:       now,
-	}
-
-	if _, err := uc.mfaService.SetChallenge(challengeId, payload); err != nil {
-		return nil, appErrors.NewInternalException("Error al insertar a redis ", "", err)
-	}
-
-	challengeResult := dtos.MfaChallengeDto{ChallengeId: challengeId}
-
-	return &challengeResult, nil
 }

@@ -41,3 +41,5 @@ dist/
 build/
 
 keys/
+
+config.yml

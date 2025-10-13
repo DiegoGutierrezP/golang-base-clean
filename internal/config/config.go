@@ -15,6 +15,8 @@ type (
 		Redis       *Redis       `mapstructure:"redis"`
 		RulerEngine *RulerEngine `mapstructure:"RulerEngine"`
 		Mfa         *Mfa         `mapstructure:"mfa"`
+		Intermax    *Intermax    `mapstructure:"intermax"`
+		Mail        *Mail        `mapstructure:"mail"`
 	}
 
 	Server struct {
@@ -38,9 +40,8 @@ type (
 	}
 
 	Calimaco struct {
-		AuthApiUrl string `mapstructure:"authapiurl"`
-		ApiUrl     string `mapstructure:"apiurl"`
-		Company    string `mapstructure:"company"`
+		ApiUrl  string `mapstructure:"apiurl"`
+		Company string `mapstructure:"company"`
 	}
 
 	RulerEngine struct {
@@ -49,10 +50,26 @@ type (
 	}
 
 	Mfa struct {
-		JwtSecret             string `mapstructure:"jwtsecret"`
-		AccessTokenTTLMinutes int    `mapstructure:"accesstokenttlminutes"`
-		OtpTtlSeconds         int    `mapstructure:"otpttlseconds"`
-		OtpMaxAttempts        int    `mapstructure:"otpmaxattempts"`
+		JwtSecret         string `mapstructure:"jwtsecret"`
+		JwtTTLMinutes     int    `mapstructure:"jwtttlminutes"`
+		AuthJwtSecret     string `mapstructure:"authjwtsecret"`
+		AuthJwtTTLMinutes int    `mapstructure:"authjwtttlminutes"`
+		OtpTtlSeconds     int    `mapstructure:"otpttlseconds"`
+		OtpMaxAttempts    int    `mapstructure:"otpmaxattempts"`
+	}
+
+	Intermax struct {
+		ApiKey   string `mapstructure:"apikey"`
+		ApiToken string `mapstructure:"apitoken"`
+	}
+
+	Mail struct {
+		Host        string `mapstructure:"host"`
+		Port        int    `mapstructure:"port"`
+		Username    string `mapstructure:"username"`
+		Password    string `mapstructure:"password"`
+		FromAddress string `mapstructure:"fromaddress"`
+		FromName    string `mapstructure:"fromname"`
 	}
 )
 

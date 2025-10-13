@@ -2,9 +2,10 @@ package dtos
 
 import (
 	appErrors "msa-auth-mfa/internal/application/errors"
+	"msa-auth-mfa/internal/domain/constants/appcode"
 )
 
-type CalimacoLoginUser struct {
+type CalimacoUser struct {
 	Alias           string  `json:"alias"`
 	Affiliate       any     `json:"affiliate"`
 	UserID          int64   `json:"user"`
@@ -16,10 +17,21 @@ type CalimacoLoginUser struct {
 	Status          string  `json:"status"`
 	Db              int     `json:"db"`
 	Country         string  `json:"country"`
+	Address         string  `json:"address"`
+	State           string  `json:"state"`
+	StateName       string  `json:"stateName"`
+	Province        string  `json:"province"`
+	ProvinceName    string  `json:"provinceName"`
+	City            string  `json:"city"`
+	CityName        string  `json:"cityName"`
+	Currency        string  `json:"currency"`
 	LastLogin       string  `json:"lastLogin"`
 	Company         string  `json:"company"`
 	PromotionChoice string  `json:"promotion_choice"`
 	NationalID      string  `json:"national_id"`
+	NationalType    string  `json:"national_id_type"`
+	Nationality     string  `json:"nationality"`
+	CountryName     string  `json:"countryName"`
 	IpLoginErrors   int     `json:"ip_login_errors"`
 	Otp             *string `json:"otp"`         // null → puntero
 	FacebookID      *string `json:"facebook_id"` // null → puntero
@@ -28,14 +40,14 @@ type CalimacoLoginUser struct {
 	Session         string  `json:"session"`
 }
 type CalimacoResponse struct {
-	Type        string            `json:"type"`
-	Company     string            `json:"company"`
-	Event       string            `json:"event"`
-	Result      string            `json:"result"`
-	Ip          string            `json:"ip"`
-	Code        int               `json:"code"`
-	Description string            `json:"description"`
-	User        CalimacoLoginUser `json:"user"`
+	Type        string       `json:"type"`
+	Company     string       `json:"company"`
+	Event       string       `json:"event"`
+	Result      string       `json:"result"`
+	Ip          string       `json:"ip"`
+	Code        int          `json:"code"`
+	Description string       `json:"description"`
+	User        CalimacoUser `json:"user"`
 }
 
 func (cr *CalimacoResponse) IsSuccess() bool {
@@ -48,7 +60,7 @@ func (cr *CalimacoResponse) Error() error {
 		case 1:
 			return appErrors.NewBadRequestException("hubo un error en el login", "", nil)
 		case 2:
-			return appErrors.NewUnauthorizedException("credenciales inválidas. Por favor revisa tu usuario y contraseña e inténtalo de nuevo", "", nil)
+			return appErrors.NewUnauthorizedException("credenciales inválidas. Por favor revisa tu usuario y contraseña e inténtalo de nuevo", appcode.AuthInvalidCredentials, nil)
 		case 3:
 			return appErrors.NewBadRequestException("hubo un error. Por favor inténtalo nuevamente", "", nil)
 		case 4:

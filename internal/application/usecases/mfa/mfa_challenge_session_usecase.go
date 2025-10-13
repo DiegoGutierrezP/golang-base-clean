@@ -6,6 +6,7 @@ import (
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
+	"msa-auth-mfa/internal/domain/constants/appcode"
 	"msa-auth-mfa/internal/domain/constants/challengetype"
 	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
@@ -40,7 +41,7 @@ func NewMfaChallengeBySessionUseCase(
 func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeRequest) (*responses.UseCaseBaseResponse[dtos.MfaChallengeDto], error) {
 	var response responses.UseCaseBaseResponse[dtos.MfaChallengeDto]
 
-	calimacoResponse, err := uc.calimacoGateway.GetUserDetails(rq.CalimacoSession)
+	calimacoResponse, err := uc.calimacoGateway.ValidateSession(rq.CalimacoSession)
 
 	if err != nil {
 		return nil, appErrors.NewInternalException("Ocurrio al obtener la información del usuario desde calimaco", "", err)
@@ -78,31 +79,41 @@ func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeRequest) 
 		return nil, err
 	}
 
-	//TODO: send otp code (email, sms)
+	challengeId := utils.GenerateChallengeId(user.ID)
+
+	challengeType := challengetype.Authorization
+	if rq.Type != "" {
+		challengeType = rq.Type
+	}
 
 	// create new challenge
 	now := time.Now().UTC()
 	payload := dtos.MfaChallengePayload{
+		ChallengeId:         challengeId,
 		UserId:              user.ID,
 		CalimacoId:          calimacoUser.UserID,
 		CalimacoSession:     rq.CalimacoSession,
 		DeliveryMethod:      &user.TwoFAMethod,
 		DeliveryDestination: &destination,
-		Type:                challengetype.Authorization,
+		Type:                challengeType,
 		OtpHash:             &otpHash,
 		CreatedAt:           now,
 		UpdatedAt:           now,
 	}
-
-	challengeId := utils.GenerateChallengeId(user.ID)
 
 	challengeTtl, err := uc.mfaService.SetChallenge(challengeId, payload)
 	if err != nil {
 		return nil, appErrors.NewInternalException("Error al registrar el challenge", "", err)
 	}
 
-	uc.registerChallenge(challengeId, payload, challengeTtl)
+	//send otp code (email, sms)
+	if err := uc.mfaService.SendChallenge(user.TwoFAMethod, destination, otpCode); err != nil {
+		return nil, appErrors.NewInternalException("Error al enviar el OTP", "", err)
+	}
 
+	go uc.registerChallenge(payload, challengeTtl)
+
+	response.Code = appcode.MfaChallengeCreated
 	response.Data = dtos.MfaChallengeDto{
 		ChallengeId:    challengeId,
 		DeliveryMethod: user.TwoFAMethod,
@@ -114,11 +125,11 @@ func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeRequest) 
 
 }
 
-func (uc *MfaChallengeSessionUseCase) registerChallenge(challengeId string, payload dtos.MfaChallengePayload, challengeTtl time.Duration) {
+func (uc *MfaChallengeSessionUseCase) registerChallenge(payload dtos.MfaChallengePayload, challengeTtl time.Duration) {
 	now := time.Now().UTC()
 	challengeEntity := &entities.Challenge{
 		UserID:              payload.UserId,
-		ChallengeID:         challengeId,
+		ChallengeID:         payload.ChallengeId,
 		DeliveryMethod:      payload.DeliveryMethod,
 		DeliveryDestination: payload.DeliveryDestination,
 		Type:                payload.Type,
@@ -134,7 +145,7 @@ func (uc *MfaChallengeSessionUseCase) registerChallenge(challengeId string, payl
 	}
 }
 
-func (uc *MfaChallengeSessionUseCase) retrieveDestination(method twofamethod.TwofaMethod, userCalimaco dtos.CalimacoLoginUser) (string, error) {
+func (uc *MfaChallengeSessionUseCase) retrieveDestination(method twofamethod.TwofaMethod, userCalimaco dtos.CalimacoUser) (string, error) {
 	var destination string
 	switch method {
 	case twofamethod.SMS:
