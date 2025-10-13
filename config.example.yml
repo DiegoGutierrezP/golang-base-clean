@@ -16,13 +16,14 @@ redis:
   password:
 
 calimaco:
-  authapiurl: https://auth-staging.calimaco.com/api/auth/login
-  apiurl: https://api-staging.calimaco.com/api
+  apiurl: https://stg-wallet.apuestatotal.com/api
   company: "ATP"
 
 mfa:
-  jwtsecret:
-  accesstokenttlminutes: 2
+  jwtsecret: # openssl rand -hex 32
+  jwtttlminutes: 30
+  authjwtsecret: # openssl rand -hex 32
+  authjwtttlminutes: 60
   otpttlseconds: 300
   otpmaxattempts: 5
 
@@ -39,5 +40,5 @@ mail:
   port: 587
   username:
   password:
-  fromaddress:
+  fromaddress: test@apuestatotal.at
   fromname: "Apuesta Total"

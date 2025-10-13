@@ -12,18 +12,16 @@ import (
 )
 
 type CalimacoGateway struct {
-	client     *http.Client
-	authApiUrl string
-	apiUrl     string
-	company    string
+	client  *http.Client
+	apiUrl  string
+	company string
 }
 
 func NewCalimacoGateway(config *config.Config) *CalimacoGateway {
 	return &CalimacoGateway{
-		client:     &http.Client{Timeout: 30 * time.Second}, // timeout recomendado
-		authApiUrl: config.Calimaco.AuthApiUrl,
-		apiUrl:     config.Calimaco.ApiUrl,
-		company:    config.Calimaco.Company,
+		client:  &http.Client{Timeout: 30 * time.Second}, // timeout recomendado
+		apiUrl:  config.Calimaco.ApiUrl,
+		company: config.Calimaco.Company,
 	}
 }
 
@@ -34,7 +32,9 @@ func (s *CalimacoGateway) Login(alias string, password string, captcha string) (
 	data.Set("captcha", captcha)
 	data.Set("company", s.company)
 
-	resp, err := s.client.PostForm(s.authApiUrl, data)
+	url := fmt.Sprintf("%s%s", s.apiUrl, "/auth/login")
+
+	resp, err := s.client.PostForm(url, data)
 
 	if err != nil {
 		return nil, fmt.Errorf("error en request: %w", err)
@@ -54,12 +54,7 @@ func (s *CalimacoGateway) Login(alias string, password string, captcha string) (
 		return nil, fmt.Errorf("error parseando JSON: %w", err)
 	}
 
-	// if loginResp.Result != "OK" {
-	// 	return nil, fmt.Errorf("API Error: %s", loginResp.Description)
-	// }
-
 	return &loginResp, nil
-
 }
 
 func (s *CalimacoGateway) GetUserDetails(session string) (*dtos.CalimacoResponse, error) {
@@ -68,6 +63,35 @@ func (s *CalimacoGateway) GetUserDetails(session string) (*dtos.CalimacoResponse
 	data.Set("company", s.company)
 
 	url := fmt.Sprintf("%s%s", s.apiUrl, "/data/getUserDetails")
+
+	resp, err := s.client.PostForm(url, data)
+
+	if err != nil {
+		return nil, fmt.Errorf("error en request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("error leyendo respuesta: %w", err)
+	}
+
+	// fmt.Print(string(body))
+
+	var apiResp dtos.CalimacoResponse
+	if err := json.Unmarshal(body, &apiResp); err != nil {
+		return nil, fmt.Errorf("error parseando JSON: %w", err)
+	}
+
+	return &apiResp, nil
+}
+
+func (s *CalimacoGateway) ValidateSession(session string) (*dtos.CalimacoResponse, error) {
+	data := url.Values{}
+	data.Set("session", session)
+	data.Set("company", s.company)
+
+	url := fmt.Sprintf("%s%s", s.apiUrl, "/data/validateSession")
 
 	resp, err := s.client.PostForm(url, data)
 

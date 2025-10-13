@@ -64,7 +64,7 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 		return nil, appErrors.NewBadRequestException("Metodo 2FA no configurado", "", nil)
 	}
 
-	calimacoResponse, err := uc.calimacoGateway.GetUserDetails(challenge.CalimacoSession)
+	calimacoResponse, err := uc.calimacoGateway.ValidateSession(challenge.CalimacoSession)
 
 	if err != nil {
 		return nil, appErrors.NewInternalException("Ocurrio al obtener la información del usuario desde calimaco", "", err)
@@ -103,7 +103,7 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 	}
 
 	// background
-	go uc.registerChallenge(rq.ChallengeId, *challenge, challengeTtl)
+	go uc.registerChallenge(*challenge, challengeTtl)
 
 	response.Code = appcode.MfaChallengeCreated
 	response.Data = dtos.MfaChallengeDto{
@@ -117,11 +117,11 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 
 }
 
-func (uc *MfaChallengeUseCase) registerChallenge(challengeId string, payload dtos.MfaChallengePayload, challengeTtl time.Duration) {
+func (uc *MfaChallengeUseCase) registerChallenge(payload dtos.MfaChallengePayload, challengeTtl time.Duration) {
 	now := time.Now().UTC()
 	challengeEntity := &entities.Challenge{
 		UserID:              payload.UserId,
-		ChallengeID:         challengeId,
+		ChallengeID:         payload.ChallengeId,
 		DeliveryMethod:      payload.DeliveryMethod,
 		DeliveryDestination: payload.DeliveryDestination,
 		Type:                payload.Type,
@@ -137,7 +137,7 @@ func (uc *MfaChallengeUseCase) registerChallenge(challengeId string, payload dto
 	}
 }
 
-func (uc *MfaChallengeUseCase) retrieveDestination(method twofamethod.TwofaMethod, userCalimaco dtos.CalimacoLoginUser) (string, error) {
+func (uc *MfaChallengeUseCase) retrieveDestination(method twofamethod.TwofaMethod, userCalimaco dtos.CalimacoUser) (string, error) {
 	var destination string
 	switch method {
 	case twofamethod.SMS:

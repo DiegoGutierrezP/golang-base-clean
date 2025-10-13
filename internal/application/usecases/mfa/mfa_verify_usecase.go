@@ -15,6 +15,7 @@ import (
 
 type MfaVerifyUseCase struct {
 	calimacoGateway     *gateways.CalimacoGateway
+	authService         *services.AuthService
 	mfaService          *services.MfaService
 	userRepository      *repositories.UserRepository
 	challengeRepository *repositories.ChallengeRepository
@@ -22,12 +23,14 @@ type MfaVerifyUseCase struct {
 
 func NewMfaVerifyUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
+	authService *services.AuthService,
 	mfaService *services.MfaService,
 	userRepository *repositories.UserRepository,
 	challengeRepository *repositories.ChallengeRepository,
 ) *MfaVerifyUseCase {
 	return &MfaVerifyUseCase{
 		calimacoGateway:     calimacoGateway,
+		authService:         authService,
 		mfaService:          mfaService,
 		userRepository:      userRepository,
 		challengeRepository: challengeRepository,
@@ -69,7 +72,7 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseR
 	switch payload.Type {
 	// en caso de que el tipo de challenge sea AUTHENTICATION se duelve la data del usuario como parte del login
 	case challengetype.Authentication:
-		calimacoResponse, err := uc.calimacoGateway.GetUserDetails(payload.CalimacoSession)
+		calimacoResponse, err := uc.calimacoGateway.ValidateSession(payload.CalimacoSession)
 
 		if err != nil {
 			return appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
@@ -82,19 +85,34 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseR
 		// agregar la session generada en el login
 		calimacoResponse.User.Session = payload.CalimacoSession
 
+		accessToken, err := uc.authService.GenerateAccessToken(dtos.AuthTokenPayload{
+			UserId:     payload.UserId,
+			CalimacoId: payload.CalimacoId,
+			Email:      calimacoResponse.User.Email,
+			Phone:      calimacoResponse.User.Mobile,
+		})
+
+		if err != nil {
+			return err
+		}
+
 		respData.Code = appcode.AuthOtpValid
-		respData.Data = calimacoResponse
+		respData.Data = dtos.AuthLoginDto{
+			AccessToken:      accessToken,
+			CalimacoSession:  payload.CalimacoSession,
+			Signature:        "signature123",
+			CalimacoResponse: calimacoResponse,
+		}
 
 	// en caso de que el tipo de challenge sea AUTHORIZATION se debe generar un token JWT para acceder a los recursos protegidos
 	case challengetype.Authorization:
 
-		claims := dtos.MfaTokenPayload{
-			UserId:          payload.UserId,
-			CalimacoId:      payload.CalimacoId,
-			CalimacoSession: payload.CalimacoSession,
-		}
+		mfaAuthorizationToken, err := uc.mfaService.GenerateMfaToken(dtos.MfaTokenPayload{
+			UserId:      payload.UserId,
+			CalimacoId:  payload.CalimacoId,
+			ChallengeId: payload.ChallengeId,
+		})
 
-		mfaAuthorizationToken, err := uc.mfaService.GenerateToken(claims)
 		if err != nil {
 			return appErrors.NewInternalException("Error al generar el token", "", err)
 		}

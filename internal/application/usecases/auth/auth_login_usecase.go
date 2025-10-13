@@ -7,6 +7,7 @@ import (
 	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/application/usecases/mfa"
 	"msa-auth-mfa/internal/domain/constants/appcode"
+	"msa-auth-mfa/internal/domain/constants/challengetype"
 	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/gateways"
@@ -18,20 +19,20 @@ import (
 
 type AuthLoginUseCase struct {
 	calimacoGateway     *gateways.CalimacoGateway
-	mfaService          *services.MfaService
+	authService         *services.AuthService
 	userRepository      *repositories.UserRepository
 	mfaChallengeUseCase *mfa.MfaChallengeSessionUseCase
 }
 
 func NewAuthLoginUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
-	mfaService *services.MfaService,
+	authService *services.AuthService,
 	userRepository *repositories.UserRepository,
 	mfaChallengeUseCase *mfa.MfaChallengeSessionUseCase,
 ) *AuthLoginUseCase {
 	return &AuthLoginUseCase{
 		calimacoGateway:     calimacoGateway,
-		mfaService:          mfaService,
+		authService:         authService,
 		userRepository:      userRepository,
 		mfaChallengeUseCase: mfaChallengeUseCase,
 	}
@@ -74,18 +75,17 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 		response.Code = appcode.SuggestEnableTwoFA
 	}
 
+	//TODO: change logic to know when activate the 2fa flow
 	// if the 2FA step is active, we must generate a challenge
 	if user.TwoFAActive {
 		challengeResp, err := uc.mfaChallengeUseCase.Execute(&requests.MfaChallengeRequest{
-			CalimacoSession: calimacoResponse.User.Session,
+			CalimacoSession: calimacoUser.Session,
+			Type:            challengetype.Authentication,
 		})
 
 		if err != nil {
 			return nil, err
 		}
-
-		// response.Code = appcode.AuthPendingTwoFA
-		// response.Data = challengeResp.Data
 
 		validationError := appErrors.NewCustomException(appErrors.AppError{
 			StatusCode: 409,
@@ -96,9 +96,20 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 		return nil, validationError
 	}
 
+	accessToken, err := uc.authService.GenerateAccessToken(dtos.AuthTokenPayload{
+		UserId:     user.ID,
+		CalimacoId: user.CalimacoID,
+		Email:      calimacoUser.Email,
+		Phone:      calimacoUser.Mobile,
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
 	response.Data = dtos.AuthLoginDto{
-		AccessToken:      "123",
-		CalimacoSession:  calimacoResponse.User.Session,
+		AccessToken:      accessToken,
+		CalimacoSession:  calimacoUser.Session,
 		Signature:        "signature123",
 		CalimacoResponse: calimacoResponse,
 	}
@@ -106,7 +117,7 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 	return &response, nil
 }
 
-func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*entities.User, error) {
+func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoUser) (*entities.User, error) {
 	now := time.Now().UTC()
 
 	// secretKey, err := utils.GenerateKey(32)
@@ -116,7 +127,7 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoLoginUser) (*
 		CalimacoID:         calimacoUser.UserID,
 		Alias:              calimacoUser.Alias,
 		TwoFAActive:        false,
-		TwoFAMethod:        twofamethod.SMS,
+		TwoFAMethod:        twofamethod.SMS, // TODO: change this
 		TwoFASecret:        secretKey,
 		LastLoginAt:        &now,
 		SuggestEnableTwofa: true,
