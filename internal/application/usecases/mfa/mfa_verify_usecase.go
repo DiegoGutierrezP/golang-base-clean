@@ -107,13 +107,12 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseR
 	// en caso de que el tipo de challenge sea AUTHORIZATION se debe generar un token JWT para acceder a los recursos protegidos
 	case challengetype.Authorization:
 
-		claims := dtos.MfaTokenPayload{
+		mfaAuthorizationToken, err := uc.mfaService.GenerateMfaToken(dtos.MfaTokenPayload{
 			UserId:      payload.UserId,
 			CalimacoId:  payload.CalimacoId,
 			ChallengeId: payload.ChallengeId,
-		}
+		})
 
-		mfaAuthorizationToken, err := uc.mfaService.GenerateMfaToken(claims)
 		if err != nil {
 			return appErrors.NewInternalException("Error al generar el token", "", err)
 		}
