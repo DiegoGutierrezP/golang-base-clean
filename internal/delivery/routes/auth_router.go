@@ -38,11 +38,11 @@ func (r *AuthRouter) Setup() {
 
 	intermaxService := services.NewIntermaxService(r.Config)
 	mailService := services.NewMailService(r.Config)
-	mfaService := services.NewMfaService(r.Redis, intermaxService, mailService, r.Config)
-	authService := services.NewAuthService(r.Config)
+	mfaChallengeService := services.NewMfaChallengeService(r.Redis, intermaxService, mailService, r.Config)
+	tokenSignerService := services.NewTokenSignerService(r.Config)
 
-	mfaChallengeUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
-	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, authService, userRepository, mfaChallengeUseCase)
+	mfaChallengeUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, mfaChallengeService, userRepository, challengeRepository)
+	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, tokenSignerService, userRepository, mfaChallengeUseCase)
 
 	authController := controllers.NewAuthController(authLoginUseCase)
 

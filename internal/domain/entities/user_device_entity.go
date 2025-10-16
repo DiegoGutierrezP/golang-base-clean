@@ -1,0 +1,26 @@
+package entities
+
+import (
+	"time"
+)
+
+type UserDevice struct {
+	ID                int64  `gorm:"primaryKey;autoIncrement"`
+	UserID            int64  `gorm:"column:user_id" `
+	DeviceID          string `gorm:"uniqueIndex;not null;column:device_id" `
+	DeviceFingerprint string `gorm:"column:device_fingerprint"`
+	UserAgent         string `gorm:"column:user_agent"`
+	IpAddress         string `gorm:"column:ip_address"`
+	RulesetVersion    string `gorm:"column:ruleset_version"` // solo backend
+	IsTrusted         bool   `gorm:"default:false;column:is_trusted"`
+
+	LastLoginAt time.Time `gorm:"column:last_login_at"`
+	ExpiresAt   time.Time `gorm:"column:expires_at"`
+
+	CreatedAt time.Time `gorm:"autoCreateTime;column:created_at"`
+	UpdatedAt time.Time `gorm:"autoUpdateTime;column:updated_at"`
+}
+
+func (UserDevice) TableName() string {
+	return "user_devices"
+}

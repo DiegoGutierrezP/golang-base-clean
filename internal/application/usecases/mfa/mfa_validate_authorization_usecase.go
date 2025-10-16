@@ -6,18 +6,18 @@ import (
 )
 
 type MfaValidateAuthorizationUseCase struct {
-	mfaService *services.MfaService
+	tokenSignerService *services.TokenSignerService
 }
 
-func NewMfaValidateAuthorizationUseCase(mfaService *services.MfaService) *MfaValidateAuthorizationUseCase {
+func NewMfaValidateAuthorizationUseCase(tokenSignerService *services.TokenSignerService) *MfaValidateAuthorizationUseCase {
 	return &MfaValidateAuthorizationUseCase{
-		mfaService: mfaService,
+		tokenSignerService: tokenSignerService,
 	}
 }
 
 func (uc *MfaValidateAuthorizationUseCase) Execute(token string) (*responses.UseCaseBaseResponse[any], error) {
 
-	payload, err := uc.mfaService.ValidateMfaToken(token)
+	payload, err := uc.tokenSignerService.ValidateMfaToken(token)
 	if err != nil {
 		return nil, err
 	}

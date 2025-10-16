@@ -8,31 +8,30 @@ import (
 	"msa-auth-mfa/internal/application/usecases/mfa"
 	"msa-auth-mfa/internal/domain/constants/appcode"
 	"msa-auth-mfa/internal/domain/constants/challengetype"
-	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
 	"msa-auth-mfa/internal/infrastructure/services"
 	"msa-auth-mfa/pkg/utils"
-	"time"
+	"strings"
 )
 
 type AuthLoginUseCase struct {
 	calimacoGateway     *gateways.CalimacoGateway
-	authService         *services.AuthService
+	tokenSignerService  *services.TokenSignerService
 	userRepository      *repositories.UserRepository
 	mfaChallengeUseCase *mfa.MfaChallengeSessionUseCase
 }
 
 func NewAuthLoginUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
-	authService *services.AuthService,
+	tokenSignerService *services.TokenSignerService,
 	userRepository *repositories.UserRepository,
 	mfaChallengeUseCase *mfa.MfaChallengeSessionUseCase,
 ) *AuthLoginUseCase {
 	return &AuthLoginUseCase{
 		calimacoGateway:     calimacoGateway,
-		authService:         authService,
+		tokenSignerService:  tokenSignerService,
 		userRepository:      userRepository,
 		mfaChallengeUseCase: mfaChallengeUseCase,
 	}
@@ -68,10 +67,12 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 		}
 	}
 
+	//TODO: go through the rules engine
+
 	var response responses.UseCaseBaseResponse[any]
 
 	response.Code = appcode.SuccessLogin
-	if !user.TwoFAActive && user.SuggestEnableTwofa {
+	if !user.TwoFAActive && user.TwoFASuggestion {
 		response.Code = appcode.SuggestEnableTwoFA
 	}
 
@@ -96,7 +97,7 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 		return nil, validationError
 	}
 
-	accessToken, err := uc.authService.GenerateAccessToken(dtos.AuthTokenPayload{
+	accessToken, err := uc.tokenSignerService.GenerateAccessToken(dtos.AuthTokenPayload{
 		UserId:     user.ID,
 		CalimacoId: user.CalimacoID,
 		Email:      calimacoUser.Email,
@@ -118,19 +119,15 @@ func (uc *AuthLoginUseCase) Execute(rq *requests.AuthLoginRequest) (*responses.U
 }
 
 func (uc *AuthLoginUseCase) registerUser(calimacoUser dtos.CalimacoUser) (*entities.User, error) {
-	now := time.Now().UTC()
 
-	// secretKey, err := utils.GenerateKey(32)
 	secretKey := utils.GenerateClientSecret()
 
 	user := &entities.User{
-		CalimacoID:         calimacoUser.UserID,
-		Alias:              calimacoUser.Alias,
-		TwoFAActive:        false,
-		TwoFAMethod:        twofamethod.SMS, // TODO: change this
-		TwoFASecret:        secretKey,
-		LastLoginAt:        &now,
-		SuggestEnableTwofa: true,
+		CalimacoID:      calimacoUser.UserID,
+		Alias:           strings.ToLower(calimacoUser.Alias),
+		TwoFAActive:     false,
+		TwoFASecret:     secretKey,
+		TwoFASuggestion: true,
 	}
 
 	if err := uc.userRepository.Create(user); err != nil {

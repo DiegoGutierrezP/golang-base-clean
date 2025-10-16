@@ -19,20 +19,20 @@ import (
 
 type MfaChallengeSessionUseCase struct {
 	calimacoGateway     *gateways.CalimacoGateway
-	mfaService          *services.MfaService
+	mfaChallengeService *services.MfaChallengeService
 	userRepository      *repositories.UserRepository
 	challengeRepository *repositories.ChallengeRepository
 }
 
 func NewMfaChallengeBySessionUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
-	mfaService *services.MfaService,
+	mfaChallengeService *services.MfaChallengeService,
 	userRepository *repositories.UserRepository,
 	challengeRepository *repositories.ChallengeRepository,
 ) *MfaChallengeSessionUseCase {
 	return &MfaChallengeSessionUseCase{
 		calimacoGateway:     calimacoGateway,
-		mfaService:          mfaService,
+		mfaChallengeService: mfaChallengeService,
 		userRepository:      userRepository,
 		challengeRepository: challengeRepository,
 	}
@@ -101,13 +101,13 @@ func (uc *MfaChallengeSessionUseCase) Execute(rq *requests.MfaChallengeRequest) 
 		UpdatedAt:           now,
 	}
 
-	challengeTtl, err := uc.mfaService.SetChallenge(challengeId, payload)
+	challengeTtl, err := uc.mfaChallengeService.Set(challengeId, payload)
 	if err != nil {
 		return nil, appErrors.NewInternalException("Error al registrar el challenge", "", err)
 	}
 
 	//send otp code (email, sms)
-	if err := uc.mfaService.SendChallenge(user.TwoFAMethod, destination, otpCode); err != nil {
+	if err := uc.mfaChallengeService.Send(user.TwoFAMethod, destination, otpCode); err != nil {
 		return nil, appErrors.NewInternalException("Error al enviar el OTP", "", err)
 	}
 

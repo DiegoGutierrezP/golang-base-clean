@@ -40,14 +40,14 @@ func (r *MfaRouter) Setup() {
 	// Services
 	intermaxService := services.NewIntermaxService(r.Config)
 	mailService := services.NewMailService(r.Config)
-	mfaService := services.NewMfaService(r.Redis, intermaxService, mailService, r.Config)
-	authService := services.NewAuthService(r.Config)
+	mfaChallengeService := services.NewMfaChallengeService(r.Redis, intermaxService, mailService, r.Config)
+	tokenSignerService := services.NewTokenSignerService(r.Config)
 
 	// UseCases
-	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
-	mfaChallengeBySessionUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, mfaService, userRepository, challengeRepository)
-	mfaVerifyUseCase := mfa.NewMfaVerifyUseCase(calimacoGateway, authService, mfaService, userRepository, challengeRepository)
-	mfaValidateAuthorizationUseCase := mfa.NewMfaValidateAuthorizationUseCase(mfaService)
+	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, mfaChallengeService, userRepository, challengeRepository)
+	mfaChallengeBySessionUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, mfaChallengeService, userRepository, challengeRepository)
+	mfaVerifyUseCase := mfa.NewMfaVerifyUseCase(calimacoGateway, tokenSignerService, mfaChallengeService, userRepository, challengeRepository)
+	mfaValidateAuthorizationUseCase := mfa.NewMfaValidateAuthorizationUseCase(tokenSignerService)
 	mfaActivatedUseCase := mfa.NewMfaActivatedUseCase(calimacoGateway, userRepository)
 
 	// Controllers

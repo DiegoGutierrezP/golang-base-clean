@@ -18,20 +18,20 @@ import (
 
 type MfaChallengeUseCase struct {
 	calimacoGateway     *gateways.CalimacoGateway
-	mfaService          *services.MfaService
+	mfaChallengeService *services.MfaChallengeService
 	userRepository      *repositories.UserRepository
 	challengeRepository *repositories.ChallengeRepository
 }
 
 func NewMfaChallengeUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
-	mfaService *services.MfaService,
+	mfaChallengeService *services.MfaChallengeService,
 	userRepository *repositories.UserRepository,
 	challengeRepository *repositories.ChallengeRepository,
 ) *MfaChallengeUseCase {
 	return &MfaChallengeUseCase{
 		calimacoGateway:     calimacoGateway,
-		mfaService:          mfaService,
+		mfaChallengeService: mfaChallengeService,
 		userRepository:      userRepository,
 		challengeRepository: challengeRepository,
 	}
@@ -41,7 +41,7 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 
 	var response responses.UseCaseBaseResponse[dtos.MfaChallengeDto]
 
-	challenge, err := uc.mfaService.GetChallenge(rq.ChallengeId)
+	challenge, err := uc.mfaChallengeService.Get(rq.ChallengeId)
 	if err != nil {
 		return nil, appErrors.NewBadRequestException("Invalid challenge", "", err)
 	}
@@ -92,13 +92,13 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 	challenge.DeliveryMethod = &user.TwoFAMethod
 	challenge.UpdatedAt = time.Now().UTC()
 
-	challengeTtl, err := uc.mfaService.SetChallenge(rq.ChallengeId, *challenge)
+	challengeTtl, err := uc.mfaChallengeService.Set(rq.ChallengeId, *challenge)
 	if err != nil {
 		return nil, appErrors.NewInternalException("Error al registrar el challenge", "", err)
 	}
 
 	//send otp code (email, sms)
-	if err := uc.mfaService.SendChallenge(user.TwoFAMethod, destination, otpCode); err != nil {
+	if err := uc.mfaChallengeService.Send(user.TwoFAMethod, destination, otpCode); err != nil {
 		return nil, appErrors.NewInternalException("Error al enviar el OTP", "", err)
 	}
 

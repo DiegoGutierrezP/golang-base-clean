@@ -15,30 +15,30 @@ import (
 
 type MfaVerifyUseCase struct {
 	calimacoGateway     *gateways.CalimacoGateway
-	authService         *services.AuthService
-	mfaService          *services.MfaService
+	tokenSignerService  *services.TokenSignerService
+	mfaChallengeService *services.MfaChallengeService
 	userRepository      *repositories.UserRepository
 	challengeRepository *repositories.ChallengeRepository
 }
 
 func NewMfaVerifyUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
-	authService *services.AuthService,
-	mfaService *services.MfaService,
+	tokenSignerService *services.TokenSignerService,
+	mfaChallengeService *services.MfaChallengeService,
 	userRepository *repositories.UserRepository,
 	challengeRepository *repositories.ChallengeRepository,
 ) *MfaVerifyUseCase {
 	return &MfaVerifyUseCase{
 		calimacoGateway:     calimacoGateway,
-		authService:         authService,
-		mfaService:          mfaService,
+		tokenSignerService:  tokenSignerService,
+		mfaChallengeService: mfaChallengeService,
 		userRepository:      userRepository,
 		challengeRepository: challengeRepository,
 	}
 }
 
 func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.UseCaseBaseResponse[any], error) {
-	challenge, err := uc.mfaService.GetChallenge(rq.ChallengeId)
+	challenge, err := uc.mfaChallengeService.Get(rq.ChallengeId)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +55,7 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.U
 		return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)
 	}
 
-	uc.mfaService.DeleteChallenge(rq.ChallengeId)
+	uc.mfaChallengeService.Delete(rq.ChallengeId)
 
 	go uc.challengeRepository.MarkChallengeVerified(rq.ChallengeId)
 
@@ -85,7 +85,7 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseR
 		// agregar la session generada en el login
 		calimacoResponse.User.Session = payload.CalimacoSession
 
-		accessToken, err := uc.authService.GenerateAccessToken(dtos.AuthTokenPayload{
+		accessToken, err := uc.tokenSignerService.GenerateAccessToken(dtos.AuthTokenPayload{
 			UserId:     payload.UserId,
 			CalimacoId: payload.CalimacoId,
 			Email:      calimacoResponse.User.Email,
@@ -107,7 +107,7 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseR
 	// en caso de que el tipo de challenge sea AUTHORIZATION se debe generar un token JWT para acceder a los recursos protegidos
 	case challengetype.Authorization:
 
-		mfaAuthorizationToken, err := uc.mfaService.GenerateMfaToken(dtos.MfaTokenPayload{
+		mfaAuthorizationToken, err := uc.tokenSignerService.GenerateMfaToken(dtos.MfaTokenPayload{
 			UserId:      payload.UserId,
 			CalimacoId:  payload.CalimacoId,
 			ChallengeId: payload.ChallengeId,
