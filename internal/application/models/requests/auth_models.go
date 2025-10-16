@@ -5,5 +5,6 @@ type (
 		Alias    string `json:"alias" binding:"required,email"`
 		Password string `json:"password" binding:"required"`
 		Captcha  string `json:"captcha" binding:"required"`
+		DeviceId string `json:"deviceId"`
 	}
 )

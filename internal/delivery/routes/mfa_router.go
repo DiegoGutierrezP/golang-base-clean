@@ -4,6 +4,7 @@ import (
 	"msa-auth-mfa/internal/application/usecases/mfa"
 	"msa-auth-mfa/internal/config"
 	"msa-auth-mfa/internal/delivery/controllers"
+	"msa-auth-mfa/internal/delivery/middleware"
 	"msa-auth-mfa/internal/infrastructure/cache"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
@@ -53,10 +54,15 @@ func (r *MfaRouter) Setup() {
 	// Controllers
 	mfaController := controllers.NewMfaController(mfaChallengeUseCase, mfaChallengeBySessionUseCase, mfaVerifyUseCase, mfaValidateAuthorizationUseCase, mfaActivatedUseCase)
 
-	r.registerRoutes(mfaController)
+	r.registerRoutes(mfaController, tokenSignerService)
 }
 
-func (r *MfaRouter) registerRoutes(mfaController *controllers.MfaController) {
+func (r *MfaRouter) registerRoutes(mfaController *controllers.MfaController, tokenSignerService *services.TokenSignerService) {
+
+	// middlewares
+	r.Router.Use(middleware.AuthMiddleware(tokenSignerService))
+
+	// endpoints
 	r.Router.POST("/challenge", mfaController.MfaChallenge)
 	r.Router.POST("/verify", mfaController.MfaVerify)
 	r.Router.POST("/activated", mfaController.MfaActivated)
