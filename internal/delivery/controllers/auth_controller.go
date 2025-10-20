@@ -34,7 +34,7 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 	deviceId := c.GetHeader("x-device-id")
 	loginRequest.DeviceId = deviceId
 
-	resp, err := ctrl.authLoginUseCase.Execute(&loginRequest)
+	resp, err := ctrl.authLoginUseCase.Execute(loginRequest)
 	if err != nil {
 		c.Error(err)
 		return

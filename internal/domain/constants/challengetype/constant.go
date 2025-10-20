@@ -3,6 +3,7 @@ package challengetype
 type ChallengeType string
 
 const (
-	Authentication ChallengeType = "AUTHENTICATION"
-	Authorization  ChallengeType = "AUTHORIZATION"
+	Login         ChallengeType = "LOGIN"
+	Authorization ChallengeType = "AUTHORIZATION"
+	ActivateTwoFA ChallengeType = "ACTIVATE_2FA"
 )

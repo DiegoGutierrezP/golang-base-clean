@@ -6,7 +6,6 @@ import (
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
-	"msa-auth-mfa/internal/domain/constants/appcode"
 	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/gateways"
@@ -19,6 +18,7 @@ import (
 type MfaChallengeUseCase struct {
 	calimacoGateway     *gateways.CalimacoGateway
 	mfaChallengeService *services.MfaChallengeService
+	tokenSignerService  *services.TokenSignerService
 	userRepository      *repositories.UserRepository
 	challengeRepository *repositories.ChallengeRepository
 }
@@ -26,52 +26,45 @@ type MfaChallengeUseCase struct {
 func NewMfaChallengeUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
 	mfaChallengeService *services.MfaChallengeService,
+	tokenSignerService *services.TokenSignerService,
 	userRepository *repositories.UserRepository,
 	challengeRepository *repositories.ChallengeRepository,
 ) *MfaChallengeUseCase {
 	return &MfaChallengeUseCase{
 		calimacoGateway:     calimacoGateway,
 		mfaChallengeService: mfaChallengeService,
+		tokenSignerService:  tokenSignerService,
 		userRepository:      userRepository,
 		challengeRepository: challengeRepository,
 	}
 }
 
-func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*responses.UseCaseBaseResponse[dtos.MfaChallengeDto], error) {
+func (uc *MfaChallengeUseCase) Execute(
+	rq requests.MfaChallengeRequest,
+	calimacoSession *string,
+	accessToken *string,
+) (*responses.UseCaseBaseResponse[dtos.MfaChallengeDto], error) {
 
-	var response responses.UseCaseBaseResponse[dtos.MfaChallengeDto]
-
-	challenge, err := uc.mfaChallengeService.Get(rq.ChallengeId)
-	if err != nil {
-		return nil, appErrors.NewBadRequestException("Invalid challenge", "", err)
-	}
-
-	if challenge.OtpHash != nil {
-		return nil, appErrors.NewBadRequestException("ChallengeId ha sido usado", "", err)
-	}
-
-	user, err := uc.userRepository.FindById(challenge.UserId)
+	user, userDestinations, err := uc.validateSource(rq.MfaSession, calimacoSession, accessToken)
 
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+		return nil, err
 	}
 
-	if user == nil {
-		return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
+	// si no se envia el metodo de entrega , tomamos el metodo de entrega configurado del usuario
+	var deliveryMethod = user.TwoFAMethod
+	if rq.DeliveryMethod != "" {
+		deliveryMethod = rq.DeliveryMethod
 	}
 
-	if user.TwoFAMethod == "" {
-		return nil, appErrors.NewBadRequestException("Metodo 2FA no configurado", "", nil)
+	if deliveryMethod == "" {
+		return nil, appErrors.NewBadRequestException("Metodo de envio no especificado", "", nil)
 	}
 
-	calimacoResponse, err := uc.calimacoGateway.ValidateSession(challenge.CalimacoSession)
+	destination, ok := userDestinations[deliveryMethod]
 
-	if err != nil {
-		return nil, appErrors.NewInternalException("Ocurrio al obtener la información del usuario desde calimaco", "", err)
-	}
-
-	if !calimacoResponse.IsSuccess() {
-		return nil, calimacoResponse.Error()
+	if !ok {
+		return nil, appErrors.NewBadRequestException("Destino inválido", "", nil)
 	}
 
 	otpCode, otpHash, err := utils.GenerateOtpCode(user.TwoFASecret)
@@ -81,39 +74,131 @@ func (uc *MfaChallengeUseCase) Execute(rq *requests.MfaChallengeRequest) (*respo
 
 	fmt.Println("otp: " + otpCode)
 
-	destination, err := uc.retrieveDestination(user.TwoFAMethod, calimacoResponse.User)
-	if err != nil {
-		return nil, err
+	challengeId := utils.GenerateChallengeId(user.ID)
+
+	// create new challenge
+	now := time.Now().UTC()
+	challengePayload := dtos.MfaChallengePayload{
+		ChallengeId:         challengeId,
+		UserId:              user.ID,
+		CalimacoId:          user.CalimacoID,
+		CalimacoSession:     *calimacoSession,
+		DeliveryMethod:      &deliveryMethod,
+		DeliveryDestination: &destination,
+		Type:                rq.Type,
+		OtpHash:             &otpHash,
+		CreatedAt:           now,
+		UpdatedAt:           now,
 	}
 
-	// update challenge
-	challenge.OtpHash = &otpHash
-	challenge.DeliveryDestination = &destination
-	challenge.DeliveryMethod = &user.TwoFAMethod
-	challenge.UpdatedAt = time.Now().UTC()
-
-	challengeTtl, err := uc.mfaChallengeService.Set(rq.ChallengeId, *challenge)
+	challengeTtl, err := uc.mfaChallengeService.Set(challengeId, challengePayload)
 	if err != nil {
 		return nil, appErrors.NewInternalException("Error al registrar el challenge", "", err)
 	}
 
 	//send otp code (email, sms)
-	if err := uc.mfaChallengeService.Send(user.TwoFAMethod, destination, otpCode); err != nil {
+	if err := uc.mfaChallengeService.Send(deliveryMethod, destination, otpCode); err != nil {
 		return nil, appErrors.NewInternalException("Error al enviar el OTP", "", err)
 	}
 
 	// background
-	go uc.registerChallenge(*challenge, challengeTtl)
+	go uc.registerChallenge(challengePayload, challengeTtl)
 
-	response.Code = appcode.MfaChallengeCreated
-	response.Data = dtos.MfaChallengeDto{
-		ChallengeId:    rq.ChallengeId,
-		DeliveryMethod: user.TwoFAMethod,
-		Destination:    destination,
-		Ttl:            int(challengeTtl.Seconds()),
+	response := responses.UseCaseBaseResponse[dtos.MfaChallengeDto]{
+		Code: "",
+		Data: dtos.MfaChallengeDto{
+			ChallengeId:    challengeId,
+			DeliveryMethod: deliveryMethod,
+			Destination:    destination,
+			Ttl:            int(challengeTtl.Seconds()),
+		},
 	}
 
 	return &response, nil
+
+}
+
+func (uc *MfaChallengeUseCase) validateSource(
+	mfaSession string,
+	calimacoSession *string,
+	accessToken *string,
+) (*entities.User, map[twofamethod.TwofaMethod]string, error) {
+	if mfaSession != "" {
+		payload, err := uc.tokenSignerService.ValidateMfaSession(mfaSession)
+
+		if err != nil {
+			return nil, nil, err
+		}
+
+		user, err := uc.userRepository.FindById(payload.UserId)
+
+		if err != nil {
+			return nil, nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+		}
+
+		if user == nil {
+			return nil, nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
+		}
+
+		destinations := map[twofamethod.TwofaMethod]string{
+			twofamethod.SMS:   payload.Phone,
+			twofamethod.Email: payload.Email,
+		}
+
+		return user, destinations, nil
+	} else if accessToken != nil {
+		payload, err := uc.tokenSignerService.ValidateAccessToken(*accessToken)
+
+		if err != nil {
+			return nil, nil, err
+		}
+
+		user, err := uc.userRepository.FindById(payload.UserId)
+
+		if err != nil {
+			return nil, nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+		}
+
+		if user == nil {
+			return nil, nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
+		}
+
+		destinations := map[twofamethod.TwofaMethod]string{
+			twofamethod.SMS:   payload.Phone,
+			twofamethod.Email: payload.Email,
+		}
+
+		return user, destinations, nil
+	} else if calimacoSession != nil {
+		calimacoResponse, err := uc.calimacoGateway.ValidateSession(*calimacoSession)
+
+		if err != nil {
+			return nil, nil, appErrors.NewInternalException("Error al llamar la api calimaco ", "", err)
+		}
+
+		if !calimacoResponse.IsSuccess() {
+			return nil, nil, calimacoResponse.Error()
+		}
+
+		user, err := uc.userRepository.FindByCalimacoId(calimacoResponse.User.UserID)
+
+		if err != nil {
+			return nil, nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+		}
+
+		if user == nil {
+			return nil, nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
+		}
+
+		destinations := map[twofamethod.TwofaMethod]string{
+			twofamethod.SMS:   calimacoResponse.User.Mobile,
+			twofamethod.Email: calimacoResponse.User.Email,
+		}
+
+		return user, destinations, nil
+	} else {
+		return nil, nil, appErrors.NewBadRequestException("Authorizacion denegada", "", nil)
+	}
 
 }
 
@@ -135,18 +220,4 @@ func (uc *MfaChallengeUseCase) registerChallenge(payload dtos.MfaChallengePayloa
 	if err := uc.challengeRepository.Create(challengeEntity); err != nil {
 		fmt.Println("Error al insertar el challenge entity en la db")
 	}
-}
-
-func (uc *MfaChallengeUseCase) retrieveDestination(method twofamethod.TwofaMethod, userCalimaco dtos.CalimacoUser) (string, error) {
-	var destination string
-	switch method {
-	case twofamethod.SMS:
-		destination = userCalimaco.Mobile
-	case twofamethod.Email:
-		destination = userCalimaco.Email
-	default:
-		return "", appErrors.NewBadRequestException("Metodo 2FA inválido", "", nil)
-	}
-
-	return destination, nil
 }

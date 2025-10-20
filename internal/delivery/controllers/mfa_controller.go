@@ -7,7 +7,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	appErrors "msa-auth-mfa/internal/application/errors"
-	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/application/usecases/mfa"
@@ -15,7 +14,6 @@ import (
 
 type MfaController struct {
 	mfaChallengeUseCase             *mfa.MfaChallengeUseCase
-	mfaChallengeSessionUseCase      *mfa.MfaChallengeSessionUseCase
 	mfaVerifyUseCase                *mfa.MfaVerifyUseCase
 	mfaValidateAuthorizationUseCase *mfa.MfaValidateAuthorizationUseCase
 	mfaActivatedUseCase             *mfa.MfaActivatedUseCase
@@ -23,14 +21,12 @@ type MfaController struct {
 
 func NewMfaController(
 	mfaChallengeUseCase *mfa.MfaChallengeUseCase,
-	mfaChallengeSessionUseCase *mfa.MfaChallengeSessionUseCase,
 	mfaVerifyUseCase *mfa.MfaVerifyUseCase,
 	mfaValidateAuthorizationUseCase *mfa.MfaValidateAuthorizationUseCase,
 	mfaActivatedUseCase *mfa.MfaActivatedUseCase,
 ) *MfaController {
 	return &MfaController{
 		mfaChallengeUseCase:             mfaChallengeUseCase,
-		mfaChallengeSessionUseCase:      mfaChallengeSessionUseCase,
 		mfaVerifyUseCase:                mfaVerifyUseCase,
 		mfaValidateAuthorizationUseCase: mfaValidateAuthorizationUseCase,
 		mfaActivatedUseCase:             mfaActivatedUseCase,
@@ -45,19 +41,13 @@ func (ctrl *MfaController) MfaChallenge(c *gin.Context) {
 		return
 	}
 
-	calimacoSession := c.GetHeader("calimaco-session")
+	tokenString := c.GetHeader("Authorization")
 
-	var resp *responses.UseCaseBaseResponse[dtos.MfaChallengeDto]
-	var err error
-	if request.ChallengeId != "" {
-		resp, err = ctrl.mfaChallengeUseCase.Execute(&request)
-	} else if calimacoSession != "" {
-		request.CalimacoSession = calimacoSession
-		resp, err = ctrl.mfaChallengeSessionUseCase.Execute(&request)
-	} else {
-		c.Error(appErrors.NewBadRequestException("Parametros no proporcionados", "", nil))
-		return
+	if len(tokenString) > 7 {
+		tokenString = tokenString[7:] // Remove "Bearer " prefix
 	}
+
+	resp, err := ctrl.mfaChallengeUseCase.Execute(request, nil, &tokenString)
 
 	if err != nil {
 		c.Error(err)

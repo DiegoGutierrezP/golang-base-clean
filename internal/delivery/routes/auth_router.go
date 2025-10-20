@@ -32,6 +32,7 @@ func NewAuthRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, redis *
 
 func (r *AuthRouter) Setup() {
 	userRepository := repositories.NewUserRepository(r.DB)
+	userDeviceRepository := repositories.NewUserDeviceRepository(r.DB)
 	challengeRepository := repositories.NewChallengeRepository(r.DB)
 
 	calimacoGateway := gateways.NewCalimacoGateway(r.Config)
@@ -40,9 +41,10 @@ func (r *AuthRouter) Setup() {
 	mailService := services.NewMailService(r.Config)
 	mfaChallengeService := services.NewMfaChallengeService(r.Redis, intermaxService, mailService, r.Config)
 	tokenSignerService := services.NewTokenSignerService(r.Config)
+	mfaDeviceService := services.NewMfaDeviceService(userDeviceRepository, r.Config)
 
-	mfaChallengeUseCase := mfa.NewMfaChallengeBySessionUseCase(calimacoGateway, mfaChallengeService, userRepository, challengeRepository)
-	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, tokenSignerService, userRepository, mfaChallengeUseCase)
+	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, mfaChallengeService, tokenSignerService, userRepository, challengeRepository)
+	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, tokenSignerService, mfaDeviceService, userRepository, mfaChallengeUseCase)
 
 	authController := controllers.NewAuthController(authLoginUseCase)
 

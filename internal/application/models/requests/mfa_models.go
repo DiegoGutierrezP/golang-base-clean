@@ -1,12 +1,16 @@
 package requests
 
-import "msa-auth-mfa/internal/domain/constants/challengetype"
+import (
+	"msa-auth-mfa/internal/domain/constants/challengetype"
+	"msa-auth-mfa/internal/domain/constants/twofamethod"
+)
 
 type (
 	MfaChallengeRequest struct {
-		ChallengeId     string                      `json:"challengeId"`
-		CalimacoSession string                      `json:"calimacoSession"`
-		Type            challengetype.ChallengeType `json:"type"`
+		Type           challengetype.ChallengeType `json:"type" binding:"required"`
+		DeliveryMethod twofamethod.TwofaMethod     `json:"deliveryMethod"`
+
+		MfaSession string `json:"session"`
 	}
 
 	MfaVerifyRequest struct {
@@ -15,7 +19,7 @@ type (
 	}
 
 	MfaActivatedRequest struct {
-		TwofaMethod   string `json:"twofaMethod" binding:"omitempty,oneof=email sms"`
-		TwofaActivate bool   `json:"twofaActivate"`
+		TwofaMethod   twofamethod.TwofaMethod `json:"twofaMethod" binding:"omitempty,oneof=email sms"`
+		TwofaActivate bool                    `json:"twofaActivate"`
 	}
 )

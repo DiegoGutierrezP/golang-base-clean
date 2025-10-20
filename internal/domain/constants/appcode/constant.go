@@ -4,21 +4,27 @@ type AppCode string
 
 const (
 	// ===== AUTH =====
-	SuccessLogin           AppCode = "AUTH_2000" // Login completo (2FA no requerido)
-	AuthPendingTwoFA       AppCode = "AUTH_2001" // Login correcto, requiere verificación MFA
-	AuthOtpValid           AppCode = "AUTH_2002" // Verificación MFA exitosa (retorna sesión)
-	SuggestEnableTwoFA     AppCode = "AUTH_2003" // Login exitoso sin MFA habilitado
+	SuccessLogin     AppCode = "AUTH_2000" // Login completo (2FA no requerido)
+	AuthPendingTwoFA AppCode = "AUTH_2001" // Login correcto, requiere verificación MFA
+
+	AuthOtpValid           AppCode = "AUTH_2008" // Verificación MFA exitosa (retorna sesión)
+	SuggestEnableTwoFA     AppCode = "AUTH_2009" // Login exitoso sin MFA habilitado
 	AuthInvalidCredentials AppCode = "AUTH_4001" // Credenciales inválidas
 	AuthUserBlocked        AppCode = "AUTH_4002" // Usuario bloqueado
 	AuthUserNotFound       AppCode = "AUTH_4004" // Usuario no encontrado
 
 	// ===== MFA / OTP =====
-	MfaChallengeCreated AppCode = "MFA_2000" // Challenge generado correctamente
-	MfaVerified         AppCode = "MFA_2001" // MFA verificado correctamente
-	MfaVerificationFail AppCode = "MFA_4001" // Falló la verificación MFA
-	MfaTokenExpired     AppCode = "MFA_4002" // Token MFA expirado
-	ErrOtpInvalid       AppCode = "OTP_4003" // OTP inválido
-	ErrOtpExpired       AppCode = "OTP_4004" // OTP expirado
+
+	MfaLoginChallengeCreated AppCode = "MFA_2001" // Challenge generado correctamente
+	MfaSuggestActivate       AppCode = "MFA_2006" // Challenge generado correctamente
+	MfaRequireActivate       AppCode = "MFA_2009" // Challenge generado correctamente
+
+	// MfaChallengeCreated AppCode = "MFA_2000" // Challenge generado correctamente
+	// MfaVerified         AppCode = "MFA_2001" // MFA verificado correctamente
+	// MfaVerificationFail AppCode = "MFA_4001" // Falló la verificación MFA
+	// MfaTokenExpired     AppCode = "MFA_4002" // Token MFA expirado
+	// ErrOtpInvalid       AppCode = "OTP_4003" // OTP inválido
+	// ErrOtpExpired       AppCode = "OTP_4004" // OTP expirado
 )
 
 var Messages = map[AppCode]string{
@@ -32,10 +38,5 @@ var Messages = map[AppCode]string{
 	AuthUserNotFound:       "Usuario no encontrado",
 
 	// ===== MFA / OTP =====
-	MfaChallengeCreated: "Challenge MFA generado correctamente",
-	MfaVerified:         "MFA verificado correctamente",
-	MfaVerificationFail: "Falló la verificación MFA",
-	MfaTokenExpired:     "El token MFA ha expirado",
-	ErrOtpInvalid:       "El código OTP ingresado no es válido",
-	ErrOtpExpired:       "El código OTP ha expirado",
+
 }

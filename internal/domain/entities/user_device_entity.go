@@ -13,6 +13,7 @@ type UserDevice struct {
 	IpAddress         string `gorm:"column:ip_address"`
 	RulesetVersion    string `gorm:"column:ruleset_version"` // solo backend
 	IsTrusted         bool   `gorm:"default:false;column:is_trusted"`
+	Status            int    `gorm:"column:status"` // 0: revoked, 1: active, 2: expired
 
 	LastLoginAt time.Time `gorm:"column:last_login_at"`
 	ExpiresAt   time.Time `gorm:"column:expires_at"`

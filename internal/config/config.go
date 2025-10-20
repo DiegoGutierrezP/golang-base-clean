@@ -49,15 +49,6 @@ type (
 		Grpc int    `mapstructure:"grpc"`
 	}
 
-	Mfa struct {
-		JwtSecret         string `mapstructure:"jwtsecret"`
-		JwtTTLMinutes     int    `mapstructure:"jwtttlminutes"`
-		AuthJwtSecret     string `mapstructure:"authjwtsecret"`
-		AuthJwtTTLMinutes int    `mapstructure:"authjwtttlminutes"`
-		OtpTtlSeconds     int    `mapstructure:"otpttlseconds"`
-		OtpMaxAttempts    int    `mapstructure:"otpmaxattempts"`
-	}
-
 	Intermax struct {
 		ApiKey   string `mapstructure:"apikey"`
 		ApiToken string `mapstructure:"apitoken"`
@@ -70,6 +61,17 @@ type (
 		Password    string `mapstructure:"password"`
 		FromAddress string `mapstructure:"fromaddress"`
 		FromName    string `mapstructure:"fromname"`
+	}
+
+	Mfa struct {
+		AccessTokenSecret     string `mapstructure:"accesstokensecret"`
+		AccessTokenTTLMinutes int    `mapstructure:"accesstokenttlminutes"`
+		MfaTokenSecret        string `mapstructure:"mfatokensecret"`
+		MfaTokenTTLMinutes    int    `mapstructure:"mfatokenttlminutes"`
+		MfaSessionSecret      string `mapstructure:"mfasessionsecret"`
+		MfaSessionTTLMinutes  int    `mapstructure:"mfasessionttlminutes"`
+		OtpTtlSeconds         int    `mapstructure:"otpttlseconds"`
+		OtpMaxAttempts        int    `mapstructure:"otpmaxattempts"`
 	}
 )
 

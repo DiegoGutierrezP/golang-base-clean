@@ -12,6 +12,8 @@ type (
 		DeliveryMethod twofamethod.TwofaMethod `json:"deliveryMethod,omitempty"`
 		Destination    string                  `json:"destination,omitempty"`
 		Ttl            int                     `json:"ttl,omitempty"`
+
+		MfaSession string `json:"mfaSession,omitempty"`
 	}
 
 	MfaChallengePayload struct {
@@ -31,5 +33,23 @@ type (
 		UserId      int64  `json:"userId"`
 		CalimacoId  int64  `json:"calimacoId"`
 		ChallengeId string `json:"challengeId"`
+	}
+
+	MfaVerifyResponseDto struct {
+		MfaToken string `json:"mfaToken"`
+	}
+
+	MfaGenerateDeviceDto struct {
+		IP             string
+		UserAgent      string
+		AcceptLanguage string
+		RulesetVersion string
+	}
+
+	MfaSessionPayload struct {
+		UserId     int64  `json:"userId"`
+		CalimacoId int64  `json:"calimacoId"`
+		Email      string `json:"email"`
+		Phone      string `json:"phone"`
 	}
 )

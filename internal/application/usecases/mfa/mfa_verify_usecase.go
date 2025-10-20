@@ -71,7 +71,7 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseR
 	// challenge type
 	switch payload.Type {
 	// en caso de que el tipo de challenge sea AUTHENTICATION se duelve la data del usuario como parte del login
-	case challengetype.Authentication:
+	case challengetype.Login:
 		calimacoResponse, err := uc.calimacoGateway.ValidateSession(payload.CalimacoSession)
 
 		if err != nil {
@@ -83,13 +83,14 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseR
 		}
 
 		// agregar la session generada en el login
-		calimacoResponse.User.Session = payload.CalimacoSession
+		calimacoUser := calimacoResponse.User
+		calimacoUser.Session = payload.CalimacoSession
 
 		accessToken, err := uc.tokenSignerService.GenerateAccessToken(dtos.AuthTokenPayload{
 			UserId:     payload.UserId,
 			CalimacoId: payload.CalimacoId,
-			Email:      calimacoResponse.User.Email,
-			Phone:      calimacoResponse.User.Mobile,
+			Email:      calimacoUser.Email,
+			Phone:      calimacoUser.Mobile,
 		})
 
 		if err != nil {
@@ -98,16 +99,16 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseR
 
 		respData.Code = appcode.AuthOtpValid
 		respData.Data = dtos.AuthLoginDto{
-			AccessToken:      accessToken,
-			CalimacoSession:  payload.CalimacoSession,
-			Signature:        "signature123",
-			CalimacoResponse: calimacoResponse,
+			AccessToken:     accessToken,
+			CalimacoSession: payload.CalimacoSession,
+			DeviceId:        "uuid-123",
+			CalimacoUser:    calimacoUser,
 		}
 
 	// en caso de que el tipo de challenge sea AUTHORIZATION se debe generar un token JWT para acceder a los recursos protegidos
 	case challengetype.Authorization:
 
-		mfaAuthorizationToken, err := uc.tokenSignerService.GenerateMfaToken(dtos.MfaTokenPayload{
+		mfaToken, err := uc.tokenSignerService.GenerateMfaToken(dtos.MfaTokenPayload{
 			UserId:      payload.UserId,
 			CalimacoId:  payload.CalimacoId,
 			ChallengeId: payload.ChallengeId,
@@ -117,9 +118,19 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseR
 			return appErrors.NewInternalException("Error al generar el token", "", err)
 		}
 
-		respData.Code = appcode.MfaVerified
-		respData.Data = map[string]string{
-			"mfaAuthorizationToken": mfaAuthorizationToken,
+		// respData.Code = appcode.MfaVerified
+		respData.Data = dtos.MfaVerifyResponseDto{
+			MfaToken: mfaToken,
+		}
+
+	case challengetype.ActivateTwoFA:
+		err := uc.userRepository.UpdateTwoFAMethod(payload.UserId, &requests.MfaActivatedRequest{
+			TwofaMethod:   *payload.DeliveryMethod,
+			TwofaActivate: true,
+		})
+
+		if err != nil {
+			return appErrors.NewInternalException("Error al configurar la activación del 2FA", "", err)
 		}
 	}
 
