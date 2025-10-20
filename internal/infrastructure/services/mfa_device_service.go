@@ -86,7 +86,7 @@ func (s *MfaDeviceService) GenerateDevice(userId int64, data dtos.MfaGenerateDev
 	return device, nil
 }
 
-func (s *MfaDeviceService) UpdateLoginAt(deviceId string) error {
+func (s *MfaDeviceService) UpdateLastLogin(deviceId string) error {
 	now := time.Now().UTC()
 
 	if err := s.userDeviceRepository.UpdateLastLoginAt(deviceId, now); err != nil {

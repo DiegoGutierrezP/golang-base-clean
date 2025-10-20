@@ -10,34 +10,38 @@ import (
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
 	"msa-auth-mfa/internal/infrastructure/services"
+	pkgdtos "msa-auth-mfa/pkg/dtos"
 	"msa-auth-mfa/pkg/utils"
 )
 
-type MfaVerifyUseCase struct {
+type MfaVerifyChallengeUseCase struct {
 	calimacoGateway     *gateways.CalimacoGateway
 	tokenSignerService  *services.TokenSignerService
 	mfaChallengeService *services.MfaChallengeService
+	mfaDeviceService    *services.MfaDeviceService
 	userRepository      *repositories.UserRepository
 	challengeRepository *repositories.ChallengeRepository
 }
 
-func NewMfaVerifyUseCase(
+func NewMfaVerifyChallengeUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
 	tokenSignerService *services.TokenSignerService,
 	mfaChallengeService *services.MfaChallengeService,
+	mfaDeviceService *services.MfaDeviceService,
 	userRepository *repositories.UserRepository,
 	challengeRepository *repositories.ChallengeRepository,
-) *MfaVerifyUseCase {
-	return &MfaVerifyUseCase{
+) *MfaVerifyChallengeUseCase {
+	return &MfaVerifyChallengeUseCase{
 		calimacoGateway:     calimacoGateway,
 		tokenSignerService:  tokenSignerService,
 		mfaChallengeService: mfaChallengeService,
+		mfaDeviceService:    mfaDeviceService,
 		userRepository:      userRepository,
 		challengeRepository: challengeRepository,
 	}
 }
 
-func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.UseCaseBaseResponse[any], error) {
+func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeRequest, clientDeviceInfo *pkgdtos.ClientDeviceInfo) (*responses.UseCaseBaseResponse[any], error) {
 	challenge, err := uc.mfaChallengeService.Get(rq.ChallengeId)
 	if err != nil {
 		return nil, err
@@ -57,17 +61,21 @@ func (uc *MfaVerifyUseCase) Execute(rq *requests.MfaVerifyRequest) (*responses.U
 
 	uc.mfaChallengeService.Delete(rq.ChallengeId)
 
-	go uc.challengeRepository.MarkChallengeVerified(rq.ChallengeId)
-
 	var respData responses.UseCaseBaseResponse[any]
-	if err := uc.handleChallengeType(&respData, challenge); err != nil {
+	if err := uc.handleChallengeType(&respData, challenge, clientDeviceInfo); err != nil {
 		return nil, err
 	}
+
+	go uc.challengeRepository.MarkChallengeVerified(rq.ChallengeId)
 
 	return &respData, nil
 }
 
-func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseResponse[any], payload *dtos.MfaChallengePayload) error {
+func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
+	respData *responses.UseCaseBaseResponse[any],
+	payload *dtos.MfaChallengePayload,
+	clientDeviceInfo *pkgdtos.ClientDeviceInfo,
+) error {
 	// challenge type
 	switch payload.Type {
 	// en caso de que el tipo de challenge sea AUTHENTICATION se duelve la data del usuario como parte del login
@@ -97,11 +105,28 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseR
 			return err
 		}
 
-		respData.Code = appcode.AuthOtpValid
-		respData.Data = dtos.AuthLoginDto{
+		if payload.DeviceId == "" {
+			userDevice, err := uc.mfaDeviceService.GenerateDevice(payload.UserId, dtos.MfaGenerateDeviceDto{
+				IP:             clientDeviceInfo.IP,
+				UserAgent:      clientDeviceInfo.UserAgent,
+				AcceptLanguage: clientDeviceInfo.AcceptLanguage,
+				RulesetVersion: "v1",
+			})
+
+			if err != nil {
+				return err
+			}
+
+			payload.DeviceId = userDevice.DeviceID
+		} else {
+			// TODO: validate deviceId belongs to the device's requester challenge
+		}
+
+		respData.Code = appcode.MfaLoginChallengeVerified
+		respData.Data = responses.AuthLoginResponse{
 			AccessToken:     accessToken,
 			CalimacoSession: payload.CalimacoSession,
-			DeviceId:        "uuid-123",
+			DeviceId:        payload.DeviceId,
 			CalimacoUser:    calimacoUser,
 		}
 
@@ -118,8 +143,8 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseR
 			return appErrors.NewInternalException("Error al generar el token", "", err)
 		}
 
-		// respData.Code = appcode.MfaVerified
-		respData.Data = dtos.MfaVerifyResponseDto{
+		respData.Code = appcode.MfaAuthorizationChallengeVerified
+		respData.Data = responses.MfaVerifyResponse{
 			MfaToken: mfaToken,
 		}
 
@@ -132,6 +157,8 @@ func (uc *MfaVerifyUseCase) handleChallengeType(respData *responses.UseCaseBaseR
 		if err != nil {
 			return appErrors.NewInternalException("Error al configurar la activación del 2FA", "", err)
 		}
+
+		respData.Code = appcode.MfaActivateChallengeVerified
 	}
 
 	return nil

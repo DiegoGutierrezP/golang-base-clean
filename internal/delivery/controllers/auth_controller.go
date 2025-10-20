@@ -9,6 +9,7 @@ import (
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/application/usecases/auth"
+	"msa-auth-mfa/pkg/utils"
 )
 
 type AuthController struct {
@@ -31,10 +32,12 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 		return
 	}
 
+	clientDeviceInfo := utils.GetClientDeviceInfo(c)
+
 	deviceId := c.GetHeader("x-device-id")
 	loginRequest.DeviceId = deviceId
 
-	resp, err := ctrl.authLoginUseCase.Execute(loginRequest)
+	resp, err := ctrl.authLoginUseCase.Execute(loginRequest, &clientDeviceInfo)
 	if err != nil {
 		c.Error(err)
 		return

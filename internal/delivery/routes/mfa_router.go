@@ -33,6 +33,7 @@ func NewMfaRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, redis *c
 func (r *MfaRouter) Setup() {
 	// Repositories
 	userRepository := repositories.NewUserRepository(r.DB)
+	userDeviceRepository := repositories.NewUserDeviceRepository(r.DB)
 	challengeRepository := repositories.NewChallengeRepository(r.DB)
 
 	// Gateways
@@ -43,15 +44,16 @@ func (r *MfaRouter) Setup() {
 	mailService := services.NewMailService(r.Config)
 	mfaChallengeService := services.NewMfaChallengeService(r.Redis, intermaxService, mailService, r.Config)
 	tokenSignerService := services.NewTokenSignerService(r.Config)
+	mfaDeviceService := services.NewMfaDeviceService(userDeviceRepository, r.Config)
 
 	// UseCases
-	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, mfaChallengeService, tokenSignerService, userRepository, challengeRepository)
-	mfaVerifyUseCase := mfa.NewMfaVerifyUseCase(calimacoGateway, tokenSignerService, mfaChallengeService, userRepository, challengeRepository)
+	mfaGenerateChallengeUseCase := mfa.NewMfaGenerateChallengeUseCase(calimacoGateway, mfaChallengeService, tokenSignerService, userRepository, challengeRepository)
+	mfaVerifyChallengeUseCase := mfa.NewMfaVerifyChallengeUseCase(calimacoGateway, tokenSignerService, mfaChallengeService, mfaDeviceService, userRepository, challengeRepository)
 	mfaValidateAuthorizationUseCase := mfa.NewMfaValidateAuthorizationUseCase(tokenSignerService)
 	mfaActivatedUseCase := mfa.NewMfaActivatedUseCase(calimacoGateway, userRepository)
 
 	// Controllers
-	mfaController := controllers.NewMfaController(mfaChallengeUseCase, mfaVerifyUseCase, mfaValidateAuthorizationUseCase, mfaActivatedUseCase)
+	mfaController := controllers.NewMfaController(mfaGenerateChallengeUseCase, mfaVerifyChallengeUseCase, mfaValidateAuthorizationUseCase, mfaActivatedUseCase)
 
 	r.registerRoutes(mfaController, tokenSignerService)
 }
@@ -64,8 +66,8 @@ func (r *MfaRouter) registerRoutes(mfaController *controllers.MfaController, tok
 	authMiddleware := middleware.AuthMiddleware(tokenSignerService)
 
 	// endpoints
-	r.Router.POST("/challenge", mfaController.MfaChallenge)
-	r.Router.POST("/verify", mfaController.MfaVerify)
+	r.Router.POST("/challenge", mfaController.MfaGenerateChallenge)
+	r.Router.POST("/challenge/verify", mfaController.MfaVerifyChallenge)
 	r.Router.POST("/activated", authMiddleware, mfaController.MfaActivated)
 	r.Router.POST("/validate-authorization", mfaController.MfaValidateAuthorization)
 }

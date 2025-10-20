@@ -2,7 +2,6 @@ package services
 
 import (
 	"encoding/json"
-	"errors"
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/config"
@@ -93,7 +92,7 @@ func (s *MfaChallengeService) Send(method twofamethod.TwofaMethod, destination s
 			return err
 		}
 	default:
-		return errors.New("método de envio inválido")
+		return appErrors.NewBadRequestException("Metodo de envio inválido", "", nil)
 	}
 
 	return nil

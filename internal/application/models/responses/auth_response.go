@@ -1,9 +1,9 @@
-package dtos
+package responses
 
 import "msa-auth-mfa/internal/domain/constants/twofamethod"
 
 type (
-	AuthLoginDto struct {
+	AuthLoginResponse struct {
 		AccessToken     string `json:"accessToken,omitempty"`
 		CalimacoSession string `json:"calimacoSession,omitempty"`
 		DeviceId        string `json:"deviceId,omitempty"`
@@ -15,12 +15,5 @@ type (
 		DeliveryMethod twofamethod.TwofaMethod `json:"deliveryMethod,omitempty"`
 		Destination    string                  `json:"destination,omitempty"`
 		Ttl            int                     `json:"ttl,omitempty"`
-	}
-
-	AuthTokenPayload struct {
-		UserId     int64  `json:"userId"`
-		CalimacoId int64  `json:"calimacoId"`
-		Email      string `json:"email"`
-		Phone      string `json:"phone"`
 	}
 )

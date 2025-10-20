@@ -6,6 +6,7 @@ import (
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
+	"msa-auth-mfa/internal/domain/constants/appcode"
 	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/gateways"
@@ -15,7 +16,7 @@ import (
 	"time"
 )
 
-type MfaChallengeUseCase struct {
+type MfaGenerateChallengeUseCase struct {
 	calimacoGateway     *gateways.CalimacoGateway
 	mfaChallengeService *services.MfaChallengeService
 	tokenSignerService  *services.TokenSignerService
@@ -23,14 +24,14 @@ type MfaChallengeUseCase struct {
 	challengeRepository *repositories.ChallengeRepository
 }
 
-func NewMfaChallengeUseCase(
+func NewMfaGenerateChallengeUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
 	mfaChallengeService *services.MfaChallengeService,
 	tokenSignerService *services.TokenSignerService,
 	userRepository *repositories.UserRepository,
 	challengeRepository *repositories.ChallengeRepository,
-) *MfaChallengeUseCase {
-	return &MfaChallengeUseCase{
+) *MfaGenerateChallengeUseCase {
+	return &MfaGenerateChallengeUseCase{
 		calimacoGateway:     calimacoGateway,
 		mfaChallengeService: mfaChallengeService,
 		tokenSignerService:  tokenSignerService,
@@ -39,13 +40,14 @@ func NewMfaChallengeUseCase(
 	}
 }
 
-func (uc *MfaChallengeUseCase) Execute(
-	rq requests.MfaChallengeRequest,
-	calimacoSession *string,
-	accessToken *string,
-) (*responses.UseCaseBaseResponse[dtos.MfaChallengeDto], error) {
-
-	user, userDestinations, err := uc.validateSource(rq.MfaSession, calimacoSession, accessToken)
+func (uc *MfaGenerateChallengeUseCase) Execute(
+	rq requests.MfaGenerateChallengeRequest,
+) (
+	*responses.UseCaseBaseResponse[responses.MfaChallengeResponse],
+	error,
+) {
+	var user entities.User
+	userDestinations, err := uc.validateSource(&user, rq.MfaSession, rq.CalimacoSession, rq.AccessToken)
 
 	if err != nil {
 		return nil, err
@@ -82,11 +84,12 @@ func (uc *MfaChallengeUseCase) Execute(
 		ChallengeId:         challengeId,
 		UserId:              user.ID,
 		CalimacoId:          user.CalimacoID,
-		CalimacoSession:     *calimacoSession,
+		CalimacoSession:     rq.CalimacoSession,
 		DeliveryMethod:      &deliveryMethod,
 		DeliveryDestination: &destination,
 		Type:                rq.Type,
 		OtpHash:             &otpHash,
+		DeviceId:            rq.DeviceId,
 		CreatedAt:           now,
 		UpdatedAt:           now,
 	}
@@ -104,9 +107,9 @@ func (uc *MfaChallengeUseCase) Execute(
 	// background
 	go uc.registerChallenge(challengePayload, challengeTtl)
 
-	response := responses.UseCaseBaseResponse[dtos.MfaChallengeDto]{
-		Code: "",
-		Data: dtos.MfaChallengeDto{
+	response := responses.UseCaseBaseResponse[responses.MfaChallengeResponse]{
+		Code: appcode.MfaChallengeCreated,
+		Data: responses.MfaChallengeResponse{
 			ChallengeId:    challengeId,
 			DeliveryMethod: deliveryMethod,
 			Destination:    destination,
@@ -118,26 +121,31 @@ func (uc *MfaChallengeUseCase) Execute(
 
 }
 
-func (uc *MfaChallengeUseCase) validateSource(
+func (uc *MfaGenerateChallengeUseCase) validateSource(
+	user *entities.User,
 	mfaSession string,
-	calimacoSession *string,
-	accessToken *string,
-) (*entities.User, map[twofamethod.TwofaMethod]string, error) {
-	if mfaSession != "" {
+	calimacoSession string,
+	accessToken string,
+) (
+	map[twofamethod.TwofaMethod]string,
+	error,
+) {
+	switch {
+	case mfaSession != "":
 		payload, err := uc.tokenSignerService.ValidateMfaSession(mfaSession)
 
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 
-		user, err := uc.userRepository.FindById(payload.UserId)
+		userEntity, err := uc.userRepository.FindById(payload.UserId)
 
 		if err != nil {
-			return nil, nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+			return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
 		}
 
 		if user == nil {
-			return nil, nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
+			return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 		}
 
 		destinations := map[twofamethod.TwofaMethod]string{
@@ -145,22 +153,23 @@ func (uc *MfaChallengeUseCase) validateSource(
 			twofamethod.Email: payload.Email,
 		}
 
-		return user, destinations, nil
-	} else if accessToken != nil {
-		payload, err := uc.tokenSignerService.ValidateAccessToken(*accessToken)
+		*user = *userEntity
+		return destinations, nil
+	case accessToken != "":
+		payload, err := uc.tokenSignerService.ValidateAccessToken(accessToken)
 
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 
-		user, err := uc.userRepository.FindById(payload.UserId)
+		userEntity, err := uc.userRepository.FindById(payload.UserId)
 
 		if err != nil {
-			return nil, nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+			return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
 		}
 
 		if user == nil {
-			return nil, nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
+			return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 		}
 
 		destinations := map[twofamethod.TwofaMethod]string{
@@ -168,26 +177,27 @@ func (uc *MfaChallengeUseCase) validateSource(
 			twofamethod.Email: payload.Email,
 		}
 
-		return user, destinations, nil
-	} else if calimacoSession != nil {
-		calimacoResponse, err := uc.calimacoGateway.ValidateSession(*calimacoSession)
+		*user = *userEntity
+		return destinations, nil
+	case calimacoSession != "":
+		calimacoResponse, err := uc.calimacoGateway.ValidateSession(calimacoSession)
 
 		if err != nil {
-			return nil, nil, appErrors.NewInternalException("Error al llamar la api calimaco ", "", err)
+			return nil, appErrors.NewInternalException("Error al llamar la api calimaco ", "", err)
 		}
 
 		if !calimacoResponse.IsSuccess() {
-			return nil, nil, calimacoResponse.Error()
+			return nil, calimacoResponse.Error()
 		}
 
-		user, err := uc.userRepository.FindByCalimacoId(calimacoResponse.User.UserID)
+		userEntity, err := uc.userRepository.FindByCalimacoId(calimacoResponse.User.UserID)
 
 		if err != nil {
-			return nil, nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+			return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
 		}
 
 		if user == nil {
-			return nil, nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
+			return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 		}
 
 		destinations := map[twofamethod.TwofaMethod]string{
@@ -195,14 +205,18 @@ func (uc *MfaChallengeUseCase) validateSource(
 			twofamethod.Email: calimacoResponse.User.Email,
 		}
 
-		return user, destinations, nil
-	} else {
-		return nil, nil, appErrors.NewBadRequestException("Authorizacion denegada", "", nil)
-	}
+		*user = *userEntity
+		return destinations, nil
+	default:
+		return nil, appErrors.NewBadRequestException("Authorizacion denegada", "", nil)
 
+	}
 }
 
-func (uc *MfaChallengeUseCase) registerChallenge(payload dtos.MfaChallengePayload, challengeTtl time.Duration) {
+func (uc *MfaGenerateChallengeUseCase) registerChallenge(
+	payload dtos.MfaChallengePayload,
+	challengeTtl time.Duration,
+) {
 	now := time.Now().UTC()
 	challengeEntity := &entities.Challenge{
 		UserID:              payload.UserId,

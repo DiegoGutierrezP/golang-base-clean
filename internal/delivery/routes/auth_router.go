@@ -43,8 +43,8 @@ func (r *AuthRouter) Setup() {
 	tokenSignerService := services.NewTokenSignerService(r.Config)
 	mfaDeviceService := services.NewMfaDeviceService(userDeviceRepository, r.Config)
 
-	mfaChallengeUseCase := mfa.NewMfaChallengeUseCase(calimacoGateway, mfaChallengeService, tokenSignerService, userRepository, challengeRepository)
-	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, tokenSignerService, mfaDeviceService, userRepository, mfaChallengeUseCase)
+	mfaGenerateChallengeUseCase := mfa.NewMfaGenerateChallengeUseCase(calimacoGateway, mfaChallengeService, tokenSignerService, userRepository, challengeRepository)
+	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, tokenSignerService, mfaDeviceService, userRepository, mfaGenerateChallengeUseCase)
 
 	authController := controllers.NewAuthController(authLoginUseCase)
 

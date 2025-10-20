@@ -58,23 +58,23 @@ func (cr *CalimacoResponse) Error() error {
 	if !cr.IsSuccess() {
 		switch cr.Code {
 		case 1:
-			return appErrors.NewBadRequestException("hubo un error en el login", "", nil)
+			return appErrors.NewBadRequestException("hubo un error en el login", appcode.CalimacoLoginGenericError, nil)
 		case 2:
-			return appErrors.NewUnauthorizedException("credenciales inválidas. Por favor revisa tu usuario y contraseña e inténtalo de nuevo", appcode.AuthInvalidCredentials, nil)
+			return appErrors.NewUnauthorizedException("credenciales inválidas. Por favor revisa tu usuario y contraseña e inténtalo de nuevo", appcode.CalimacoInvalidCredentials, nil)
 		case 3:
-			return appErrors.NewBadRequestException("hubo un error. Por favor inténtalo nuevamente", "", nil)
+			return appErrors.NewBadRequestException("hubo un error. Por favor inténtalo nuevamente", appcode.CalimacoGenericRetryError, nil)
 		case 4:
-			return appErrors.NewBadRequestException("parece que estás fuera de Perú, por favor", "", nil)
+			return appErrors.NewBadRequestException("parece que estás fuera de Perú, por favor", appcode.CalimacoGenericRetryError, nil)
 		case 5:
-			return appErrors.NewBadRequestException("por tu seguridad, cambia tu contraseña", "", nil)
+			return appErrors.NewBadRequestException("por tu seguridad, cambia tu contraseña", appcode.CalimacoForcePasswordChange, nil)
 		case -1:
-			return appErrors.NewBadRequestException("hubo un error. Por favor inténtalo nuevamente", "", nil)
+			return appErrors.NewBadRequestException("hubo un error. Por favor inténtalo nuevamente", appcode.CalimacoGenericRetryError, nil)
 		case -2:
-			return appErrors.NewBadRequestException("session inválida", "", nil)
+			return appErrors.NewBadRequestException("session inválida", appcode.CalimacoInvalidSession, nil)
 		case -26:
-			return appErrors.NewBadRequestException("tu cuenta ha sido suspendida", "", nil)
+			return appErrors.NewBadRequestException("tu cuenta ha sido suspendida", appcode.CalimacoAccountSuspended, nil)
 		default:
-			return appErrors.NewBadRequestException("Ocurrio un error desconocido", "", nil)
+			return appErrors.NewBadRequestException("Ocurrio un error desconocido", appcode.CalimacoUnknownError, nil)
 		}
 	}
 	return nil

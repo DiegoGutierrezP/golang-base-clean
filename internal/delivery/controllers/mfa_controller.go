@@ -10,44 +10,41 @@ import (
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/application/usecases/mfa"
+	"msa-auth-mfa/pkg/utils"
 )
 
 type MfaController struct {
-	mfaChallengeUseCase             *mfa.MfaChallengeUseCase
-	mfaVerifyUseCase                *mfa.MfaVerifyUseCase
+	mfaGenerateChallengeUseCase     *mfa.MfaGenerateChallengeUseCase
+	mfaVerifyChallengeUseCase       *mfa.MfaVerifyChallengeUseCase
 	mfaValidateAuthorizationUseCase *mfa.MfaValidateAuthorizationUseCase
 	mfaActivatedUseCase             *mfa.MfaActivatedUseCase
 }
 
 func NewMfaController(
-	mfaChallengeUseCase *mfa.MfaChallengeUseCase,
-	mfaVerifyUseCase *mfa.MfaVerifyUseCase,
+	mfaGenerateChallengeUseCase *mfa.MfaGenerateChallengeUseCase,
+	mfaVerifyChallengeUseCase *mfa.MfaVerifyChallengeUseCase,
 	mfaValidateAuthorizationUseCase *mfa.MfaValidateAuthorizationUseCase,
 	mfaActivatedUseCase *mfa.MfaActivatedUseCase,
 ) *MfaController {
 	return &MfaController{
-		mfaChallengeUseCase:             mfaChallengeUseCase,
-		mfaVerifyUseCase:                mfaVerifyUseCase,
+		mfaGenerateChallengeUseCase:     mfaGenerateChallengeUseCase,
+		mfaVerifyChallengeUseCase:       mfaVerifyChallengeUseCase,
 		mfaValidateAuthorizationUseCase: mfaValidateAuthorizationUseCase,
 		mfaActivatedUseCase:             mfaActivatedUseCase,
 	}
 }
 
-func (ctrl *MfaController) MfaChallenge(c *gin.Context) {
+func (ctrl *MfaController) MfaGenerateChallenge(c *gin.Context) {
 
-	var request requests.MfaChallengeRequest
+	var request requests.MfaGenerateChallengeRequest
 	if err := c.ShouldBind(&request); err != nil {
 		c.Error(appErrors.NewBadRequestException("Datos inválidos", "", err))
 		return
 	}
 
-	tokenString := c.GetHeader("Authorization")
+	request.AccessToken = utils.GetBearerToken(c)
 
-	if len(tokenString) > 7 {
-		tokenString = tokenString[7:] // Remove "Bearer " prefix
-	}
-
-	resp, err := ctrl.mfaChallengeUseCase.Execute(request, nil, &tokenString)
+	resp, err := ctrl.mfaGenerateChallengeUseCase.Execute(request)
 
 	if err != nil {
 		c.Error(err)
@@ -61,15 +58,17 @@ func (ctrl *MfaController) MfaChallenge(c *gin.Context) {
 	})
 }
 
-func (ctrl *MfaController) MfaVerify(c *gin.Context) {
-	var request requests.MfaVerifyRequest
+func (ctrl *MfaController) MfaVerifyChallenge(c *gin.Context) {
+	var request requests.MfaVerifyChallengeRequest
 
 	if err := c.ShouldBindJSON(&request); err != nil {
 		c.Error(appErrors.NewBadRequestException("Datos inválidos", "", err))
 		return
 	}
 
-	resp, err := ctrl.mfaVerifyUseCase.Execute(&request)
+	clientDeviceInfo := utils.GetClientDeviceInfo(c)
+
+	resp, err := ctrl.mfaVerifyChallengeUseCase.Execute(request, &clientDeviceInfo)
 	if err != nil {
 		c.Error(err)
 		return

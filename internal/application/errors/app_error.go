@@ -16,12 +16,16 @@ type AppError struct {
 }
 
 func (e *AppError) Error() string {
+	// if e.OriginError != nil {
+	// 	return fmt.Sprintf("status=%d, appCode=%s, message=%s, origin=%s",
+	// 		e.StatusCode, e.AppCode, e.Message, e.OriginError.Error())
+	// }
+	// return fmt.Sprintf("status=%d, appCode=%s, message=%s",
+	// 	e.StatusCode, e.AppCode, e.Message)
 	if e.OriginError != nil {
-		return fmt.Sprintf("status=%d, appCode=%s, message=%s, origin=%s",
-			e.StatusCode, e.AppCode, e.Message, e.OriginError.Error())
+		return fmt.Sprintf("%s, %s", e.Message, e.OriginError.Error())
 	}
-	return fmt.Sprintf("status=%d, appCode=%s, message=%s",
-		e.StatusCode, e.AppCode, e.Message)
+	return e.Message
 }
 
 // Helpers
