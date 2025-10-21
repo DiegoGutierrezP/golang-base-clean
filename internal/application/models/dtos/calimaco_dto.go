@@ -2,6 +2,7 @@ package dtos
 
 import (
 	appErrors "msa-auth-mfa/internal/application/errors"
+	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/domain/constants/appcode"
 )
 
@@ -78,4 +79,24 @@ func (cr *CalimacoResponse) Error() error {
 		}
 	}
 	return nil
+}
+
+func (cu *CalimacoUser) GetMfaDeliveryOptions() *[]MfaDeliveryOptions {
+	var options []MfaDeliveryOptions
+
+	if cu.Mobile != "" {
+		options = append(options, MfaDeliveryOptions{
+			Method:      constants.MfaDeliveryMethodSMS,
+			Destination: cu.Mobile,
+		})
+	}
+
+	if cu.Email != "" {
+		options = append(options, MfaDeliveryOptions{
+			Method:      constants.MfaDeliveryMethodEmail,
+			Destination: cu.Email,
+		})
+	}
+
+	return &options
 }

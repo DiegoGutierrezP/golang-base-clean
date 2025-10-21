@@ -1,14 +1,13 @@
 package requests
 
 import (
-	"msa-auth-mfa/internal/domain/constants/challengetype"
-	"msa-auth-mfa/internal/domain/constants/twofamethod"
+	"msa-auth-mfa/internal/domain/constants"
 )
 
 type (
 	MfaGenerateChallengeRequest struct {
-		Type           challengetype.ChallengeType `json:"type" binding:"required"`
-		DeliveryMethod twofamethod.TwofaMethod     `json:"deliveryMethod"`
+		Type           constants.ChallengeType     `json:"type" binding:"required"`
+		DeliveryMethod constants.MfaDeliveryMethod `json:"deliveryMethod"`
 		MfaSession     string                      `json:"session"`
 
 		CalimacoSession string `json:"-"` // this should not comes from request
@@ -21,8 +20,10 @@ type (
 		Otp         string `json:"otp" binding:"required,len=6"`
 	}
 
-	MfaActivatedRequest struct {
-		TwofaMethod   twofamethod.TwofaMethod `json:"twofaMethod" binding:"omitempty,oneof=email sms"`
-		TwofaActivate bool                    `json:"twofaActivate"`
+	MfaConfigurationRequest struct {
+		Activate          bool                         `json:"activate"`                                               // requerido
+		SuggestActivation *bool                        `json:"suggestActivation"`                                      // opcional
+		DeliveryMethod    *constants.MfaDeliveryMethod `json:"deliveryMethod" binding:"omitempty,mfa_delivery_method"` // opcional
+
 	}
 )

@@ -5,7 +5,7 @@ import (
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/config"
-	"msa-auth-mfa/internal/domain/constants/twofamethod"
+	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/infrastructure/cache"
 	"msa-auth-mfa/pkg/utils"
 	"time"
@@ -75,14 +75,14 @@ func (s *MfaChallengeService) Delete(challengeId string) (*dtos.MfaChallengePayl
 	return nil, nil
 }
 
-func (s *MfaChallengeService) Send(method twofamethod.TwofaMethod, destination string, code string) error {
+func (s *MfaChallengeService) Send(method constants.MfaDeliveryMethod, destination string, code string) error {
 	switch method {
-	case twofamethod.SMS:
+	case constants.MfaDeliveryMethodSMS:
 		_, err := s.intermaxService.SendSms(destination, code)
 		if err != nil {
 			return err
 		}
-	case twofamethod.Email:
+	case constants.MfaDeliveryMethodEmail:
 		subject := "Código de verificación"
 		variables := map[string]string{
 			"Code": code,

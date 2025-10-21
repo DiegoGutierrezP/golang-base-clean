@@ -50,10 +50,10 @@ func (r *MfaRouter) Setup() {
 	mfaGenerateChallengeUseCase := mfa.NewMfaGenerateChallengeUseCase(calimacoGateway, mfaChallengeService, tokenSignerService, userRepository, challengeRepository)
 	mfaVerifyChallengeUseCase := mfa.NewMfaVerifyChallengeUseCase(calimacoGateway, tokenSignerService, mfaChallengeService, mfaDeviceService, userRepository, challengeRepository)
 	mfaValidateAuthorizationUseCase := mfa.NewMfaValidateAuthorizationUseCase(tokenSignerService)
-	mfaActivatedUseCase := mfa.NewMfaActivatedUseCase(calimacoGateway, userRepository)
+	mfaConfigurationUseCase := mfa.NewMfaAConfigurationUseCase(calimacoGateway, userRepository)
 
 	// Controllers
-	mfaController := controllers.NewMfaController(mfaGenerateChallengeUseCase, mfaVerifyChallengeUseCase, mfaValidateAuthorizationUseCase, mfaActivatedUseCase)
+	mfaController := controllers.NewMfaController(mfaGenerateChallengeUseCase, mfaVerifyChallengeUseCase, mfaValidateAuthorizationUseCase, mfaConfigurationUseCase)
 
 	r.registerRoutes(mfaController, tokenSignerService)
 }
@@ -68,6 +68,6 @@ func (r *MfaRouter) registerRoutes(mfaController *controllers.MfaController, tok
 	// endpoints
 	r.Router.POST("/challenge", mfaController.MfaGenerateChallenge)
 	r.Router.POST("/challenge/verify", mfaController.MfaVerifyChallenge)
-	r.Router.POST("/activated", authMiddleware, mfaController.MfaActivated)
+	r.Router.PATCH("/configuration", authMiddleware, mfaController.MfaConfiguration)
 	r.Router.POST("/validate-authorization", mfaController.MfaValidateAuthorization)
 }

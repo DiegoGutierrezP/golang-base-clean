@@ -1,6 +1,9 @@
 package responses
 
-import "msa-auth-mfa/internal/domain/constants/twofamethod"
+import (
+	"msa-auth-mfa/internal/application/models/dtos"
+	"msa-auth-mfa/internal/domain/constants"
+)
 
 type (
 	AuthLoginResponse struct {
@@ -9,11 +12,11 @@ type (
 		DeviceId        string `json:"deviceId,omitempty"`
 		CalimacoUser    any    `json:"calimacoResponse,omitempty"`
 
-		MfaSession string `json:"mfaSession,omitempty"`
+		ChallengeId    string                      `json:"challengeId,omitempty"`
+		DeliveryMethod constants.MfaDeliveryMethod `json:"deliveryMethod,omitempty"`
+		Destination    string                      `json:"destination,omitempty"`
+		Ttl            int                         `json:"ttl,omitempty"`
 
-		ChallengeId    string                  `json:"challengeId,omitempty"`
-		DeliveryMethod twofamethod.TwofaMethod `json:"deliveryMethod,omitempty"`
-		Destination    string                  `json:"destination,omitempty"`
-		Ttl            int                     `json:"ttl,omitempty"`
+		MfaDeliveryOptions *[]dtos.MfaDeliveryOptions `json:"mfaDeliveryOptions,omitempty"`
 	}
 )

@@ -1,7 +1,7 @@
 package validations
 
 import (
-	dto "msa-auth-mfa/internal/application/models/requests"
+	"msa-auth-mfa/internal/application/models/requests"
 
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
@@ -9,6 +9,8 @@ import (
 
 func Register() {
 	if v, ok := binding.Validator.Engine().(*validator.Validate); ok {
-		v.RegisterStructValidation(ValidateActivatedConfigRequest, dto.MfaActivatedRequest{})
+		v.RegisterStructValidation(ValidateMfaActivateConfigRequest, requests.MfaConfigurationRequest{})
+
+		v.RegisterValidation("mfa_delivery_method", MfaDeliveryMethodValidator)
 	}
 }

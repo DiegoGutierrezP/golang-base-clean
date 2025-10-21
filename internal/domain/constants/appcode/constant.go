@@ -5,7 +5,7 @@ type AppCode string
 const (
 	// ===== AUTHENTICATION =====
 	AuthSuccessLogin       AppCode = "AUTH_2000" // Login exitoso, no requiere MFA
-	AuthPendingTwoFA       AppCode = "AUTH_2001" // Login exitoso, requiere verificación MFA
+	AuthPendingMfa         AppCode = "AUTH_2001" // Login exitoso, requiere verificación MFA
 	AuthInvalidCredentials AppCode = "AUTH_4001" // Credenciales inválidas
 	AuthUserBlocked        AppCode = "AUTH_4002" // Usuario bloqueado
 	AuthUserNotFound       AppCode = "AUTH_4004" // Usuario no encontrado
@@ -35,13 +35,5 @@ const (
 // var Messages = map[AppCode]string{
 // 	// ===== AUTH =====
 // 	AuthSuccessLogin: "Inicio de sesión exitoso",
-// 	// AuthPendingTwoFA:       "Inicio de sesión correcto, requiere verificación MFA",
-// 	// AuthOtpValid:           "Verificación MFA exitosa",
-// 	// SuggestEnableTwoFA:     "Inicio de sesión exitoso. Se recomienda activar MFA",
-// 	// AuthInvalidCredentials: "Credenciales inválidas",
-// 	// AuthUserBlocked:        "Usuario bloqueado",
-// 	// AuthUserNotFound:       "Usuario no encontrado",
-
-// 	// ===== MFA / OTP =====
 
 // }

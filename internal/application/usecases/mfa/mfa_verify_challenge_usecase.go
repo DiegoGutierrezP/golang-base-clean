@@ -5,8 +5,8 @@ import (
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
+	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/domain/constants/appcode"
-	"msa-auth-mfa/internal/domain/constants/challengetype"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
 	"msa-auth-mfa/internal/infrastructure/services"
@@ -53,7 +53,7 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 		return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
 	}
 
-	isOk := utils.VerifyOTP(rq.Otp, *challenge.OtpHash, []byte(user.TwoFASecret))
+	isOk := utils.VerifyOTP(rq.Otp, *challenge.OtpHash, []byte(user.MfaSecret))
 
 	if !isOk {
 		return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)
@@ -79,7 +79,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 	// challenge type
 	switch payload.Type {
 	// en caso de que el tipo de challenge sea AUTHENTICATION se duelve la data del usuario como parte del login
-	case challengetype.Login:
+	case constants.ChallengeTypeLogin:
 		calimacoResponse, err := uc.calimacoGateway.ValidateSession(payload.CalimacoSession)
 
 		if err != nil {
@@ -131,7 +131,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		}
 
 	// en caso de que el tipo de challenge sea AUTHORIZATION se debe generar un token JWT para acceder a los recursos protegidos
-	case challengetype.Authorization:
+	case constants.ChallengeTypeAuthorization:
 
 		mfaToken, err := uc.tokenSignerService.GenerateMfaToken(dtos.MfaTokenPayload{
 			UserId:      payload.UserId,
@@ -148,14 +148,14 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 			MfaToken: mfaToken,
 		}
 
-	case challengetype.ActivateTwoFA:
-		err := uc.userRepository.UpdateTwoFAMethod(payload.UserId, &requests.MfaActivatedRequest{
-			TwofaMethod:   *payload.DeliveryMethod,
-			TwofaActivate: true,
+	case constants.ChallengeTypeActivateMFA:
+		err := uc.userRepository.UpdateMfaConfiguration(payload.UserId, &requests.MfaConfigurationRequest{
+			DeliveryMethod: payload.DeliveryMethod,
+			Activate:       true,
 		})
 
 		if err != nil {
-			return appErrors.NewInternalException("Error al configurar la activación del 2FA", "", err)
+			return appErrors.NewInternalException("Error al configurar la activación del MFA", "", err)
 		}
 
 		respData.Code = appcode.MfaActivateChallengeVerified

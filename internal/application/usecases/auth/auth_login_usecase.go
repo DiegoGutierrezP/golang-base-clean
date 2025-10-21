@@ -6,8 +6,8 @@ import (
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/application/usecases/mfa"
+	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/domain/constants/appcode"
-	"msa-auth-mfa/internal/domain/constants/challengetype"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
@@ -78,9 +78,11 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 
 	//TODO: go through the rules engine
 	var rulesApproved = true
-	var rulesRejectedReason = ""
+	var rulesRejectedReason = "MFA_REQUIRED"
 
-	var response responses.UseCaseBaseResponse[responses.AuthLoginResponse]
+	var response = responses.UseCaseBaseResponse[responses.AuthLoginResponse]{
+		Code: appcode.AuthSuccessLogin,
+	}
 
 	if !rulesApproved {
 		if err := uc.handleRejectedRules(&response, rulesRejectedReason, user, calimacoUser, deviceId); err != nil {
@@ -90,23 +92,28 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		return &response, nil
 	}
 
-	// if user.TwoFAActive && isValidDevice {
+	// if user.MfaActive && isValidDevice {
 	// 	// TODO: RETORNA CREDENCIALES
-	// } else if user.TwoFAActive && !isValidDevice {
+	// } else if user.MfaActive && !isValidDevice {
 	// 	// TODO: ENVIA CODE
-	// } else if !user.TwoFAActive && isValidDevice && user.TwoFASuggestion {
+	// } else if !user.MfaActive && isValidDevice && user.MfaSuggestion {
 	// 	// TODO: SUGERIR 2FA
-	// } else if !user.TwoFAActive && isValidDevice && !user.TwoFASuggestion {
+	// } else if !user.MfaActive && isValidDevice && !user.MfaSuggestion {
 	// 	// TODO: RETORNA CREDENCIALES
-	// } else if !user.TwoFAActive && !isValidDevice {
+	// } else if !user.MfaActive && !isValidDevice {
 	// 	// TODO: crea device id
 	// 	// TODO: RETORNA CREDENCIALES
 	// }
 
-	if !isValidDevice && user.TwoFAActive {
+	if !isValidDevice && user.MfaActive {
 		// GENERATE LOGIN CHALLENGE
 
-		respData, mfaSession, err := uc.generateLoginChallenge(user, calimacoUser, "")
+		challengeResp, err := uc.mfaGenerateChallengeUseCase.Execute(requests.MfaGenerateChallengeRequest{
+			Type:            constants.ChallengeTypeLogin,
+			DeliveryMethod:  user.MfaMethod,
+			CalimacoSession: calimacoUser.Session,
+			DeviceId:        deviceId,
+		})
 
 		if err != nil {
 			return nil, err
@@ -114,19 +121,20 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 
 		response.Code = appcode.MfaChallengeCreated
 		response.Data = responses.AuthLoginResponse{
-			MfaSession:     mfaSession,
-			ChallengeId:    respData.ChallengeId,
-			DeliveryMethod: respData.DeliveryMethod,
-			Destination:    respData.Destination,
-			Ttl:            respData.Ttl,
+			ChallengeId:    challengeResp.Data.ChallengeId,
+			DeliveryMethod: challengeResp.Data.DeliveryMethod,
+			Destination:    challengeResp.Data.Destination,
+			Ttl:            challengeResp.Data.Ttl,
 		}
 	} else {
-		response.Code = appcode.AuthSuccessLogin
+		var loginResponse responses.AuthLoginResponse
 
-		if !user.TwoFAActive {
-			if isValidDevice && user.TwoFASuggestion {
+		if !user.MfaActive {
+			if isValidDevice && user.MfaSuggestion {
 				// SUGGEEST 2FA ACTIVATION
 				response.Code = appcode.MfaSuggestActivate
+				loginResponse.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
+
 			} else if !isValidDevice {
 				// CREATE A TRUST DEVICE
 				userDevice, err = uc.mfaDeviceService.GenerateDevice(user.ID, dtos.MfaGenerateDeviceDto{
@@ -158,46 +166,15 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		uc.mfaDeviceService.UpdateLastLogin(deviceId)
 
 		// RETORNA CREDENCIALES
-		response.Data = responses.AuthLoginResponse{
-			DeviceId:        deviceId,
-			AccessToken:     accessToken,
-			CalimacoSession: calimacoUser.Session,
-			CalimacoUser:    calimacoUser,
-		}
+		loginResponse.DeviceId = deviceId
+		loginResponse.AccessToken = accessToken
+		loginResponse.CalimacoSession = calimacoUser.Session
+		loginResponse.CalimacoUser = calimacoUser
+
+		response.Data = loginResponse
 	}
 
 	return &response, nil
-}
-
-func (uc *AuthLoginUseCase) generateLoginChallenge(
-	user *entities.User,
-	calimacoUser *dtos.CalimacoUser,
-	deviceId string,
-) (*responses.MfaChallengeResponse, string, error) {
-
-	challengeResp, err := uc.mfaGenerateChallengeUseCase.Execute(requests.MfaGenerateChallengeRequest{
-		Type:            challengetype.Login,
-		DeliveryMethod:  user.TwoFAMethod,
-		CalimacoSession: calimacoUser.Session,
-		DeviceId:        deviceId,
-	})
-
-	if err != nil {
-		return nil, "", err
-	}
-
-	mfaSession, err := uc.tokenSignerService.GenerateMfaSession(dtos.MfaSessionPayload{
-		UserId:     user.ID,
-		CalimacoId: user.CalimacoID,
-		Email:      calimacoUser.Email,
-		Phone:      calimacoUser.Mobile,
-	})
-
-	if err != nil {
-		return nil, "", err
-	}
-
-	return &challengeResp.Data, mfaSession, nil
 }
 
 func (uc *AuthLoginUseCase) validateLogin(alias string, password string, captcha string) (*dtos.CalimacoUser, error) {
@@ -234,11 +211,11 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser *dtos.CalimacoUser) (*enti
 	secretKey := utils.GenerateClientSecret()
 
 	user := &entities.User{
-		CalimacoID:      calimacoUser.UserID,
-		Alias:           strings.ToLower(calimacoUser.Alias),
-		TwoFAActive:     false,
-		TwoFASecret:     secretKey,
-		TwoFASuggestion: true,
+		CalimacoID:    calimacoUser.UserID,
+		Alias:         strings.ToLower(calimacoUser.Alias),
+		MfaActive:     false,
+		MfaSecret:     secretKey,
+		MfaSuggestion: true,
 	}
 
 	if err := uc.userRepository.Create(user); err != nil {
@@ -255,26 +232,32 @@ func (uc *AuthLoginUseCase) handleRejectedRules(
 	calimacoUser *dtos.CalimacoUser,
 	deviceId string,
 ) error {
-	switch {
-	case reason == "LOGIN_NOT_ALLOWED":
+	switch reason {
+	case "LOGIN_NOT_ALLOWED":
 		return appErrors.NewUnauthorizedException("Error de reglas, no puede ingresar al login", "", nil)
-	case reason == "2FA_REQUIRED" && user.TwoFAMethod == "":
-		loginResponse.Code = appcode.MfaRequireActivate
-		return nil
-	case reason == "2FA_REQUIRED":
-		respData, mfaSession, err := uc.generateLoginChallenge(user, calimacoUser, deviceId)
+	case "MFA_REQUIRED":
+		if user.MfaMethod == "" {
+			loginResponse.Code = appcode.MfaRequireActivate
+			loginResponse.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
+		} else {
+			challengeResp, err := uc.mfaGenerateChallengeUseCase.Execute(requests.MfaGenerateChallengeRequest{
+				Type:            constants.ChallengeTypeLogin,
+				DeliveryMethod:  user.MfaMethod,
+				CalimacoSession: calimacoUser.Session,
+				DeviceId:        deviceId,
+			})
 
-		if err != nil {
-			return err
-		}
+			if err != nil {
+				return err
+			}
 
-		loginResponse.Code = appcode.MfaChallengeCreated
-		loginResponse.Data = responses.AuthLoginResponse{
-			MfaSession:     mfaSession,
-			ChallengeId:    respData.ChallengeId,
-			DeliveryMethod: respData.DeliveryMethod,
-			Destination:    respData.Destination,
-			Ttl:            respData.Ttl,
+			loginResponse.Code = appcode.MfaChallengeCreated
+			loginResponse.Data = responses.AuthLoginResponse{
+				ChallengeId:    challengeResp.Data.ChallengeId,
+				DeliveryMethod: challengeResp.Data.DeliveryMethod,
+				Destination:    challengeResp.Data.Destination,
+				Ttl:            challengeResp.Data.Ttl,
+			}
 		}
 		return nil
 	default:

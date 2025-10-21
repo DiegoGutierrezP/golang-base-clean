@@ -35,12 +35,18 @@ func (r *UserRepository) FindByCalimacoId(calimacoId int64) (*entities.User, err
 	return &user, nil
 }
 
-func (r *UserRepository) UpdateTwoFAMethod(userId int64, payload *requests.MfaActivatedRequest) error {
-
+func (r *UserRepository) UpdateMfaConfiguration(userId int64, payload *requests.MfaConfigurationRequest) error {
 	updates := map[string]any{
-		"updated_at":   time.Now(),
-		"twofa_active": payload.TwofaActivate,
-		"twofa_method": payload.TwofaMethod,
+		"updated_at": time.Now(),
+		"mfa_active": payload.Activate,
+	}
+
+	if payload.DeliveryMethod != nil {
+		updates["mfa_method"] = *payload.DeliveryMethod
+	}
+
+	if payload.SuggestActivation != nil {
+		updates["mfa_suggestion"] = *payload.SuggestActivation
 	}
 
 	result := r.DB.Model(&entities.User{}).Where("id = ?", userId).Updates(updates)

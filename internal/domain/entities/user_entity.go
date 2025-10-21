@@ -1,7 +1,7 @@
 package entities
 
 import (
-	"msa-auth-mfa/internal/domain/constants/twofamethod"
+	"msa-auth-mfa/internal/domain/constants"
 	"time"
 )
 
@@ -10,10 +10,10 @@ type User struct {
 	CalimacoID int64  `gorm:"uniqueIndex;column:calimaco_id" `
 	Alias      string `gorm:"size:200;uniqueIndex;not null;column:alias" `
 
-	TwoFAActive     bool                    `gorm:"default:false;column:twofa_active"`
-	TwoFASecret     string                  `gorm:"size:255;column:twofa_secret" json:"-"` // solo backend
-	TwoFAMethod     twofamethod.TwofaMethod `gorm:"size:50;column:twofa_method"`
-	TwoFASuggestion bool                    `gorm:"default:false;column:twofa_suggestion"`
+	MfaActive     bool                        `gorm:"default:false;column:mfa_active"`
+	MfaSecret     string                      `gorm:"size:255;column:mfa_secret" json:"-"` // solo backend
+	MfaMethod     constants.MfaDeliveryMethod `gorm:"size:50;column:mfa_method"`
+	MfaSuggestion bool                        `gorm:"default:false;column:mfa_suggestion"`
 
 	Status int16 `gorm:"default:1;column:status"`
 

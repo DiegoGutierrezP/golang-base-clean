@@ -1,12 +1,12 @@
 package controllers
 
 import (
-	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 
 	appErrors "msa-auth-mfa/internal/application/errors"
+	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/application/usecases/mfa"
@@ -17,20 +17,20 @@ type MfaController struct {
 	mfaGenerateChallengeUseCase     *mfa.MfaGenerateChallengeUseCase
 	mfaVerifyChallengeUseCase       *mfa.MfaVerifyChallengeUseCase
 	mfaValidateAuthorizationUseCase *mfa.MfaValidateAuthorizationUseCase
-	mfaActivatedUseCase             *mfa.MfaActivatedUseCase
+	mfaConfigurationUseCase         *mfa.MfaAConfigurationUseCase
 }
 
 func NewMfaController(
 	mfaGenerateChallengeUseCase *mfa.MfaGenerateChallengeUseCase,
 	mfaVerifyChallengeUseCase *mfa.MfaVerifyChallengeUseCase,
 	mfaValidateAuthorizationUseCase *mfa.MfaValidateAuthorizationUseCase,
-	mfaActivatedUseCase *mfa.MfaActivatedUseCase,
+	mfaConfigurationUseCase *mfa.MfaAConfigurationUseCase,
 ) *MfaController {
 	return &MfaController{
 		mfaGenerateChallengeUseCase:     mfaGenerateChallengeUseCase,
 		mfaVerifyChallengeUseCase:       mfaVerifyChallengeUseCase,
 		mfaValidateAuthorizationUseCase: mfaValidateAuthorizationUseCase,
-		mfaActivatedUseCase:             mfaActivatedUseCase,
+		mfaConfigurationUseCase:         mfaConfigurationUseCase,
 	}
 }
 
@@ -81,6 +81,35 @@ func (ctrl *MfaController) MfaVerifyChallenge(c *gin.Context) {
 	})
 }
 
+func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
+	var request requests.MfaConfigurationRequest
+
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.Error(appErrors.NewBadRequestException("Datos invalidos", "", err))
+		return
+	}
+
+	userPayload, exists := c.Get("user")
+	if !exists {
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
+		return
+	}
+
+	user := userPayload.(*dtos.AuthTokenPayload)
+
+	err := ctrl.mfaConfigurationUseCase.Execute(&request, user.UserId)
+
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, responses.ApiResponse{
+		Code:    "ACTIVATED_MFA_OK",
+		Message: "MFA configurado correctamente",
+	})
+}
+
 func (ctrl *MfaController) MfaValidateAuthorization(c *gin.Context) {
 	mfaAuthorizationToken := c.GetHeader("x-mfa-authorization")
 
@@ -99,33 +128,5 @@ func (ctrl *MfaController) MfaValidateAuthorization(c *gin.Context) {
 		Code:    resp.Code,
 		Message: resp.Message,
 		Data:    resp.Data,
-	})
-}
-
-func (ctrl *MfaController) MfaActivated(c *gin.Context) {
-	var request requests.MfaActivatedRequest
-
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.Error(appErrors.NewBadRequestException("Datos invalidos", "", err))
-		return
-	}
-
-	calimacoSession := c.GetHeader("calimaco-session")
-
-	var resp bool
-	var err error
-
-	resp, err = ctrl.mfaActivatedUseCase.Execute(&request, calimacoSession)
-	fmt.Println(`Exceute REs`, resp)
-	fmt.Println(`Error: `, err)
-
-	if err != nil {
-		c.Error(err)
-		return
-	}
-
-	c.JSON(http.StatusOK, responses.ApiResponse{
-		Code:    "ACTIVATED_MFA_OK",
-		Message: "Se realizo la activacion correctamente",
 	})
 }

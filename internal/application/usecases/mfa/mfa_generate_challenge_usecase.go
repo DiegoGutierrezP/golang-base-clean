@@ -6,8 +6,8 @@ import (
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
+	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/domain/constants/appcode"
-	"msa-auth-mfa/internal/domain/constants/twofamethod"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
@@ -54,7 +54,7 @@ func (uc *MfaGenerateChallengeUseCase) Execute(
 	}
 
 	// si no se envia el metodo de entrega , tomamos el metodo de entrega configurado del usuario
-	var deliveryMethod = user.TwoFAMethod
+	var deliveryMethod = user.MfaMethod
 	if rq.DeliveryMethod != "" {
 		deliveryMethod = rq.DeliveryMethod
 	}
@@ -69,7 +69,7 @@ func (uc *MfaGenerateChallengeUseCase) Execute(
 		return nil, appErrors.NewBadRequestException("Destino inválido", "", nil)
 	}
 
-	otpCode, otpHash, err := utils.GenerateOtpCode(user.TwoFASecret)
+	otpCode, otpHash, err := utils.GenerateOtpCode(user.MfaSecret)
 	if err != nil {
 		return nil, appErrors.NewBadRequestException("Error al generar el código otp", "", err)
 	}
@@ -127,7 +127,7 @@ func (uc *MfaGenerateChallengeUseCase) validateSource(
 	calimacoSession string,
 	accessToken string,
 ) (
-	map[twofamethod.TwofaMethod]string,
+	map[constants.MfaDeliveryMethod]string,
 	error,
 ) {
 	switch {
@@ -148,9 +148,9 @@ func (uc *MfaGenerateChallengeUseCase) validateSource(
 			return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 		}
 
-		destinations := map[twofamethod.TwofaMethod]string{
-			twofamethod.SMS:   payload.Phone,
-			twofamethod.Email: payload.Email,
+		destinations := map[constants.MfaDeliveryMethod]string{
+			constants.MfaDeliveryMethodSMS:   payload.Phone,
+			constants.MfaDeliveryMethodEmail: payload.Email,
 		}
 
 		*user = *userEntity
@@ -172,9 +172,9 @@ func (uc *MfaGenerateChallengeUseCase) validateSource(
 			return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 		}
 
-		destinations := map[twofamethod.TwofaMethod]string{
-			twofamethod.SMS:   payload.Phone,
-			twofamethod.Email: payload.Email,
+		destinations := map[constants.MfaDeliveryMethod]string{
+			constants.MfaDeliveryMethodSMS:   payload.Phone,
+			constants.MfaDeliveryMethodEmail: payload.Email,
 		}
 
 		*user = *userEntity
@@ -200,9 +200,9 @@ func (uc *MfaGenerateChallengeUseCase) validateSource(
 			return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 		}
 
-		destinations := map[twofamethod.TwofaMethod]string{
-			twofamethod.SMS:   calimacoResponse.User.Mobile,
-			twofamethod.Email: calimacoResponse.User.Email,
+		destinations := map[constants.MfaDeliveryMethod]string{
+			constants.MfaDeliveryMethodSMS:   calimacoResponse.User.Mobile,
+			constants.MfaDeliveryMethodEmail: calimacoResponse.User.Email,
 		}
 
 		*user = *userEntity
