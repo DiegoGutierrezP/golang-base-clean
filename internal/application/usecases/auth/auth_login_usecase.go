@@ -152,11 +152,20 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 			}
 		}
 
-		accessToken, err := uc.tokenSignerService.GenerateAccessToken(dtos.AuthTokenPayload{
+		accessToken, err := uc.tokenSignerService.GenerateAccessToken(dtos.AuthAccessTokenPayload{
 			UserId:     user.ID,
 			CalimacoId: user.CalimacoID,
 			Email:      calimacoUser.Email,
 			Phone:      calimacoUser.Mobile,
+		})
+
+		if err != nil {
+			return nil, err
+		}
+
+		idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
+			UserId:       user.ID,
+			CalimacoUser: *calimacoUser,
 		})
 
 		if err != nil {
@@ -169,7 +178,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		loginResponse.DeviceId = deviceId
 		loginResponse.AccessToken = accessToken
 		loginResponse.CalimacoSession = calimacoUser.Session
-		loginResponse.CalimacoUser = calimacoUser
+		loginResponse.IdToken = idToken
 
 		response.Data = loginResponse
 	}
@@ -237,7 +246,17 @@ func (uc *AuthLoginUseCase) handleRejectedRules(
 		return appErrors.NewUnauthorizedException("Error de reglas, no puede ingresar al login", "", nil)
 	case "MFA_REQUIRED":
 		if user.MfaMethod == "" {
+			idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
+				UserId:       user.ID,
+				CalimacoUser: *calimacoUser,
+			})
+
+			if err != nil {
+				return err
+			}
+
 			loginResponse.Code = appcode.MfaRequireActivate
+			loginResponse.Data.IdToken = idToken
 			loginResponse.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
 		} else {
 			challengeResp, err := uc.mfaGenerateChallengeUseCase.Execute(requests.MfaGenerateChallengeRequest{

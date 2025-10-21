@@ -7,8 +7,8 @@ import (
 type (
 	MfaGenerateChallengeRequest struct {
 		Type           constants.ChallengeType     `json:"type" binding:"required"`
-		DeliveryMethod constants.MfaDeliveryMethod `json:"deliveryMethod"`
-		MfaSession     string                      `json:"session"`
+		DeliveryMethod constants.MfaDeliveryMethod `json:"deliveryMethod" binding:"omitempty,mfa_delivery_method"`
+		IdToken        string                      `json:"idToken"`
 
 		CalimacoSession string `json:"-"` // this should not comes from request
 		AccessToken     string `json:"-"` // this should not comes from request

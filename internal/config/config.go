@@ -66,10 +66,10 @@ type (
 	Mfa struct {
 		AccessTokenSecret     string `mapstructure:"accesstokensecret"`
 		AccessTokenTTLMinutes int    `mapstructure:"accesstokenttlminutes"`
+		IdTokenSecret         string `mapstructure:"idtokensecret"`
+		IdTokenTTLMinutes     int    `mapstructure:"idtokenttlminutes"`
 		MfaTokenSecret        string `mapstructure:"mfatokensecret"`
 		MfaTokenTTLMinutes    int    `mapstructure:"mfatokenttlminutes"`
-		MfaSessionSecret      string `mapstructure:"mfasessionsecret"`
-		MfaSessionTTLMinutes  int    `mapstructure:"mfasessionttlminutes"`
 		OtpTtlSeconds         int    `mapstructure:"otpttlseconds"`
 		OtpMaxAttempts        int    `mapstructure:"otpmaxattempts"`
 	}

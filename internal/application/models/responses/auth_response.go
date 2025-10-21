@@ -10,7 +10,8 @@ type (
 		AccessToken     string `json:"accessToken,omitempty"`
 		CalimacoSession string `json:"calimacoSession,omitempty"`
 		DeviceId        string `json:"deviceId,omitempty"`
-		CalimacoUser    any    `json:"calimacoResponse,omitempty"`
+		IdToken         string `json:"idToken,omitempty"`
+		// CalimacoUser    any    `json:"calimacoResponse,omitempty"`
 
 		ChallengeId    string                      `json:"challengeId,omitempty"`
 		DeliveryMethod constants.MfaDeliveryMethod `json:"deliveryMethod,omitempty"`

@@ -94,11 +94,20 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		calimacoUser := calimacoResponse.User
 		calimacoUser.Session = payload.CalimacoSession
 
-		accessToken, err := uc.tokenSignerService.GenerateAccessToken(dtos.AuthTokenPayload{
+		accessToken, err := uc.tokenSignerService.GenerateAccessToken(dtos.AuthAccessTokenPayload{
 			UserId:     payload.UserId,
 			CalimacoId: payload.CalimacoId,
 			Email:      calimacoUser.Email,
 			Phone:      calimacoUser.Mobile,
+		})
+
+		if err != nil {
+			return err
+		}
+
+		idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
+			UserId:       payload.UserId,
+			CalimacoUser: calimacoUser,
 		})
 
 		if err != nil {
@@ -127,7 +136,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 			AccessToken:     accessToken,
 			CalimacoSession: payload.CalimacoSession,
 			DeviceId:        payload.DeviceId,
-			CalimacoUser:    calimacoUser,
+			IdToken:         idToken,
 		}
 
 	// en caso de que el tipo de challenge sea AUTHORIZATION se debe generar un token JWT para acceder a los recursos protegidos

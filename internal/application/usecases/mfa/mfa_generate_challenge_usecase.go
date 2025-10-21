@@ -47,7 +47,7 @@ func (uc *MfaGenerateChallengeUseCase) Execute(
 	error,
 ) {
 	var user entities.User
-	userDestinations, err := uc.validateSource(&user, rq.MfaSession, rq.CalimacoSession, rq.AccessToken)
+	userDestinations, err := uc.validateSource(&user, rq.IdToken, rq.CalimacoSession, rq.AccessToken)
 
 	if err != nil {
 		return nil, err
@@ -123,7 +123,7 @@ func (uc *MfaGenerateChallengeUseCase) Execute(
 
 func (uc *MfaGenerateChallengeUseCase) validateSource(
 	user *entities.User,
-	mfaSession string,
+	idToken string,
 	calimacoSession string,
 	accessToken string,
 ) (
@@ -131,8 +131,8 @@ func (uc *MfaGenerateChallengeUseCase) validateSource(
 	error,
 ) {
 	switch {
-	case mfaSession != "":
-		payload, err := uc.tokenSignerService.ValidateMfaSession(mfaSession)
+	case idToken != "":
+		payload, err := uc.tokenSignerService.ValidateIdToken(idToken)
 
 		if err != nil {
 			return nil, err
@@ -149,8 +149,8 @@ func (uc *MfaGenerateChallengeUseCase) validateSource(
 		}
 
 		destinations := map[constants.MfaDeliveryMethod]string{
-			constants.MfaDeliveryMethodSMS:   payload.Phone,
-			constants.MfaDeliveryMethodEmail: payload.Email,
+			constants.MfaDeliveryMethodSMS:   payload.CalimacoUser.Mobile,
+			constants.MfaDeliveryMethodEmail: payload.CalimacoUser.Email,
 		}
 
 		*user = *userEntity

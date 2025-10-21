@@ -95,7 +95,7 @@ func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 		return
 	}
 
-	user := userPayload.(*dtos.AuthTokenPayload)
+	user := userPayload.(*dtos.AuthAccessTokenPayload)
 
 	err := ctrl.mfaConfigurationUseCase.Execute(&request, user.UserId)
 
