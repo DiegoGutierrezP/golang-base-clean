@@ -16,16 +16,8 @@ redis:
   password:
 
 calimaco:
-  apiurl: https://stg-wallet.apuestatotal.com/api
+  apiurl:
   company: "ATP"
-
-mfa:
-  jwtsecret: # openssl rand -hex 32
-  jwtttlminutes: 30
-  authjwtsecret: # openssl rand -hex 32
-  authjwtttlminutes: 60
-  otpttlseconds: 300
-  otpmaxattempts: 5
 
 rulerEngine:
   host: localhost
@@ -40,5 +32,15 @@ mail:
   port: 587
   username:
   password:
-  fromaddress: test@apuestatotal.at
+  fromaddress:
   fromname: "Apuesta Total"
+
+mfa:
+  accesstokensecret:
+  accesstokenttlminutes: 60
+  idtokensecret:
+  idtokenttlminutes: 60
+  mfatokensecret:
+  mfatokenttlminutes: 30
+  otpttlseconds: 300
+  otpmaxattempts: 5
