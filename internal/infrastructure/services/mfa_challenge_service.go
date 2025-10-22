@@ -2,13 +2,15 @@ package services
 
 import (
 	"encoding/json"
+	"fmt"
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/config"
 	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/infrastructure/cache"
-	"msa-auth-mfa/pkg/utils"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type MfaChallengeService struct {
@@ -33,13 +35,24 @@ func NewMfaChallengeService(
 	}
 }
 
+func (s *MfaChallengeService) GenerateChallengeId(userId int64) string {
+	challengeId := uuid.New().String()
+	challengeId = fmt.Sprintf("%v:%v", userId, challengeId)
+	return challengeId
+}
+
+func (s *MfaChallengeService) ChallengeRedisKey(challengeId string) string {
+	redisKey := fmt.Sprintf("mfa:%v", challengeId)
+	return redisKey
+}
+
 func (s *MfaChallengeService) Set(challengeId string, payload dtos.MfaChallengePayload) (time.Duration, error) {
 	dataBytes, err := json.Marshal(payload)
 	if err != nil {
 		return 0, appErrors.NewInternalException("Error al codificar la data ", "", err)
 	}
 
-	key := utils.ChallengeRedisKey(challengeId)
+	key := s.ChallengeRedisKey(challengeId)
 
 	if err := s.redisService.Set(key, string(dataBytes), s.otpTtl); err != nil {
 		return 0, appErrors.NewInternalException("Error al insertar a redis ", "", err)
@@ -48,7 +61,7 @@ func (s *MfaChallengeService) Set(challengeId string, payload dtos.MfaChallengeP
 }
 
 func (s *MfaChallengeService) Get(challengeId string) (*dtos.MfaChallengePayload, error) {
-	key := utils.ChallengeRedisKey(challengeId)
+	key := s.ChallengeRedisKey(challengeId)
 
 	redisValue, err := s.redisService.Get(key)
 
@@ -67,7 +80,7 @@ func (s *MfaChallengeService) Get(challengeId string) (*dtos.MfaChallengePayload
 }
 
 func (s *MfaChallengeService) Delete(challengeId string) (*dtos.MfaChallengePayload, error) {
-	key := utils.ChallengeRedisKey(challengeId)
+	key := s.ChallengeRedisKey(challengeId)
 
 	if err := s.redisService.Delete(key); err != nil {
 		return nil, appErrors.NewBadRequestException("Invalid redis key", "", err)

@@ -1,6 +1,8 @@
 package utils
 
-import "encoding/json"
+import (
+	"encoding/json"
+)
 
 func StructToMapJSON(obj any) (map[string]any, error) {
 	var result map[string]any

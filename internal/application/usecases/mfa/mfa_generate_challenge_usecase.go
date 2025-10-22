@@ -69,14 +69,17 @@ func (uc *MfaGenerateChallengeUseCase) Execute(
 		return nil, appErrors.NewBadRequestException("Destino inválido", "", nil)
 	}
 
-	otpCode, otpHash, err := utils.GenerateOtpCode(user.MfaSecret)
+	otpCode, err := utils.GenerateOTP(6)
+
 	if err != nil {
 		return nil, appErrors.NewBadRequestException("Error al generar el código otp", "", err)
 	}
 
+	otpHash := utils.HashOTP(otpCode, []byte(user.MfaSecret))
+
 	fmt.Println("otp: " + otpCode)
 
-	challengeId := utils.GenerateChallengeId(user.ID)
+	challengeId := uc.mfaChallengeService.GenerateChallengeId(user.ID)
 
 	// create new challenge
 	now := time.Now().UTC()
