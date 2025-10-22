@@ -14,7 +14,7 @@ func AuthMiddleware(tokenService *services.TokenSignerService) gin.HandlerFunc {
 
 		if tokenString == "" || len(tokenString) < 7 || tokenString[:7] != "Bearer " {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, responses.ApiResponse{
-				Message: "Encabezado de autorización faltante o no válido",
+				Message: "No autorizado",
 			})
 			return
 		}
@@ -25,7 +25,7 @@ func AuthMiddleware(tokenService *services.TokenSignerService) gin.HandlerFunc {
 
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, responses.ApiResponse{
-				Message: "Token inválido",
+				Message: "No autorizado, token no válido",
 			})
 			return
 		}

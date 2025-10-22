@@ -5,6 +5,7 @@ import (
 
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/responses"
+	"msa-auth-mfa/internal/application/validations"
 
 	"github.com/gin-gonic/gin"
 )
@@ -20,7 +21,8 @@ func ErrorHandler() gin.HandlerFunc {
 
 				errDetail := ""
 				if appErr.OriginError != nil {
-					errDetail = appErr.OriginError.Error()
+					// errDetail = appErr.OriginError.Error()
+					errDetail = validations.ParseValidationErrors(appErr.OriginError)
 				}
 
 				c.JSON(appErr.StatusCode, responses.ApiResponse{

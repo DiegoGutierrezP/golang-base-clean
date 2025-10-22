@@ -14,7 +14,7 @@ func CalimacoSessionMiddleware(calimacoGateway *gateways.CalimacoGateway) gin.Ha
 
 		if calimacoSession == "" {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, responses.ApiResponse{
-				Message: "Calimaco session faltante o no válido",
+				Message: "Calimaco session es requerido",
 			})
 			return
 		}
@@ -23,14 +23,14 @@ func CalimacoSessionMiddleware(calimacoGateway *gateways.CalimacoGateway) gin.Ha
 
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusInternalServerError, responses.ApiResponse{
-				Message: "Ocurrio un error con la api calimaco",
+				Message: "Ocurrio un error al validar la session de calimaco",
 			})
 			return
 		}
 
 		if !calimacoResponse.IsSuccess() {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, responses.ApiResponse{
-				Message: "Calimaco session inválido",
+				Message: "Calimaco session no válido",
 			})
 			return
 		}

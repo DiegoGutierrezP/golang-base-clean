@@ -3,6 +3,8 @@ package appcode
 type AppCode string
 
 const (
+	InvalidRequestFormat AppCode = "GEN_4022"
+
 	// ===== AUTHENTICATION =====
 	AuthSuccessLogin       AppCode = "AUTH_2000" // Login exitoso, no requiere MFA
 	AuthPendingMfa         AppCode = "AUTH_2001" // Login exitoso, requiere verificación MFA
@@ -14,6 +16,8 @@ const (
 	MfaChallengeCreated AppCode = "MFA_2001" // Challenge MFA generado correctamente
 	MfaSuggestActivate  AppCode = "MFA_2006" // Se sugiere activar MFA
 	MfaRequireActivate  AppCode = "MFA_2009" // Se requiere activar MFA
+
+	MfaConfigSucess AppCode = "MFA_2015"
 
 	MfaLoginChallengeVerified         AppCode = "MFA_0210" // Challenge de login verificado
 	MfaActivateChallengeVerified      AppCode = "MFA_0211" // Challenge de activación verificado

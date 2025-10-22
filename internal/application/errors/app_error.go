@@ -46,6 +46,10 @@ func NewInternalException(msg string, appCode appcode.AppCode, err error) *AppEr
 	return &AppError{StatusCode: http.StatusInternalServerError, Message: msg, OriginError: err, AppCode: appCode}
 }
 
+func NewRequestValidationException(err error) *AppError {
+	return &AppError{StatusCode: http.StatusUnprocessableEntity, Message: "Datos no válidos o incompletos", OriginError: err, AppCode: appcode.InvalidRequestFormat}
+}
+
 func NewCustomException(exception AppError) *AppError {
 	return &exception
 }

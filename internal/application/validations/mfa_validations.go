@@ -15,10 +15,24 @@ func MfaDeliveryMethodValidator(fl validator.FieldLevel) bool {
 	return constants.IsValidMfaDeliveryMethod(method)
 }
 
-func ValidateMfaActivateConfigRequest(sl validator.StructLevel) {
+func MfaChallengeTypeValidator(fl validator.FieldLevel) bool {
+	chaType, ok := fl.Field().Interface().(constants.ChallengeType)
+	if !ok {
+		return false
+	}
+	return constants.IsValidChallengeType(chaType)
+}
+
+func MfaConfigurationRequestValidator(sl validator.StructLevel) {
 	req := sl.Current().Interface().(requests.MfaConfigurationRequest)
 
 	if req.Activate && req.DeliveryMethod == nil {
-		sl.ReportError(req.DeliveryMethod, "DeliveryMethod", "deliveryMethod", "required_if_active", "")
+		sl.ReportError(
+			req.DeliveryMethod,
+			"DeliveryMethod",
+			"deliveryMethod",
+			"required_if_mfa_active",
+			"El campo 'deliveryMethod' es obligatorio cuando MFA está activado.",
+		)
 	}
 }

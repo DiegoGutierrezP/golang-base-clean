@@ -6,7 +6,7 @@ import (
 
 type (
 	MfaGenerateChallengeRequest struct {
-		Type           constants.ChallengeType     `json:"type" binding:"required"`
+		Type           constants.ChallengeType     `json:"type" binding:"required,mfa_challenge_type"`
 		DeliveryMethod constants.MfaDeliveryMethod `json:"deliveryMethod" binding:"omitempty,mfa_delivery_method"`
 		IdToken        string                      `json:"idToken"`
 
@@ -21,7 +21,7 @@ type (
 	}
 
 	MfaConfigurationRequest struct {
-		Activate          bool                         `json:"activate"`                                               // requerido
+		Activate          bool                         `json:"activate" binding:"required"`                            // requerido
 		SuggestActivation *bool                        `json:"suggestActivation"`                                      // opcional
 		DeliveryMethod    *constants.MfaDeliveryMethod `json:"deliveryMethod" binding:"omitempty,mfa_delivery_method"` // opcional
 

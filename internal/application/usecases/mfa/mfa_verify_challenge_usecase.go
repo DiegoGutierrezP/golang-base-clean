@@ -115,12 +115,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		}
 
 		if payload.DeviceId == "" {
-			userDevice, err := uc.mfaDeviceService.GenerateDevice(payload.UserId, dtos.MfaGenerateDeviceDto{
-				IP:             clientDeviceInfo.IP,
-				UserAgent:      clientDeviceInfo.UserAgent,
-				AcceptLanguage: clientDeviceInfo.AcceptLanguage,
-				RulesetVersion: "v1",
-			})
+			userDevice, err := uc.mfaDeviceService.GenerateDevice(payload.UserId, clientDeviceInfo, "v1")
 
 			if err != nil {
 				return err

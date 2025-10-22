@@ -10,6 +10,7 @@ import (
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/application/usecases/mfa"
+	"msa-auth-mfa/internal/domain/constants/appcode"
 	"msa-auth-mfa/pkg/utils"
 )
 
@@ -38,7 +39,7 @@ func (ctrl *MfaController) MfaGenerateChallenge(c *gin.Context) {
 
 	var request requests.MfaGenerateChallengeRequest
 	if err := c.ShouldBind(&request); err != nil {
-		c.Error(appErrors.NewBadRequestException("Datos inválidos", "", err))
+		c.Error(appErrors.NewRequestValidationException(err))
 		return
 	}
 
@@ -62,7 +63,7 @@ func (ctrl *MfaController) MfaVerifyChallenge(c *gin.Context) {
 	var request requests.MfaVerifyChallengeRequest
 
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.Error(appErrors.NewBadRequestException("Datos inválidos", "", err))
+		c.Error(appErrors.NewRequestValidationException(err))
 		return
 	}
 
@@ -85,7 +86,7 @@ func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 	var request requests.MfaConfigurationRequest
 
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.Error(appErrors.NewBadRequestException("Datos invalidos", "", err))
+		c.Error(appErrors.NewRequestValidationException(err))
 		return
 	}
 
@@ -105,7 +106,7 @@ func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, responses.ApiResponse{
-		Code:    "ACTIVATED_MFA_OK",
+		Code:    appcode.MfaConfigSucess,
 		Message: "MFA configurado correctamente",
 	})
 }

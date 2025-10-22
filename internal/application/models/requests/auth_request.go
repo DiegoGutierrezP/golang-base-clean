@@ -6,8 +6,6 @@ type (
 		Password string `json:"password" binding:"required"`
 		Captcha  string `json:"captcha" binding:"required"`
 
-		DeviceId  string `json:"-"`
-		IP        string `json:"-"`
-		UserAgent string `json:"-"`
+		DeviceId string `json:"-"`
 	}
 )

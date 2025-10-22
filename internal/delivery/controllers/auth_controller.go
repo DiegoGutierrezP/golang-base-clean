@@ -28,7 +28,7 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 	var loginRequest requests.AuthLoginRequest
 
 	if err := c.ShouldBindJSON(&loginRequest); err != nil {
-		c.Error(appErrors.NewBadRequestException("datos inválidos", "", err))
+		c.Error(appErrors.NewRequestValidationException(err))
 		return
 	}
 

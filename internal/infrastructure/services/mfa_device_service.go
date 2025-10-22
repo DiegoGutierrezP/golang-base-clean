@@ -1,12 +1,14 @@
 package services
 
 import (
-	"fmt"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	appErrors "msa-auth-mfa/internal/application/errors"
-	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/config"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/repositories"
+	pkgdtos "msa-auth-mfa/pkg/dtos"
 	"time"
 
 	"github.com/google/uuid"
@@ -33,19 +35,13 @@ func (s *MfaDeviceService) ValidateDevice(deviceId string, userId int64) (bool, 
 		return false, nil, appErrors.NewInternalException("Error al buscar al usuario en nuestra bd ", "", err)
 	}
 
-	fmt.Print("1")
-
 	if device == nil {
 		return false, nil, appErrors.NewBadRequestException("DeviceId invalido", "", err)
 	}
 
-	fmt.Print("2")
-
 	if device.Status != 1 {
 		return false, nil, appErrors.NewBadRequestException("DeviceId invalido: estado incorrecto", "", err)
 	}
-
-	fmt.Print("3")
 
 	now := time.Now().UTC()
 
@@ -56,27 +52,28 @@ func (s *MfaDeviceService) ValidateDevice(deviceId string, userId int64) (bool, 
 		return false, nil, appErrors.NewBadRequestException("DeviceId invalido: estado incorrecto", "", err)
 	}
 
-	fmt.Print("4")
-
 	return true, device, nil
 }
 
-func (s *MfaDeviceService) GenerateDevice(userId int64, data dtos.MfaGenerateDeviceDto) (*entities.UserDevice, error) {
+func (s *MfaDeviceService) GenerateDevice(userId int64, data *pkgdtos.ClientDeviceInfo, rulesetVersion string) (*entities.UserDevice, error) {
 	deviceId := uuid.New().String()
 
 	now := time.Now().UTC()
 
+	deviceFingerprint, _ := s.generateFingerprint(data)
+
 	device := &entities.UserDevice{
-		UserID:         userId,
-		DeviceID:       deviceId,
-		IpAddress:      data.IP,
-		UserAgent:      data.UserAgent,
-		RulesetVersion: data.RulesetVersion,
-		IsTrusted:      true, //default
-		Status:         1,
-		ExpiresAt:      now.AddDate(0, 6, 0),
-		CreatedAt:      now,
-		UpdatedAt:      now,
+		UserID:            userId,
+		DeviceID:          deviceId,
+		DeviceFingerprint: deviceFingerprint,
+		IpAddress:         data.IP,
+		UserAgent:         data.UserAgent,
+		RulesetVersion:    rulesetVersion,
+		IsTrusted:         true, //default
+		Status:            1,
+		ExpiresAt:         now.AddDate(0, 6, 0),
+		CreatedAt:         now,
+		UpdatedAt:         now,
 	}
 
 	if err := s.userDeviceRepository.Create(device); err != nil {
@@ -94,4 +91,18 @@ func (s *MfaDeviceService) UpdateLastLogin(deviceId string) error {
 	}
 
 	return nil
+}
+
+func (s *MfaDeviceService) generateFingerprint(info *pkgdtos.ClientDeviceInfo) (string, error) {
+	// Serializar el struct a JSON
+	data, err := json.Marshal(info)
+	if err != nil {
+		return "", err
+	}
+
+	// Calcular el hash SHA-256
+	hash := sha256.Sum256(data)
+
+	// Convertir el hash a una cadena hexadecimal
+	return hex.EncodeToString(hash[:]), nil
 }

@@ -28,7 +28,7 @@ func (uc *MfaAConfigurationUseCase) Execute(rq *requests.MfaConfigurationRequest
 	user, err := uc.userRepository.FindById(userId)
 
 	if err != nil {
-		return appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+		return appErrors.NewInternalException("Ocurrio al obtener el usuario", "", err)
 	}
 
 	if user == nil {

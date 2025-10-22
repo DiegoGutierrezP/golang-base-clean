@@ -137,12 +137,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 
 			} else if !isValidDevice {
 				// CREATE A TRUST DEVICE
-				userDevice, err = uc.mfaDeviceService.GenerateDevice(user.ID, dtos.MfaGenerateDeviceDto{
-					IP:             clientDeviceInfo.IP,
-					UserAgent:      clientDeviceInfo.UserAgent,
-					AcceptLanguage: clientDeviceInfo.AcceptLanguage,
-					RulesetVersion: "v1",
-				})
+				userDevice, err = uc.mfaDeviceService.GenerateDevice(user.ID, clientDeviceInfo, "v1")
 
 				if err != nil {
 					return nil, err
