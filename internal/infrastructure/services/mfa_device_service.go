@@ -9,6 +9,7 @@ import (
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/repositories"
 	pkgdtos "msa-auth-mfa/pkg/dtos"
+	"msa-auth-mfa/pkg/utils"
 	"time"
 
 	"github.com/google/uuid"
@@ -55,6 +56,39 @@ func (s *MfaDeviceService) ValidateDevice(deviceId string, userId int64) (bool, 
 	return true, device, nil
 }
 
+func (s *MfaDeviceService) ValidateDeviceV2(deviceId string, userId int64, data *pkgdtos.ClientDeviceInfo) (bool, *entities.UserDevice, error) {
+	device, err := s.userDeviceRepository.FindByDeviceAndUserId(deviceId, userId)
+
+	if err != nil {
+		return false, nil, appErrors.NewInternalException("Error al buscar al usuario en nuestra bd ", "", err)
+	}
+
+	if device == nil {
+		return false, nil, appErrors.NewBadRequestException("DeviceId invalido", "", err)
+	}
+
+	if device.Status != 1 {
+		return false, nil, appErrors.NewBadRequestException("DeviceId invalido: estado incorrecto", "", err)
+	}
+
+	now := time.Now().UTC()
+
+	if now.After(device.ExpiresAt) {
+
+		s.userDeviceRepository.MarkAsExpired(deviceId)
+
+		return false, nil, appErrors.NewBadRequestException("DeviceId invalido: estado incorrecto", "", err)
+	}
+
+	incomingFingerprint, _ := s.generateFingerprint(data)
+
+	if incomingFingerprint != device.DeviceFingerprint {
+		return false, device, appErrors.NewBadRequestException("Infomación del dispositivo ha cambiado", "", err)
+	}
+
+	return true, device, nil
+}
+
 func (s *MfaDeviceService) GenerateDevice(userId int64, data *pkgdtos.ClientDeviceInfo, rulesetVersion string) (*entities.UserDevice, error) {
 	deviceId := uuid.New().String()
 
@@ -62,10 +96,17 @@ func (s *MfaDeviceService) GenerateDevice(userId int64, data *pkgdtos.ClientDevi
 
 	deviceFingerprint, _ := s.generateFingerprint(data)
 
+	deviceType := utils.GetDeviceType(data.UserAgent)
+	platform := utils.GetPlatform(data.UserAgent)
+	os := utils.GetOperatingSystem(data.UserAgent)
+
 	device := &entities.UserDevice{
 		UserID:            userId,
 		DeviceID:          deviceId,
 		DeviceFingerprint: deviceFingerprint,
+		DeviceType:        deviceType,
+		Platform:          platform + " / " + os,
+		GeoLocation:       "",
 		IpAddress:         data.IP,
 		UserAgent:         data.UserAgent,
 		RulesetVersion:    rulesetVersion,

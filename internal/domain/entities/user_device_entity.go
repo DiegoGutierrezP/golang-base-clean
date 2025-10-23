@@ -9,9 +9,12 @@ type UserDevice struct {
 	UserID            int64  `gorm:"column:user_id" `
 	DeviceID          string `gorm:"uniqueIndex;not null;column:device_id" `
 	DeviceFingerprint string `gorm:"column:device_fingerprint"`
-	UserAgent         string `gorm:"column:user_agent"`
+	DeviceType        string `gorm:"column:device_type"`
+	Platform          string `gorm:"column:platform"`
 	IpAddress         string `gorm:"column:ip_address"`
-	RulesetVersion    string `gorm:"column:ruleset_version"` // solo backend
+	UserAgent         string `gorm:"column:user_agent"`
+	GeoLocation       string `gorm:"column:geo_location"`
+	RulesetVersion    string `gorm:"column:ruleset_version"`
 	IsTrusted         bool   `gorm:"default:false;column:is_trusted"`
 	Status            int    `gorm:"column:status"` // 0: revoked, 1: active, 2: expired
 
