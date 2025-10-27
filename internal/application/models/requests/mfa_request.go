@@ -10,14 +10,17 @@ type (
 		DeliveryMethod constants.MfaDeliveryMethod `json:"deliveryMethod" binding:"omitempty,mfa_delivery_method"`
 		IdToken        string                      `json:"idToken"`
 
-		CalimacoSession string `json:"-"` // this should not comes from request
-		AccessToken     string `json:"-"` // this should not comes from request
-		DeviceId        string `json:"-"` // this should not comes from request
+		DeviceId          string `json:"-"` // this should not comes from request body
+		DeviceFingerprint string `json:"-"` // this should not comes from request body
+		CalimacoSession   string `json:"-"` // this should not comes from request
+		AccessToken       string `json:"-"` // this should not comes from request
 	}
 
 	MfaVerifyChallengeRequest struct {
 		ChallengeId string `json:"challengeId" binding:"required"`
 		Otp         string `json:"otp" binding:"required,len=6"`
+
+		DeviceId string `json:"-"` // this should not comes from request body
 	}
 
 	MfaConfigurationRequest struct {

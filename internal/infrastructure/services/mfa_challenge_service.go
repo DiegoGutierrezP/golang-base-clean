@@ -79,13 +79,13 @@ func (s *MfaChallengeService) Get(challengeId string) (*dtos.MfaChallengePayload
 	return &payload, nil
 }
 
-func (s *MfaChallengeService) Delete(challengeId string) (*dtos.MfaChallengePayload, error) {
+func (s *MfaChallengeService) Delete(challengeId string) error {
 	key := s.ChallengeRedisKey(challengeId)
 
 	if err := s.redisService.Delete(key); err != nil {
-		return nil, appErrors.NewBadRequestException("Invalid redis key", "", err)
+		return appErrors.NewBadRequestException("Invalid redis key", "", err)
 	}
-	return nil, nil
+	return nil
 }
 
 func (s *MfaChallengeService) Send(method constants.MfaDeliveryMethod, destination string, code string) error {

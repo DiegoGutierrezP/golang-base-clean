@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/config"
+	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/internal/infrastructure/repositories"
 	pkgdtos "msa-auth-mfa/pkg/dtos"
@@ -29,19 +30,19 @@ func NewMfaDeviceService(
 	}
 }
 
-func (s *MfaDeviceService) ValidateDevice(deviceId string, userId int64) (bool, *entities.UserDevice, error) {
+func (s *MfaDeviceService) ValidateDevice(deviceId string, userId int64) (*entities.UserDevice, bool, error) {
 	device, err := s.userDeviceRepository.FindByDeviceAndUserId(deviceId, userId)
 
 	if err != nil {
-		return false, nil, appErrors.NewInternalException("Error al buscar al usuario en nuestra bd ", "", err)
+		return nil, false, appErrors.NewInternalException("Error el dispositivo en nuestra bd ", "", err)
 	}
 
 	if device == nil {
-		return false, nil, appErrors.NewBadRequestException("DeviceId invalido", "", err)
+		return nil, false, appErrors.NewBadRequestException("Device no existe", "", err)
 	}
 
 	if device.Status != 1 {
-		return false, nil, appErrors.NewBadRequestException("DeviceId invalido: estado incorrecto", "", err)
+		return nil, false, appErrors.NewBadRequestException("Deviceid invalido: estado incorrecto", "", err)
 	}
 
 	now := time.Now().UTC()
@@ -50,51 +51,18 @@ func (s *MfaDeviceService) ValidateDevice(deviceId string, userId int64) (bool, 
 
 		s.userDeviceRepository.MarkAsExpired(deviceId)
 
-		return false, nil, appErrors.NewBadRequestException("DeviceId invalido: estado incorrecto", "", err)
+		return nil, false, appErrors.NewBadRequestException("DeviceId invalido: estado incorrecto", "", err)
 	}
 
-	return true, device, nil
+	return device, true, nil
 }
 
-func (s *MfaDeviceService) ValidateDeviceV2(deviceId string, userId int64, data *pkgdtos.ClientDeviceInfo) (bool, *entities.UserDevice, error) {
-	device, err := s.userDeviceRepository.FindByDeviceAndUserId(deviceId, userId)
-
-	if err != nil {
-		return false, nil, appErrors.NewInternalException("Error al buscar al usuario en nuestra bd ", "", err)
-	}
-
-	if device == nil {
-		return false, nil, appErrors.NewBadRequestException("DeviceId invalido", "", err)
-	}
-
-	if device.Status != 1 {
-		return false, nil, appErrors.NewBadRequestException("DeviceId invalido: estado incorrecto", "", err)
-	}
-
-	now := time.Now().UTC()
-
-	if now.After(device.ExpiresAt) {
-
-		s.userDeviceRepository.MarkAsExpired(deviceId)
-
-		return false, nil, appErrors.NewBadRequestException("DeviceId invalido: estado incorrecto", "", err)
-	}
-
-	incomingFingerprint, _ := s.generateFingerprint(data)
-
-	if incomingFingerprint != device.DeviceFingerprint {
-		return false, device, appErrors.NewBadRequestException("Infomación del dispositivo ha cambiado", "", err)
-	}
-
-	return true, device, nil
-}
-
-func (s *MfaDeviceService) GenerateDevice(userId int64, data *pkgdtos.ClientDeviceInfo, rulesetVersion string) (*entities.UserDevice, error) {
+func (s *MfaDeviceService) RegisterDevice(userId int64, data *pkgdtos.ClientDeviceInfo, rulesetVersion string) (*entities.UserDevice, error) {
 	deviceId := uuid.New().String()
 
 	now := time.Now().UTC()
 
-	deviceFingerprint, _ := s.generateFingerprint(data)
+	deviceFingerprint, _ := s.GenerateFingerprint(data)
 
 	deviceType := utils.GetDeviceType(data.UserAgent)
 	platform := utils.GetPlatform(data.UserAgent)
@@ -110,8 +78,8 @@ func (s *MfaDeviceService) GenerateDevice(userId int64, data *pkgdtos.ClientDevi
 		IpAddress:         data.IP,
 		UserAgent:         data.UserAgent,
 		RulesetVersion:    rulesetVersion,
-		IsTrusted:         true, //default
-		Status:            1,
+		IsTrusted:         true, // default for the moment
+		Status:            constants.UserDeviceStatusActive,
 		ExpiresAt:         now.AddDate(0, 6, 0),
 		CreatedAt:         now,
 		UpdatedAt:         now,
@@ -124,6 +92,32 @@ func (s *MfaDeviceService) GenerateDevice(userId int64, data *pkgdtos.ClientDevi
 	return device, nil
 }
 
+func (s *MfaDeviceService) UpdateDeviceInfo(deviceId string, data *pkgdtos.ClientDeviceInfo) error {
+	now := time.Now().UTC()
+
+	deviceFingerprint, _ := s.GenerateFingerprint(data)
+
+	deviceType := utils.GetDeviceType(data.UserAgent)
+	platform := utils.GetPlatform(data.UserAgent)
+	os := utils.GetOperatingSystem(data.UserAgent)
+
+	device := &entities.UserDevice{
+		DeviceFingerprint: deviceFingerprint,
+		DeviceType:        deviceType,
+		Platform:          platform + " / " + os,
+		GeoLocation:       "",
+		IpAddress:         data.IP,
+		UserAgent:         data.UserAgent,
+		UpdatedAt:         now,
+	}
+
+	if err := s.userDeviceRepository.UpdateByDeviceId(deviceId, device); err != nil {
+		return appErrors.NewInternalException("Error al actualizar la información del dispositivo", "", err)
+	}
+
+	return nil
+}
+
 func (s *MfaDeviceService) UpdateLastLogin(deviceId string) error {
 	now := time.Now().UTC()
 
@@ -134,7 +128,12 @@ func (s *MfaDeviceService) UpdateLastLogin(deviceId string) error {
 	return nil
 }
 
-func (s *MfaDeviceService) generateFingerprint(info *pkgdtos.ClientDeviceInfo) (string, error) {
+func (s *MfaDeviceService) IsSimilarDevice(data *pkgdtos.ClientDeviceInfo, storedFingerprint string) bool {
+	incomingFingerprint, _ := s.GenerateFingerprint(data)
+	return incomingFingerprint == storedFingerprint
+}
+
+func (s *MfaDeviceService) GenerateFingerprint(info *pkgdtos.ClientDeviceInfo) (string, error) {
 	// Serializar el struct a JSON
 	data, err := json.Marshal(info)
 	if err != nil {

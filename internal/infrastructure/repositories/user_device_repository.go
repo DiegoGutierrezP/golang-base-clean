@@ -3,6 +3,7 @@ package repositories
 import (
 	"errors"
 	"fmt"
+	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/domain/entities"
 	"time"
 
@@ -62,13 +63,37 @@ func (r *UserDeviceRepository) MarkAsExpired(deviceId string) error {
 	now := time.Now().UTC()
 
 	updates := map[string]any{
-		"status":     2,
+		"status":     constants.UserDeviceStatusExpired,
 		"updated_at": now,
 	}
 
 	result := r.DB.Model(&entities.UserDevice{}).
 		Where("device_id = ?", deviceId).
 		Updates(updates)
+
+	if result.Error != nil {
+		return fmt.Errorf("error actualizando el registro: %w", result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+
+	return nil
+}
+
+func (r *UserDeviceRepository) UpdateByDeviceId(deviceId string, entity *entities.UserDevice) error {
+	if deviceId == "" {
+		return fmt.Errorf("challengeId no puede estar vacío")
+	}
+
+	now := time.Now().UTC()
+
+	entity.UpdatedAt = now
+
+	result := r.DB.Model(&entities.UserDevice{}).
+		Where("device_id = ?", deviceId).
+		Updates(entity)
 
 	if result.Error != nil {
 		return fmt.Errorf("error actualizando el registro: %w", result.Error)

@@ -7,17 +7,18 @@ import (
 
 type (
 	MfaChallengePayload struct {
-		ChallengeId         string                       `json:"challengeId"`
-		UserId              int64                        `json:"userId"`
-		CalimacoId          int64                        `json:"calimacoId"`
-		CalimacoSession     string                       `json:"calimacoSession"`
-		OtpHash             *string                      `json:"otpHash"`
-		DeliveryMethod      *constants.MfaDeliveryMethod `json:"deliveryMethod"`
-		DeliveryDestination *string                      `json:"deliveryDestination"`
-		DeviceId            string                       `json:"deviceId"`
-		Type                constants.ChallengeType      `json:"type"`
-		CreatedAt           time.Time                    `json:"createdAt"`
-		UpdatedAt           time.Time                    `json:"updatedAt"`
+		ChallengeId         string                      `json:"challengeId"`
+		UserId              int64                       `json:"userId"`
+		CalimacoId          int64                       `json:"calimacoId"`
+		CalimacoSession     string                      `json:"calimacoSession"`
+		OtpHash             string                      `json:"otpHash"`
+		DeliveryMethod      constants.MfaDeliveryMethod `json:"deliveryMethod"`
+		DeliveryDestination string                      `json:"deliveryDestination"`
+		DeviceId            string                      `json:"deviceId,omitempty"`
+		DeviceFingerprint   string                      `json:"deviceFingerprint,omitempty"`
+		Type                constants.ChallengeType     `json:"type"`
+		CreatedAt           time.Time                   `json:"createdAt"`
+		UpdatedAt           time.Time                   `json:"updatedAt"`
 	}
 
 	MfaTokenPayload struct {

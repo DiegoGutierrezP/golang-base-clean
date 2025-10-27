@@ -53,13 +53,27 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 		return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
 	}
 
-	isOk := utils.VerifyOTP(rq.Otp, *challenge.OtpHash, []byte(user.MfaSecret))
+	isOk := utils.VerifyOTP(rq.Otp, challenge.OtpHash, []byte(user.MfaSecret))
 
 	if !isOk {
 		return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)
 	}
 
-	uc.mfaChallengeService.Delete(rq.ChallengeId)
+	// validate device only if the challenge has value in deviceId parameter
+	// validate the verification comes from the device where the challenge was generated
+	if challenge.DeviceId != "" && (challenge.DeviceId != rq.DeviceId) {
+		return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)
+	}
+
+	if challenge.DeviceId != "" {
+		if challenge.DeviceId != rq.DeviceId {
+			return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)
+		}
+	}
+
+	if err := uc.mfaChallengeService.Delete(rq.ChallengeId); err != nil {
+		return nil, appErrors.NewInternalException("Ocurrio un error al eliminar la key en redis", "", nil)
+	}
 
 	var respData responses.UseCaseBaseResponse[any]
 	if err := uc.handleChallengeType(&respData, challenge, clientDeviceInfo); err != nil {
@@ -115,7 +129,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		}
 
 		if payload.DeviceId == "" {
-			userDevice, err := uc.mfaDeviceService.GenerateDevice(payload.UserId, clientDeviceInfo, "v1")
+			userDevice, err := uc.mfaDeviceService.RegisterDevice(payload.UserId, clientDeviceInfo, "v1")
 
 			if err != nil {
 				return err
@@ -123,7 +137,14 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 
 			payload.DeviceId = userDevice.DeviceID
 		} else {
-			// TODO: validate deviceId belongs to the device's requester challenge
+			// validate device fingerprint
+			incomingFingerprint, _ := uc.mfaDeviceService.GenerateFingerprint(clientDeviceInfo)
+			isModifiedDevice := incomingFingerprint != payload.DeviceFingerprint
+			if isModifiedDevice {
+				if err := uc.mfaDeviceService.UpdateDeviceInfo(payload.DeviceId, clientDeviceInfo); err != nil {
+					return appErrors.NewInternalException("Error al actualizar la informacion del dispositivo", "", nil)
+				}
+			}
 		}
 
 		respData.Code = appcode.MfaLoginChallengeVerified
@@ -154,7 +175,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 
 	case constants.ChallengeTypeActivateMFA:
 		err := uc.userRepository.UpdateMfaConfiguration(payload.UserId, &requests.MfaConfigurationRequest{
-			DeliveryMethod: payload.DeliveryMethod,
+			DeliveryMethod: &payload.DeliveryMethod,
 			Activate:       true,
 		})
 

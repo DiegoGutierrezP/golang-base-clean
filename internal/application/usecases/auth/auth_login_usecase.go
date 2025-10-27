@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"fmt"
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
@@ -45,14 +46,14 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	*responses.UseCaseBaseResponse[responses.AuthLoginResponse],
 	error,
 ) {
-
+	// login validation
 	calimacoUser, err := uc.validateLogin(rq.Alias, rq.Password, rq.Captcha)
 
 	if err != nil {
 		return nil, err
 	}
 
-	//verify if client exists in mfs db
+	//verify if user exists in db
 	user, err := uc.userRepository.FindByCalimacoId(calimacoUser.UserID)
 
 	if err != nil {
@@ -68,13 +69,24 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		}
 	}
 
-	// validate device id
-	isValidDevice, userDevice, _ := uc.mfaDeviceService.ValidateDevice(rq.DeviceId, user.ID)
+	// validate device
+	userDevice, isValidDevice, _ := uc.mfaDeviceService.ValidateDevice(rq.DeviceId, user.ID)
 
 	var deviceId string
-	if isValidDevice {
+	var isTrustDevice = false
+	var isModifiedDevice = false
+	if userDevice != nil {
 		deviceId = userDevice.DeviceID
+		isTrustDevice = userDevice.IsTrusted
+		// compare fingerprints
+		incomingFingerprint, _ := uc.mfaDeviceService.GenerateFingerprint(clientDeviceInfo)
+		isModifiedDevice = incomingFingerprint != userDevice.DeviceFingerprint
 	}
+
+	fmt.Printf("deviceId %s\n", deviceId)
+	fmt.Printf("isTrustDevice %t\n", isTrustDevice)
+	fmt.Printf("isValidDevice %t\n", isValidDevice)
+	fmt.Printf("isModifiedDevice %t\n", isModifiedDevice)
 
 	//TODO: go through the rules engine
 	var rulesApproved = true
@@ -97,7 +109,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	// } else if user.MfaActive && !isValidDevice {
 	// 	// TODO: ENVIA CODE
 	// } else if !user.MfaActive && isValidDevice && user.MfaSuggestion {
-	// 	// TODO: SUGERIR 2FA
+	// 	// TODO: SUGERIR MFA
 	// } else if !user.MfaActive && isValidDevice && !user.MfaSuggestion {
 	// 	// TODO: RETORNA CREDENCIALES
 	// } else if !user.MfaActive && !isValidDevice {
@@ -105,9 +117,9 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	// 	// TODO: RETORNA CREDENCIALES
 	// }
 
-	if !isValidDevice && user.MfaActive {
-		// GENERATE LOGIN CHALLENGE
-
+	// If the device has been modified or is invalid and the user's MFA is active, send a challenge.
+	// when challenge is sent, the credencials are delivered once the challenge is verified
+	if user.MfaActive && (!isValidDevice || !isTrustDevice || isModifiedDevice) {
 		challengeResp, err := uc.mfaGenerateChallengeUseCase.Execute(requests.MfaGenerateChallengeRequest{
 			Type:            constants.ChallengeTypeLogin,
 			DeliveryMethod:  user.MfaMethod,
@@ -127,26 +139,33 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 			Ttl:            challengeResp.Data.Ttl,
 		}
 	} else {
-		var loginResponse responses.AuthLoginResponse
 
-		if !user.MfaActive {
-			if isValidDevice && user.MfaSuggestion {
-				// SUGGEEST 2FA ACTIVATION
-				response.Code = appcode.MfaSuggestActivate
-				loginResponse.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
+		suggestActivateMfa := !user.MfaActive && isValidDevice && user.MfaSuggestion
+		isNewDevice := !user.MfaActive && !isValidDevice
 
-			} else if !isValidDevice {
-				// CREATE A TRUST DEVICE
-				userDevice, err = uc.mfaDeviceService.GenerateDevice(user.ID, clientDeviceInfo, "v1")
+		if suggestActivateMfa {
+			response.Code = appcode.MfaSuggestActivate
+			response.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
+		}
 
-				if err != nil {
-					return nil, err
-				}
+		if isNewDevice {
+			userDevice, err = uc.mfaDeviceService.RegisterDevice(user.ID, clientDeviceInfo, "v1")
 
-				deviceId = userDevice.DeviceID
+			if err != nil {
+				return nil, err
+			}
+
+			deviceId = userDevice.DeviceID
+		}
+
+		if isModifiedDevice {
+			// modify device
+			if err := uc.mfaDeviceService.UpdateDeviceInfo(deviceId, clientDeviceInfo); err != nil {
+				return nil, appErrors.NewInternalException("Error al actualizar la informacion del dispositivo", "", err)
 			}
 		}
 
+		// Generate acces token (for authorization, granting permission to access protected resources)
 		accessToken, err := uc.tokenSignerService.GenerateAccessToken(dtos.AuthAccessTokenPayload{
 			UserId:     user.ID,
 			CalimacoId: user.CalimacoID,
@@ -158,6 +177,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 			return nil, err
 		}
 
+		// Generate id token (contains encrypted user information)
 		idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
 			UserId:       user.ID,
 			CalimacoUser: *calimacoUser,
@@ -169,13 +189,10 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 
 		uc.mfaDeviceService.UpdateLastLogin(deviceId)
 
-		// RETORNA CREDENCIALES
-		loginResponse.DeviceId = deviceId
-		loginResponse.AccessToken = accessToken
-		loginResponse.CalimacoSession = calimacoUser.Session
-		loginResponse.IdToken = idToken
-
-		response.Data = loginResponse
+		response.Data.DeviceId = deviceId
+		response.Data.AccessToken = accessToken
+		response.Data.CalimacoSession = calimacoUser.Session
+		response.Data.IdToken = idToken
 	}
 
 	return &response, nil
@@ -230,7 +247,7 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser *dtos.CalimacoUser) (*enti
 }
 
 func (uc *AuthLoginUseCase) handleRejectedRules(
-	loginResponse *responses.UseCaseBaseResponse[responses.AuthLoginResponse],
+	response *responses.UseCaseBaseResponse[responses.AuthLoginResponse],
 	reason string,
 	user *entities.User,
 	calimacoUser *dtos.CalimacoUser,
@@ -250,9 +267,9 @@ func (uc *AuthLoginUseCase) handleRejectedRules(
 				return err
 			}
 
-			loginResponse.Code = appcode.MfaRequireActivate
-			loginResponse.Data.IdToken = idToken
-			loginResponse.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
+			response.Code = appcode.MfaRequireActivate
+			response.Data.IdToken = idToken
+			response.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
 		} else {
 			challengeResp, err := uc.mfaGenerateChallengeUseCase.Execute(requests.MfaGenerateChallengeRequest{
 				Type:            constants.ChallengeTypeLogin,
@@ -265,8 +282,8 @@ func (uc *AuthLoginUseCase) handleRejectedRules(
 				return err
 			}
 
-			loginResponse.Code = appcode.MfaChallengeCreated
-			loginResponse.Data = responses.AuthLoginResponse{
+			response.Code = appcode.MfaChallengeCreated
+			response.Data = responses.AuthLoginResponse{
 				ChallengeId:    challengeResp.Data.ChallengeId,
 				DeliveryMethod: challengeResp.Data.DeliveryMethod,
 				Destination:    challengeResp.Data.Destination,

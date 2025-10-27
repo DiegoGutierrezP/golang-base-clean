@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"fmt"
+	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/domain/entities"
 	"time"
 
@@ -24,8 +25,8 @@ func (r *ChallengeRepository) MarkChallengeVerified(challengeId string) error {
 	}
 
 	updates := map[string]any{
-		"status":     1,                // 1 = verificado
-		"updated_at": time.Now().UTC(), // marca la hora actual
+		"status":     constants.ChallengeStatusVerified, // 1 = verificado
+		"updated_at": time.Now().UTC(),                  // marca la hora actual
 	}
 
 	result := r.DB.Model(&entities.Challenge{}).

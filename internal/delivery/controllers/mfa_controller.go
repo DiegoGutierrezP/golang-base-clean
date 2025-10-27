@@ -44,6 +44,7 @@ func (ctrl *MfaController) MfaGenerateChallenge(c *gin.Context) {
 	}
 
 	request.AccessToken = utils.GetBearerToken(c)
+	request.DeviceId = c.GetHeader("x-device-id")
 
 	resp, err := ctrl.mfaGenerateChallengeUseCase.Execute(request)
 
@@ -68,6 +69,7 @@ func (ctrl *MfaController) MfaVerifyChallenge(c *gin.Context) {
 	}
 
 	clientDeviceInfo := utils.GetClientDeviceInfo(c)
+	request.DeviceId = c.GetHeader("x-device-id")
 
 	resp, err := ctrl.mfaVerifyChallengeUseCase.Execute(request, &clientDeviceInfo)
 	if err != nil {

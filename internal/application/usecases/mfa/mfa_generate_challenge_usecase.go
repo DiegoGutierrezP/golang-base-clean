@@ -40,9 +40,7 @@ func NewMfaGenerateChallengeUseCase(
 	}
 }
 
-func (uc *MfaGenerateChallengeUseCase) Execute(
-	rq requests.MfaGenerateChallengeRequest,
-) (
+func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeRequest) (
 	*responses.UseCaseBaseResponse[responses.MfaChallengeResponse],
 	error,
 ) {
@@ -85,14 +83,15 @@ func (uc *MfaGenerateChallengeUseCase) Execute(
 	now := time.Now().UTC()
 	challengePayload := dtos.MfaChallengePayload{
 		ChallengeId:         challengeId,
+		Type:                rq.Type,
 		UserId:              user.ID,
 		CalimacoId:          user.CalimacoID,
 		CalimacoSession:     rq.CalimacoSession,
-		DeliveryMethod:      &deliveryMethod,
-		DeliveryDestination: &destination,
-		Type:                rq.Type,
-		OtpHash:             &otpHash,
+		DeliveryMethod:      deliveryMethod,
+		DeliveryDestination: destination,
+		OtpHash:             otpHash,
 		DeviceId:            rq.DeviceId,
+		DeviceFingerprint:   rq.DeviceFingerprint,
 		CreatedAt:           now,
 		UpdatedAt:           now,
 	}
@@ -228,7 +227,8 @@ func (uc *MfaGenerateChallengeUseCase) registerChallenge(
 		DeliveryDestination: payload.DeliveryDestination,
 		Type:                payload.Type,
 		OtpHash:             payload.OtpHash,
-		Status:              0,
+		DeviceId:            &payload.DeviceId,
+		Status:              constants.ChallengeStatusPending,
 		ExpiresAt:           now.Add(challengeTtl),
 		CreatedAt:           now,
 		UpdatedAt:           now,
