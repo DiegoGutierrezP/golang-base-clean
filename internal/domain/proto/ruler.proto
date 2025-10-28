@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package ruler;
+
+option go_package = "internal/domain/proto/ruler;ruler";
+
+service RulerService {
+  rpc PolicyRule (PolicyRuleReq) returns (PolicyRuleRes);
+}
+
+message PolicyRuleReq {
+  string userId = 1;
+  string appName = 2;
+  string ipAddress = 3;
+}
+
+message PolicyRuleRes {
+  bool isSuccessful = 1;
+  string code = 2;
+  string message = 3;
+  string errorDetails = 4;
+  map<string, string> data = 5;
+}
