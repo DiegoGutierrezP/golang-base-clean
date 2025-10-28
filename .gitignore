@@ -18,7 +18,7 @@ vendor/
 
 # Local configuration files
 .env
-.env.*
+# .env.*
 config.local.yaml
 config.local.json
 
@@ -42,4 +42,4 @@ build/
 
 keys/
 
-config.yml
+# config.yml

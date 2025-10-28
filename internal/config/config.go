@@ -1,77 +1,78 @@
 package config
 
 import (
-	"strings"
+	"fmt"
 	"sync"
 
-	"github.com/spf13/viper"
+	"github.com/caarlos0/env/v11"
+	"github.com/joho/godotenv"
 )
 
 type (
 	Config struct {
-		Server      *Server      `mapstructure:"server"`
-		Db          *Db          `mapstructure:"db"`
-		Calimaco    *Calimaco    `mapstructure:"calimaco"`
-		Redis       *Redis       `mapstructure:"redis"`
-		RulerEngine *RulerEngine `mapstructure:"RulerEngine"`
-		Mfa         *Mfa         `mapstructure:"mfa"`
-		Intermax    *Intermax    `mapstructure:"intermax"`
-		Mail        *Mail        `mapstructure:"mail"`
+		Server      Server      `envPrefix:"SERVER_"`
+		Db          Db          `envPrefix:"DB_"`
+		Calimaco    Calimaco    `envPrefix:"CALIMACO_"`
+		Redis       Redis       `envPrefix:"REDIS_"`
+		RulerEngine RulerEngine `envPrefix:"RULERENGINE_"`
+		Mfa         Mfa         `envPrefix:"MFA_"`
+		Intermax    Intermax    `envPrefix:"INTERMAX_"`
+		Mail        Mail        `envPrefix:"MAIL_"`
 	}
 
 	Server struct {
-		Port int    `mapstructure:"port"`
-		Env  string `mapstructure:"env"`
+		Port int    `env:"PORT"`
+		Env  string `env:"ENV"`
 	}
 
 	Db struct {
-		Host     string `mapstructure:"host"`
-		Port     int    `mapstructure:"port"`
-		User     string `mapstructure:"user"`
-		Password string `mapstructure:"password"`
-		DBName   string `mapstructure:"dbname"`
-		SSLMode  string `mapstructure:"sslmode"`
+		Host     string `env:"HOST"`
+		Port     int    `env:"PORT"`
+		User     string `env:"USER"`
+		Password string `env:"PASSWORD"`
+		DBName   string `env:"DBNAME"`
+		SSLMode  string `env:"SSLMODE"`
 	}
 
 	Redis struct {
-		Host     string `mapstructure:"host"`
-		Port     int    `mapstructure:"port"`
-		Password string `mapstructure:"password"`
+		Host     string `env:"HOST"`
+		Port     int    `env:"PORT"`
+		Password string `env:"PASSWORD"`
 	}
 
 	Calimaco struct {
-		ApiUrl  string `mapstructure:"apiurl"`
-		Company string `mapstructure:"company"`
+		ApiUrl  string `env:"APIURL,required"`
+		Company string `env:"COMPANY,required"`
 	}
 
 	RulerEngine struct {
-		Host string `mapstructure:"host"`
-		Grpc int    `mapstructure:"grpc"`
+		Host string `env:"HOST"`
+		Grpc int    `env:"GRPC"`
 	}
 
 	Intermax struct {
-		ApiKey   string `mapstructure:"apikey"`
-		ApiToken string `mapstructure:"apitoken"`
+		ApiKey   string `env:"APIKEY,required"`
+		ApiToken string `env:"APITOKEN,required"`
 	}
 
 	Mail struct {
-		Host        string `mapstructure:"host"`
-		Port        int    `mapstructure:"port"`
-		Username    string `mapstructure:"username"`
-		Password    string `mapstructure:"password"`
-		FromAddress string `mapstructure:"fromaddress"`
-		FromName    string `mapstructure:"fromname"`
+		Host        string `env:"HOST,required"`
+		Port        int    `env:"PORT,required"`
+		Username    string `env:"USERNAME,required"`
+		Password    string `env:"PASSWORD,required"`
+		FromAddress string `env:"FROMADDRESS,required"`
+		FromName    string `env:"FROMNAME,required"`
 	}
 
 	Mfa struct {
-		AccessTokenSecret     string `mapstructure:"accesstokensecret"`
-		AccessTokenTTLMinutes int    `mapstructure:"accesstokenttlminutes"`
-		IdTokenSecret         string `mapstructure:"idtokensecret"`
-		IdTokenTTLMinutes     int    `mapstructure:"idtokenttlminutes"`
-		MfaTokenSecret        string `mapstructure:"mfatokensecret"`
-		MfaTokenTTLMinutes    int    `mapstructure:"mfatokenttlminutes"`
-		OtpTtlSeconds         int    `mapstructure:"otpttlseconds"`
-		OtpMaxAttempts        int    `mapstructure:"otpmaxattempts"`
+		AccessTokenSecret     string `env:"ACCESSTOKENSECRET"`
+		AccessTokenTTLMinutes int    `env:"ACCESSTOKENTTLMINUTES"`
+		IdTokenSecret         string `env:"IDTOKENSECRET"`
+		IdTokenTTLMinutes     int    `env:"IDTOKENTTLMINUTES"`
+		MfaTokenSecret        string `env:"MFATOKENSECRET"`
+		MfaTokenTTLMinutes    int    `env:"MFATOKENTTLMINUTES"`
+		OtpTtlSeconds         int    `env:"OTPTTLSECONDS"`
+		OtpMaxAttempts        int    `env:"OTPMAXATTEMPTS"`
 	}
 )
 
@@ -82,22 +83,30 @@ var (
 
 func GetConfig() Config {
 	once.Do(func() {
-		viper.SetConfigName("config")
-		viper.SetConfigType("yaml")
+		// viper.SetConfigName("config")
+		// viper.SetConfigType("yaml")
 
-		viper.AddConfigPath(".")
+		// viper.AddConfigPath(".")
 
-		viper.AutomaticEnv()
-		viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+		// viper.AutomaticEnv()
+		// viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 
-		if err := viper.ReadInConfig(); err != nil {
-			panic(err)
+		// if err := viper.ReadInConfig(); err != nil {
+		// 	panic(err)
+		// }
+
+		// if err := viper.Unmarshal(&configInstance); err != nil {
+		// 	panic(err)
+		// }
+
+		if err := godotenv.Load(); err != nil {
+			panic("Error cargando .env: " + err.Error())
 		}
 
-		if err := viper.Unmarshal(&configInstance); err != nil {
+		if err := env.Parse(&configInstance); err != nil {
 			panic(err)
 		}
 	})
-
+	fmt.Printf("%+v", configInstance)
 	return configInstance
 }
