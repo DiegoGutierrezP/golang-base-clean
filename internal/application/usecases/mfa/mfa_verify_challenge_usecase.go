@@ -61,10 +61,6 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 
 	// validate device only if the challenge has value in deviceId parameter
 	// validate the verification comes from the device where the challenge was generated
-	if challenge.DeviceId != "" && (challenge.DeviceId != rq.DeviceId) {
-		return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)
-	}
-
 	if challenge.DeviceId != "" {
 		if challenge.DeviceId != rq.DeviceId {
 			return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)

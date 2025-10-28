@@ -15,7 +15,7 @@ func main() {
 	db := database.NewDatabase(&cfg)
 	redis := cache.NewRedisCache(cfg)
 
-	prefix := "ms-mfa"
+	prefix := "mfa-core"
 
 	app.Bootstrap(app.BootstrapConfig{
 		Prefix: prefix,
