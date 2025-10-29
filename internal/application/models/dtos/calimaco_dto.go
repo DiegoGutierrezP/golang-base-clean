@@ -4,6 +4,7 @@ import (
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/domain/constants/appcode"
+	"msa-auth-mfa/pkg/utils"
 )
 
 type CalimacoUser struct {
@@ -87,14 +88,14 @@ func (cu *CalimacoUser) GetMfaDeliveryOptions() *[]MfaDeliveryOptions {
 	if cu.Mobile != "" {
 		options = append(options, MfaDeliveryOptions{
 			Method:      constants.MfaDeliveryMethodSMS,
-			Destination: cu.Mobile,
+			Destination: utils.MaskPhone(cu.Mobile),
 		})
 	}
 
 	if cu.Email != "" {
 		options = append(options, MfaDeliveryOptions{
 			Method:      constants.MfaDeliveryMethodEmail,
-			Destination: cu.Email,
+			Destination: utils.MaskEmail(cu.Email),
 		})
 	}
 
