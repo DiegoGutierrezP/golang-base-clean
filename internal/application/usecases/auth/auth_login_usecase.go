@@ -57,7 +57,11 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	user, err := uc.userRepository.FindByCalimacoId(calimacoUser.UserID)
 
 	if err != nil {
-		return nil, appErrors.NewInternalException("Error al buscar al usuario en nuestra bd ", "", err)
+		return nil, appErrors.NewInternalException(
+			"No se pudo consultar el usuario en la base de datos",
+			appcode.AuthUserQueryFailed,
+			err,
+		)
 	}
 
 	// if user doesnt exist in DB, so register it
@@ -92,9 +96,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	var rulesApproved = true
 	var rulesRejectedReason = "MFA_REQUIRED"
 
-	var response = responses.UseCaseBaseResponse[responses.AuthLoginResponse]{
-		Code: appcode.AuthSuccessLogin,
-	}
+	var response responses.UseCaseBaseResponse[responses.AuthLoginResponse]
 
 	if !rulesApproved {
 		if err := uc.handleRejectedRules(&response, rulesRejectedReason, user, calimacoUser, deviceId); err != nil {
@@ -131,7 +133,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 			return nil, err
 		}
 
-		response.Code = appcode.MfaChallengeCreated
+		response.Code = appcode.AuthPendingMfa
 		response.Data = responses.AuthLoginResponse{
 			ChallengeId:    challengeResp.Data.ChallengeId,
 			DeliveryMethod: challengeResp.Data.DeliveryMethod,
@@ -139,12 +141,13 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 			Ttl:            challengeResp.Data.Ttl,
 		}
 	} else {
+		response.Code = appcode.AuthSuccessLogin
 
 		suggestActivateMfa := !user.MfaActive && isValidDevice && user.MfaSuggestion
 		isNewDevice := !user.MfaActive && !isValidDevice
 
 		if suggestActivateMfa {
-			response.Code = appcode.MfaSuggestActivate
+			response.Code = appcode.AuthSuggestMfa
 			response.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
 		}
 
@@ -152,7 +155,11 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 			userDevice, err = uc.mfaDeviceService.RegisterDevice(user.ID, clientDeviceInfo, "v1")
 
 			if err != nil {
-				return nil, err
+				return nil, appErrors.NewInternalException(
+					"No se pudo registrar el nuevo dispositivo",
+					appcode.MfaDeviceRegistrationFailed,
+					err,
+				)
 			}
 
 			deviceId = userDevice.DeviceID
@@ -161,7 +168,12 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		if isModifiedDevice {
 			// modify device
 			if err := uc.mfaDeviceService.UpdateDeviceInfo(deviceId, clientDeviceInfo); err != nil {
-				return nil, appErrors.NewInternalException("Error al actualizar la informacion del dispositivo", "", err)
+				// return nil, appErrors.NewInternalException("Error al actualizar la informacion del dispositivo", "", err)
+				return nil, appErrors.NewInternalException(
+					"No se pudo actualizar la información del dispositivo",
+					appcode.MfaDeviceUpdateFailed,
+					err,
+				)
 			}
 		}
 
@@ -174,7 +186,12 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		})
 
 		if err != nil {
-			return nil, err
+			return nil, appErrors.NewInternalException(
+				"No se pudo generar el token de acceso",
+				appcode.AuthAccessTokenGenerationFailed,
+				err,
+			)
+
 		}
 
 		// Generate id token (contains encrypted user information)
@@ -184,7 +201,13 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		})
 
 		if err != nil {
-			return nil, err
+			// return nil, err
+			return nil, appErrors.NewInternalException(
+				"No se pudo generar el ID token",
+				appcode.AuthIdTokenGenerationFailed,
+				err,
+			)
+
 		}
 
 		uc.mfaDeviceService.UpdateLastLogin(deviceId)
@@ -255,7 +278,11 @@ func (uc *AuthLoginUseCase) handleRejectedRules(
 ) error {
 	switch reason {
 	case "LOGIN_NOT_ALLOWED":
-		return appErrors.NewUnauthorizedException("Error de reglas, no puede ingresar al login", "", nil)
+		return appErrors.NewUnauthorizedException(
+			"Acceso denegado por reglas de seguridad. El usuario no tiene permitido iniciar sesión.",
+			appcode.AuthLoginNotAllowed,
+			nil,
+		)
 	case "MFA_REQUIRED":
 		if user.MfaMethod == "" {
 			idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
@@ -264,10 +291,14 @@ func (uc *AuthLoginUseCase) handleRejectedRules(
 			})
 
 			if err != nil {
-				return err
+				return appErrors.NewInternalException(
+					"No se pudo generar el ID token para sugerir activación de MFA",
+					appcode.AuthIdTokenGenerationFailed,
+					err,
+				)
 			}
 
-			response.Code = appcode.MfaRequireActivate
+			response.Code = appcode.AuthRequireMfa
 			response.Data.IdToken = idToken
 			response.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
 		} else {
@@ -282,7 +313,7 @@ func (uc *AuthLoginUseCase) handleRejectedRules(
 				return err
 			}
 
-			response.Code = appcode.MfaChallengeCreated
+			response.Code = appcode.AuthPendingMfa
 			response.Data = responses.AuthLoginResponse{
 				ChallengeId:    challengeResp.Data.ChallengeId,
 				DeliveryMethod: challengeResp.Data.DeliveryMethod,
@@ -292,6 +323,10 @@ func (uc *AuthLoginUseCase) handleRejectedRules(
 		}
 		return nil
 	default:
-		return appErrors.NewUnauthorizedException("Rule rejected unknown", "", nil)
+		return appErrors.NewUnauthorizedException(
+			"Acceso denegado por una regla desconocida",
+			appcode.AuthRuleRejectedUnknown,
+			nil,
+		)
 	}
 }

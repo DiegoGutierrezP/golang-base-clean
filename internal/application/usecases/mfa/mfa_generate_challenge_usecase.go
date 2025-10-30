@@ -48,7 +48,7 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 	userDestinations, err := uc.validateSource(&user, rq.IdToken, rq.CalimacoSession, rq.AccessToken)
 
 	if err != nil {
-		return nil, err
+		return nil, appErrors.NewInternalException("No se pudo validar la fuente de autenticación del usuario", appcode.MfaChallengeSourceValidationFailed, nil)
 	}
 
 	// si no se envia el metodo de entrega , tomamos el metodo de entrega configurado del usuario
@@ -58,19 +58,19 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 	}
 
 	if deliveryMethod == "" {
-		return nil, appErrors.NewBadRequestException("Metodo de envio no especificado", "", nil)
+		return nil, appErrors.NewBadRequestException("No se especificó el método de entrega MFA", appcode.MfaChallengeMissingMethod, nil)
 	}
 
 	destination, ok := userDestinations[deliveryMethod]
 
 	if !ok {
-		return nil, appErrors.NewBadRequestException("Destino inválido", "", nil)
+		return nil, appErrors.NewBadRequestException("No se encontró un destino válido para el método de entrega MFA", appcode.MfaChallengeInvalidDestination, nil)
 	}
 
 	otpCode, err := utils.GenerateOTP(6)
 
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Error al generar el código otp", "", err)
+		return nil, appErrors.NewBadRequestException("No se pudo generar el código OTP", appcode.MfaChallengeOtpGenerationFailed, err)
 	}
 
 	otpHash := utils.HashOTP(otpCode, []byte(user.MfaSecret))
@@ -98,12 +98,12 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 
 	challengeTtl, err := uc.mfaChallengeService.Set(challengeId, challengePayload)
 	if err != nil {
-		return nil, appErrors.NewInternalException("Error al registrar el challenge", "", err)
+		return nil, appErrors.NewInternalException("No se pudo registrar el desafío MFA en Redis", appcode.MfaChallengeRedisSetFailed, err)
 	}
 
 	//send otp code (email, sms)
 	if err := uc.mfaChallengeService.Send(deliveryMethod, destination, otpCode); err != nil {
-		return nil, appErrors.NewInternalException("Error al enviar el OTP", "", err)
+		return nil, appErrors.NewInternalException("No se pudo enviar el código OTP", appcode.MfaChallengeSendFailed, err)
 	}
 
 	// background

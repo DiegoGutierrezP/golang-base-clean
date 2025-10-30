@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/config"
 	"msa-auth-mfa/pkg/utils"
@@ -52,7 +51,8 @@ func (s *TokenSignerService) GenerateMfaToken(payload dtos.MfaTokenPayload) (str
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	tokenString, err := token.SignedString(s.mfaTokenSecret)
 	if err != nil {
-		return "", appErrors.NewInternalException("no se pudo generar el token MFA", "", err)
+		// return "", appErrors.NewInternalException("no se pudo generar el token MFA", "", err)
+		return "", fmt.Errorf("no se pudo generar el token MFA: %w", err)
 	}
 
 	return tokenString, nil
@@ -61,21 +61,25 @@ func (s *TokenSignerService) GenerateMfaToken(payload dtos.MfaTokenPayload) (str
 func (s *TokenSignerService) ValidateMfaToken(tokenString string) (*dtos.MfaTokenPayload, error) {
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, appErrors.NewInternalException("firma inválida en el token MFA", "", nil)
+			// return nil, appErrors.NewInternalException("firma inválida en el token MFA", "", nil)
+			return nil, fmt.Errorf("firma inválida en el token MFA: %w", nil)
 		}
 		return s.mfaTokenSecret, nil
 	})
 
 	if err != nil {
 		if errors.Is(err, jwt.ErrTokenExpired) {
-			return nil, appErrors.NewUnauthorizedException("el token MFA ha expirado", "", nil)
+			// return nil, appErrors.NewUnauthorizedException("el token MFA ha expirado", "", nil)
+			return nil, fmt.Errorf("el token MFA ha expirado: %w", nil)
 		}
-		return nil, appErrors.NewInternalException("fallo al validar el token MFA", "", nil)
+		// return nil, appErrors.NewInternalException("fallo al validar el token MFA", "", nil)
+		return nil, fmt.Errorf("fallo al validar el token MFA: %w", nil)
 	}
 
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok || !token.Valid {
-		return nil, appErrors.NewInternalException("os datos del token MFA no son válidos", "", nil)
+		// return nil, appErrors.NewInternalException("os datos del token MFA no son válidos", "", nil)
+		return nil, fmt.Errorf("los datos del token MFA no son válidos: %w", nil)
 	}
 
 	return &dtos.MfaTokenPayload{
@@ -103,7 +107,8 @@ func (s *TokenSignerService) GenerateAccessToken(payload dtos.AuthAccessTokenPay
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	tokenString, err := token.SignedString(s.accessTokenSecret)
 	if err != nil {
-		return "", appErrors.NewInternalException("no se pudo generar el accessToken", "", err)
+		// return "", appErrors.NewInternalException("no se pudo generar el accessToken", "", err)
+		return "", fmt.Errorf("no se pudo generar el accessToken: %w", err)
 	}
 
 	return tokenString, nil
@@ -112,21 +117,25 @@ func (s *TokenSignerService) GenerateAccessToken(payload dtos.AuthAccessTokenPay
 func (s *TokenSignerService) ValidateAccessToken(tokenString string) (*dtos.AuthAccessTokenPayload, error) {
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, appErrors.NewInternalException("firma inválida del accessToken", "", nil)
+			// return nil, appErrors.NewInternalException("firma inválida del accessToken", "", nil)
+			return nil, fmt.Errorf("firma inválida del accessToken: %w", nil)
 		}
 		return s.accessTokenSecret, nil
 	})
 
 	if err != nil {
 		if errors.Is(err, jwt.ErrTokenExpired) {
-			return nil, appErrors.NewUnauthorizedException("el accessToken ha expirado", "", nil)
+			// return nil, appErrors.NewUnauthorizedException("el accessToken ha expirado", "", nil)
+			return nil, fmt.Errorf("el accessToken ha expirado: %w", err)
 		}
-		return nil, appErrors.NewInternalException("fallo al validar el accessToken", "", nil)
+		// return nil, appErrors.NewInternalException("fallo al validar el accessToken", "", nil)
+		return nil, fmt.Errorf("fallo al validar el accessToken: %w", nil)
 	}
 
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok || !token.Valid {
-		return nil, appErrors.NewInternalException("los datos del accessToken no son válidos", "", nil)
+		// return nil, appErrors.NewInternalException("los datos del accessToken no son válidos", "", nil)
+		return nil, fmt.Errorf("los datos del accessToken no son válidos: %w", nil)
 	}
 
 	return &dtos.AuthAccessTokenPayload{
@@ -148,7 +157,8 @@ func (s *TokenSignerService) GenerateIdToken(payload dtos.AuthIdTokenPayload) (s
 	userMap, err := utils.StructToMapJSON(payload.CalimacoUser)
 
 	if err != nil {
-		return "", appErrors.NewInternalException("no se pudo generar el ID Token", "", err)
+		// return "", appErrors.NewInternalException("no se pudo generar el ID Token", "", err)
+		return "", fmt.Errorf("no se pudo generar el ID Token: %w", err)
 	}
 
 	// Creamos los claims con la propiedad "calimacoUser"
@@ -165,7 +175,8 @@ func (s *TokenSignerService) GenerateIdToken(payload dtos.AuthIdTokenPayload) (s
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	tokenString, err := token.SignedString(s.idTokenSecret)
 	if err != nil {
-		return "", appErrors.NewInternalException("no se pudo generar el ID Token", "", err)
+		// return "", appErrors.NewInternalException("no se pudo generar el ID Token", "", err)
+		return "", fmt.Errorf("no se pudo generar el ID Token: %w", err)
 	}
 
 	return tokenString, nil
@@ -176,44 +187,51 @@ func (s *TokenSignerService) ValidateIdToken(tokenString string) (*dtos.AuthIdTo
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
 		// Validamos que el método de firma sea HS256
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("método de firma inesperado: %v", token.Header["alg"])
+			// return nil, fmt.Errorf("método de firma inesperado: %v", token.Header["alg"])
+			return nil, fmt.Errorf("método de firma inesperado: %w", nil)
 		}
 		return s.idTokenSecret, nil
 	})
 
 	if err != nil || !token.Valid {
-		return nil, appErrors.NewUnauthorizedException("token inválido o expirado", "", err)
+		// return nil, appErrors.NewUnauthorizedException("token inválido o expirado", "", err)
+		return nil, fmt.Errorf("token inválido o expirado: %w", err)
 	}
 
 	// Extraemos los claims
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
-		return nil, appErrors.NewInternalException("no se pudieron leer los claims del token", "", nil)
+		// return nil, appErrors.NewInternalException("no se pudieron leer los claims del token", "", nil)
+		return nil, fmt.Errorf("no se pudieron leer los claims del token: %w", nil)
 	}
 
 	// Extraer userId desde "sub"
 	userIdFloat, ok := claims["sub"].(float64)
 	if !ok {
-		return nil, appErrors.NewInternalException("el token no contiene un sub válido", "", nil)
+		// return nil, appErrors.NewInternalException("el token no contiene un sub válido", "", nil)
+		return nil, fmt.Errorf("el token no contiene un sub válido: %w", nil)
 	}
 	userId := int64(userIdFloat)
 
 	// Extraemos el objeto calimacoUser
 	userDataRaw, ok := claims["calimacoUser"]
 	if !ok {
-		return nil, appErrors.NewInternalException("el token no contiene datos de usuario", "", nil)
+		// return nil, appErrors.NewInternalException("el token no contiene datos de usuario", "", nil)
+		return nil, fmt.Errorf("el token no contiene datos de usuario: %w", nil)
 	}
 
 	// Convertimos el objeto a JSON y luego a la estructura
 	userDataBytes, err := json.Marshal(userDataRaw)
 	if err != nil {
-		return nil, appErrors.NewInternalException("error al serializar datos de usuario", "", err)
+		// return nil, appErrors.NewInternalException("error al serializar datos de usuario", "", err)
+		return nil, fmt.Errorf("error al serializar datos de usuario: %w", err)
 	}
 
 	var user dtos.CalimacoUser
 	err = json.Unmarshal(userDataBytes, &user)
 	if err != nil {
-		return nil, appErrors.NewInternalException("error al deserializar datos de usuario", "", err)
+		// return nil, appErrors.NewInternalException("error al deserializar datos de usuario", "", err)
+		return nil, fmt.Errorf("error al deserializar datos de usuario: %w", err)
 	}
 
 	return &dtos.AuthIdTokenPayload{
