@@ -4,7 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	appErrors "msa-auth-mfa/internal/application/errors"
+	"fmt"
 	"msa-auth-mfa/internal/config"
 	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/domain/entities"
@@ -34,15 +34,18 @@ func (s *MfaDeviceService) ValidateDevice(deviceId string, userId int64) (*entit
 	device, err := s.userDeviceRepository.FindByDeviceAndUserId(deviceId, userId)
 
 	if err != nil {
-		return nil, false, appErrors.NewInternalException("Error el dispositivo en nuestra bd ", "", err)
+		// return nil, false, appErrors.NewInternalException("No se pudo consultar el dispositivo en la base de datos", appcode.MfaDeviceQueryFailed, err)
+		return nil, false, fmt.Errorf("no se pudo consultar el dispositivo en la base de datos: %w", err)
 	}
 
 	if device == nil {
-		return nil, false, appErrors.NewBadRequestException("Device no existe", "", err)
+		// return nil, false, appErrors.NewBadRequestException("El dispositivo no está registrado para este usuario", appcode.MfaDeviceNotFound, err)
+		return nil, false, fmt.Errorf("el dispositivo no está registrado para este usuario: %w", err)
 	}
 
 	if device.Status != 1 {
-		return nil, false, appErrors.NewBadRequestException("Deviceid invalido: estado incorrecto", "", err)
+		// return nil, false, appErrors.NewBadRequestException("El dispositivo no está activo o tiene un estado inválido", appcode.MfaDeviceInvalidStatus, err)
+		return nil, false, fmt.Errorf("el dispositivo no está activo o tiene un estado inválido: %w", err)
 	}
 
 	now := time.Now().UTC()
@@ -51,7 +54,8 @@ func (s *MfaDeviceService) ValidateDevice(deviceId string, userId int64) (*entit
 
 		s.userDeviceRepository.MarkAsExpired(deviceId)
 
-		return nil, false, appErrors.NewBadRequestException("DeviceId invalido: estado incorrecto", "", err)
+		// return nil, false, appErrors.NewBadRequestException("El dispositivo ha expirado", appcode.MfaDeviceExpired, err)
+		return nil, false, fmt.Errorf("el dispositivo ha expirado: %w", err)
 	}
 
 	return device, true, nil
@@ -86,7 +90,8 @@ func (s *MfaDeviceService) RegisterDevice(userId int64, data *pkgdtos.ClientDevi
 	}
 
 	if err := s.userDeviceRepository.Create(device); err != nil {
-		return nil, appErrors.NewInternalException("Error al registrar el dispositivo", "", err)
+		// return nil, appErrors.NewInternalException("No se pudo registrar el dispositivo en nuestra base de datos", appcode.MfaDeviceInsertFailed, err)
+		return nil, fmt.Errorf("no se pudo registrar el dispositivo en nuestra base de datos: %w", err)
 	}
 
 	return device, nil
@@ -112,7 +117,8 @@ func (s *MfaDeviceService) UpdateDeviceInfo(deviceId string, data *pkgdtos.Clien
 	}
 
 	if err := s.userDeviceRepository.UpdateByDeviceId(deviceId, device); err != nil {
-		return appErrors.NewInternalException("Error al actualizar la información del dispositivo", "", err)
+		// return appErrors.NewInternalException("No se pudo actualizar el dispositivo en nuestra base de datos", appcode.MfaDeviceUpdateFailed, err)
+		return fmt.Errorf("no se pudo actualizar el dispositivo en nuestra base de datos: %w", err)
 	}
 
 	return nil
@@ -122,7 +128,8 @@ func (s *MfaDeviceService) UpdateLastLogin(deviceId string) error {
 	now := time.Now().UTC()
 
 	if err := s.userDeviceRepository.UpdateLastLoginAt(deviceId, now); err != nil {
-		return appErrors.NewInternalException("Error al actualizar el dispositivo", "", err)
+		// return appErrors.NewInternalException("No se pudo actualizar la fecha de último acceso del dispositivo", appcode.MfaDeviceUpdateFailed, err)
+		return fmt.Errorf("no se pudo actualizar la fecha de último acceso del dispositivo %w", err)
 	}
 
 	return nil

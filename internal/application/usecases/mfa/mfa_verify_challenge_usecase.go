@@ -44,31 +44,56 @@ func NewMfaVerifyChallengeUseCase(
 func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeRequest, clientDeviceInfo *pkgdtos.ClientDeviceInfo) (*responses.UseCaseBaseResponse[any], error) {
 	challenge, err := uc.mfaChallengeService.Get(rq.ChallengeId)
 	if err != nil {
-		return nil, err
+		return nil, appErrors.NewBadRequestException(
+			"No se pudo obtener el desafío MFA",
+			appcode.MfaChallengeNotFound,
+			err,
+		)
+
 	}
 
 	user, err := uc.userRepository.FindById(challenge.UserId)
 
 	if err != nil {
-		return nil, appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+
+		return nil, appErrors.NewInternalException(
+			"No se pudo obtener la información del usuario",
+			appcode.MfaUserQueryFailed,
+			err,
+		)
+
 	}
 
 	isOk := utils.VerifyOTP(rq.Otp, challenge.OtpHash, []byte(user.MfaSecret))
 
 	if !isOk {
-		return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)
+		return nil, appErrors.NewUnauthorizedException(
+			"El código OTP es inválido",
+			appcode.MfaOtpInvalid,
+			nil,
+		)
 	}
 
 	// validate device only if the challenge has value in deviceId parameter
 	// validate the verification comes from the device where the challenge was generated
 	if challenge.DeviceId != "" {
 		if challenge.DeviceId != rq.DeviceId {
-			return nil, appErrors.NewUnauthorizedException("Invalid OTP", "", nil)
+			return nil, appErrors.NewUnauthorizedException(
+				"El dispositivo no coincide con el que generó el desafío",
+				appcode.MfaDeviceMismatch,
+				nil,
+			)
+
 		}
 	}
 
 	if err := uc.mfaChallengeService.Delete(rq.ChallengeId); err != nil {
-		return nil, appErrors.NewInternalException("Ocurrio un error al eliminar la key en redis", "", nil)
+		return nil, appErrors.NewInternalException(
+			"No se pudo eliminar el desafío MFA en Redis",
+			appcode.MfaChallengeDeleteFailed,
+			err,
+		)
+
 	}
 
 	var respData responses.UseCaseBaseResponse[any]
@@ -93,7 +118,12 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		calimacoResponse, err := uc.calimacoGateway.ValidateSession(payload.CalimacoSession)
 
 		if err != nil {
-			return appErrors.NewBadRequestException("Ocurrio al obtener el usuario", "", err)
+			return appErrors.NewInternalException(
+				"No se pudo validar la sesión con Calimaco",
+				"",
+				err,
+			)
+
 		}
 
 		if !calimacoResponse.IsSuccess() {
@@ -112,7 +142,13 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		})
 
 		if err != nil {
-			return err
+
+			return appErrors.NewInternalException(
+				"No se pudo generar el token de acceso",
+				"",
+				err,
+			)
+
 		}
 
 		idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
@@ -121,7 +157,13 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		})
 
 		if err != nil {
-			return err
+
+			return appErrors.NewInternalException(
+				"No se pudo generar el ID token",
+				"",
+				err,
+			)
+
 		}
 
 		if payload.DeviceId == "" {
@@ -161,7 +203,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		})
 
 		if err != nil {
-			return appErrors.NewInternalException("Error al generar el token", "", err)
+			return appErrors.NewInternalException("No se pudo generar el token MFA", "", err)
 		}
 
 		respData.Code = appcode.MfaAuthorizationChallengeVerified
@@ -176,7 +218,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		})
 
 		if err != nil {
-			return appErrors.NewInternalException("Error al configurar la activación del MFA", "", err)
+			return appErrors.NewInternalException("No se pudo activar la configuración MFA del usuario", "", err)
 		}
 
 		respData.Code = appcode.MfaActivateChallengeVerified
