@@ -20,6 +20,6 @@ COPY .env .env
 
 USER 1000
 
-EXPOSE 8080
+EXPOSE 3090
 
 ENTRYPOINT ["/app/app"]
