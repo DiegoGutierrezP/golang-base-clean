@@ -15,26 +15,23 @@ import (
 )
 
 type MfaController struct {
-	mfaGenerateChallengeUseCase     *mfa.MfaGenerateChallengeUseCase
-	mfaVerifyChallengeUseCase       *mfa.MfaVerifyChallengeUseCase
-	mfaValidateAuthorizationUseCase *mfa.MfaValidateAuthorizationUseCase
-	mfaConfigurationUseCase         *mfa.MfaAConfigurationUseCase
-	mfaDeviceTrustUseCase           *mfa.MfaDeviceTrustUseCase
+	mfaGenerateChallengeUseCase *mfa.MfaGenerateChallengeUseCase
+	mfaVerifyChallengeUseCase   *mfa.MfaVerifyChallengeUseCase
+	mfaConfigurationUseCase     *mfa.MfaAConfigurationUseCase
+	mfaDeviceTrustUseCase       *mfa.MfaDeviceTrustUseCase
 }
 
 func NewMfaController(
 	mfaGenerateChallengeUseCase *mfa.MfaGenerateChallengeUseCase,
 	mfaVerifyChallengeUseCase *mfa.MfaVerifyChallengeUseCase,
-	mfaValidateAuthorizationUseCase *mfa.MfaValidateAuthorizationUseCase,
 	mfaConfigurationUseCase *mfa.MfaAConfigurationUseCase,
 	mfaDeviceTrustUseCase *mfa.MfaDeviceTrustUseCase,
 ) *MfaController {
 	return &MfaController{
-		mfaGenerateChallengeUseCase:     mfaGenerateChallengeUseCase,
-		mfaVerifyChallengeUseCase:       mfaVerifyChallengeUseCase,
-		mfaValidateAuthorizationUseCase: mfaValidateAuthorizationUseCase,
-		mfaConfigurationUseCase:         mfaConfigurationUseCase,
-		mfaDeviceTrustUseCase:           mfaDeviceTrustUseCase,
+		mfaGenerateChallengeUseCase: mfaGenerateChallengeUseCase,
+		mfaVerifyChallengeUseCase:   mfaVerifyChallengeUseCase,
+		mfaConfigurationUseCase:     mfaConfigurationUseCase,
+		mfaDeviceTrustUseCase:       mfaDeviceTrustUseCase,
 	}
 }
 
@@ -117,23 +114,17 @@ func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 }
 
 func (ctrl *MfaController) MfaValidateAuthorization(c *gin.Context) {
-	mfaAuthorizationToken := c.GetHeader("x-mfa-authorization")
-
-	if mfaAuthorizationToken == "" {
-		c.Error(appErrors.NewUnauthorizedException("MFA Authorization token es requerido", "", nil))
+	payload, exists := c.Get("mfaAuth")
+	if !exists {
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
 		return
 	}
 
-	resp, err := ctrl.mfaValidateAuthorizationUseCase.Execute(mfaAuthorizationToken)
-	if err != nil {
-		c.Error(err)
-		return
-	}
+	data := payload.(*dtos.MfaTokenPayload)
 
 	c.JSON(http.StatusOK, responses.ApiResponse{
-		Code:    resp.Code,
-		Message: resp.Message,
-		Data:    resp.Data,
+		Code: "",
+		Data: data,
 	})
 }
 
