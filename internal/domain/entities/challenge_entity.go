@@ -24,5 +24,5 @@ type Challenge struct {
 
 // TableName sobrescribe el nombre por defecto de la tabla
 func (Challenge) TableName() string {
-	return "challenges"
+	return "sch_auth.challenges"
 }

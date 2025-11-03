@@ -19,6 +19,7 @@ type MfaController struct {
 	mfaVerifyChallengeUseCase       *mfa.MfaVerifyChallengeUseCase
 	mfaValidateAuthorizationUseCase *mfa.MfaValidateAuthorizationUseCase
 	mfaConfigurationUseCase         *mfa.MfaAConfigurationUseCase
+	mfaDeviceTrustUseCase           *mfa.MfaDeviceTrustUseCase
 }
 
 func NewMfaController(
@@ -26,12 +27,14 @@ func NewMfaController(
 	mfaVerifyChallengeUseCase *mfa.MfaVerifyChallengeUseCase,
 	mfaValidateAuthorizationUseCase *mfa.MfaValidateAuthorizationUseCase,
 	mfaConfigurationUseCase *mfa.MfaAConfigurationUseCase,
+	mfaDeviceTrustUseCase *mfa.MfaDeviceTrustUseCase,
 ) *MfaController {
 	return &MfaController{
 		mfaGenerateChallengeUseCase:     mfaGenerateChallengeUseCase,
 		mfaVerifyChallengeUseCase:       mfaVerifyChallengeUseCase,
 		mfaValidateAuthorizationUseCase: mfaValidateAuthorizationUseCase,
 		mfaConfigurationUseCase:         mfaConfigurationUseCase,
+		mfaDeviceTrustUseCase:           mfaDeviceTrustUseCase,
 	}
 }
 
@@ -131,5 +134,33 @@ func (ctrl *MfaController) MfaValidateAuthorization(c *gin.Context) {
 		Code:    resp.Code,
 		Message: resp.Message,
 		Data:    resp.Data,
+	})
+}
+
+func (ctrl *MfaController) MfaDevicesTrust(c *gin.Context) {
+	var request requests.MfaDeviceTrustRequest
+
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.Error(appErrors.NewRequestValidationException(err))
+		return
+	}
+
+	userPayload, exists := c.Get("user")
+	if !exists {
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
+		return
+	}
+
+	user := userPayload.(*dtos.AuthAccessTokenPayload)
+
+	err := ctrl.mfaDeviceTrustUseCase.Execute(&request, user.UserId)
+
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, responses.ApiResponse{
+		Message: "MFA dispositivo actualizado correctamente",
 	})
 }

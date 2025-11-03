@@ -27,5 +27,5 @@ type UserDevice struct {
 }
 
 func (UserDevice) TableName() string {
-	return "user_devices"
+	return "sch_auth.user_devices"
 }
