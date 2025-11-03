@@ -3,7 +3,9 @@ package config
 import (
 	"log"
 	"strings"
+	"time"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
 
@@ -26,7 +28,19 @@ func NewGinServer(conf Config) *gin.Engine {
 		log.Fatalf("error configurando trusted proxies: %v", err)
 	}
 
+	// Middleware de recuperación ante pánico
 	routerApp.Use(gin.Recovery())
+
+	// Middleware de CORS
+	routerApp.Use(cors.New(cors.Config{
+		AllowOrigins:     []string{"*"},
+		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
+		AllowHeaders:     []string{"*"}, // Permitir todos los headers
+		ExposeHeaders:    []string{"Content-Length"},
+		AllowCredentials: true,
+		MaxAge:           12 * time.Hour,
+	}))
+
 	log.Printf("\033[32mGin está corriendo en modo: %s", gin.Mode())
 	return routerApp
 }
