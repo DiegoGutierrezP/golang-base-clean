@@ -1,23 +1,25 @@
-# Usa una imagen base de Go
-FROM golang:1.25.1-alpine
+FROM golang:1.25 AS builder
 
-# Establece el directorio de trabajo dentro del contenedor
-WORKDIR /var/www/html
-
-# Copia los archivos del proyecto al contenedor
-COPY . .
-
-# Verifica los archivos generados
-RUN ls -la /var/www/html
-
-# Descarga las dependencias del proyecto
+WORKDIR /src
+COPY go.mod go.sum ./
 RUN go mod download
 
-# Compila la aplicación
-RUN go build -o app ./cmd/app
-RUN chmod +x app
-# Expone el puerto 8080
+COPY . .
+
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64
+RUN go build -ldflags="-s -w" -o /app/app ./cmd/app
+
+FROM alpine:3.20
+
+RUN apk add --no-cache curl
+
+WORKDIR /app
+
+COPY --from=builder /app/app .
+COPY .env .env
+
+USER 1000
+
 EXPOSE 3090
 
-# Comando por defecto para ejecutar la aplicación
-CMD ["./app"]
+ENTRYPOINT ["/app/app"]
