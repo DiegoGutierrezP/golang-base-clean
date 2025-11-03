@@ -5,10 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"msa-auth-mfa/internal/config"
 	"net/http"
 	"time"
-
-	"msa-auth-mfa/internal/config"
 )
 
 // IntermaxService maneja la comunicación con el servicio externo de SMS (Intermax/iTexting).
