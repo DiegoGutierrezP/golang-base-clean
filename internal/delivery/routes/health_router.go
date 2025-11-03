@@ -19,7 +19,7 @@ func (r *HealthRouter) Setup() {
 }
 
 func (r *HealthRouter) registerRoutes() {
-	r.Router.GET("/", func(c *gin.Context) {
+	r.Router.GET("", func(c *gin.Context) {
 		c.JSON(200, gin.H{
 			"message": "oka",
 		})
