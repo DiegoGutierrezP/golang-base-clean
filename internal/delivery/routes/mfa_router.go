@@ -51,9 +51,10 @@ func (r *MfaRouter) Setup() {
 	mfaVerifyChallengeUseCase := mfa.NewMfaVerifyChallengeUseCase(calimacoGateway, tokenSignerService, mfaChallengeService, mfaDeviceService, userRepository, challengeRepository)
 	mfaValidateAuthorizationUseCase := mfa.NewMfaValidateAuthorizationUseCase(tokenSignerService)
 	mfaConfigurationUseCase := mfa.NewMfaAConfigurationUseCase(calimacoGateway, userRepository)
+	mfaDeviceTrustUseCase := mfa.NewMfaDeviceTrustUseCase(userDeviceRepository, userRepository)
 
 	// Controllers
-	mfaController := controllers.NewMfaController(mfaGenerateChallengeUseCase, mfaVerifyChallengeUseCase, mfaValidateAuthorizationUseCase, mfaConfigurationUseCase)
+	mfaController := controllers.NewMfaController(mfaGenerateChallengeUseCase, mfaVerifyChallengeUseCase, mfaValidateAuthorizationUseCase, mfaConfigurationUseCase, mfaDeviceTrustUseCase)
 
 	r.registerRoutes(mfaController, tokenSignerService)
 }
@@ -68,6 +69,9 @@ func (r *MfaRouter) registerRoutes(mfaController *controllers.MfaController, tok
 	// endpoints
 	r.Router.POST("/challenge", mfaController.MfaGenerateChallenge)
 	r.Router.POST("/challenge/verify", mfaController.MfaVerifyChallenge)
+
 	r.Router.PATCH("/configuration", authMiddleware, mfaController.MfaConfiguration)
+	r.Router.PATCH("/devices/trusted", authMiddleware, mfaController.MfaDevicesTrust)
+
 	r.Router.POST("/validate-authorization", mfaController.MfaValidateAuthorization)
 }
