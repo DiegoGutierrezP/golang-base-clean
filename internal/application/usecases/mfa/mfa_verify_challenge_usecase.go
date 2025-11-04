@@ -212,9 +212,10 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		}
 
 	case constants.ChallengeTypeActivateMFA:
+		isActivated := true
 		err := uc.userRepository.UpdateMfaConfiguration(payload.UserId, &requests.MfaConfigurationRequest{
 			DeliveryMethod: &payload.DeliveryMethod,
-			Activate:       true,
+			Activate:       &isActivated,
 		})
 
 		if err != nil {

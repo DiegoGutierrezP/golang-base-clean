@@ -1,7 +1,6 @@
 package config
 
 import (
-	"fmt"
 	"sync"
 
 	"github.com/caarlos0/env/v11"
@@ -107,6 +106,6 @@ func GetConfig() Config {
 			panic(err)
 		}
 	})
-	fmt.Printf("%+v", configInstance)
+	// fmt.Printf("%+v", configInstance)
 	return configInstance
 }

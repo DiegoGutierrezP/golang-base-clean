@@ -26,7 +26,7 @@ func MfaChallengeTypeValidator(fl validator.FieldLevel) bool {
 func MfaConfigurationRequestValidator(sl validator.StructLevel) {
 	req := sl.Current().Interface().(requests.MfaConfigurationRequest)
 
-	if req.Activate && req.DeliveryMethod == nil {
+	if req.Activate != nil && *req.Activate && req.DeliveryMethod == nil {
 		sl.ReportError(
 			req.DeliveryMethod,
 			"DeliveryMethod",

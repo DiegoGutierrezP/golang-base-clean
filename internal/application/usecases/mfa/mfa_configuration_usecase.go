@@ -35,7 +35,9 @@ func (uc *MfaAConfigurationUseCase) Execute(rq *requests.MfaConfigurationRequest
 		return appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 	}
 
-	user.MfaActive = rq.Activate
+	if rq.Activate != nil {
+		user.MfaActive = *rq.Activate
+	}
 	if rq.SuggestActivation != nil {
 		user.MfaSuggestion = *rq.SuggestActivation
 	}

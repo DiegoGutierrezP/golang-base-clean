@@ -24,7 +24,7 @@ type (
 	}
 
 	MfaConfigurationRequest struct {
-		Activate          bool                         `json:"activate" binding:"required"`                            // requerido
+		Activate          *bool                        `json:"activate"`                                               // requerido
 		SuggestActivation *bool                        `json:"suggestActivation"`                                      // opcional
 		DeliveryMethod    *constants.MfaDeliveryMethod `json:"deliveryMethod" binding:"omitempty,mfa_delivery_method"` // opcional
 
@@ -32,6 +32,6 @@ type (
 
 	MfaDeviceTrustRequest struct {
 		DeviceId string `json:"deviceId" binding:"required"`
-		Trusted  bool   `json:"trusted" binding:"required"`
+		Trusted  *bool  `json:"trusted" binding:"required"`
 	}
 )
