@@ -94,7 +94,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 
 	//TODO: go through the rules engine
 	var rulesApproved = true
-	var rulesRejectedReason = "MFA_REQUIRED"
+	var rulesRejectedReason = "LOGIN_NOT_ALLOWED"
 
 	var response responses.UseCaseBaseResponse[responses.AuthLoginResponse]
 

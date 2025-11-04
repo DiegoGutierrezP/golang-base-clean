@@ -109,12 +109,20 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 	// background
 	go uc.registerChallenge(challengePayload, challengeTtl)
 
+	var destinationMasked string
+	switch deliveryMethod {
+	case constants.MfaDeliveryMethodSMS:
+		destinationMasked = utils.MaskPhone(destination)
+	case constants.MfaDeliveryMethodEmail:
+		destinationMasked = utils.MaskEmail(destination)
+	}
+
 	response := responses.UseCaseBaseResponse[responses.MfaChallengeResponse]{
 		Code: appcode.MfaChallengeCreated,
 		Data: responses.MfaChallengeResponse{
 			ChallengeId:    challengeId,
 			DeliveryMethod: deliveryMethod,
-			Destination:    destination,
+			Destination:    destinationMasked,
 			Ttl:            int(challengeTtl.Seconds()),
 		},
 	}

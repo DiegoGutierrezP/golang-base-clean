@@ -44,7 +44,11 @@ func (uc *MfaDeviceTrustUseCase) Execute(rq *requests.MfaDeviceTrustRequest, use
 		return appErrors.NewBadRequestException("Dispositivo no encontrado para el usuario", "", nil)
 	}
 
-	device.IsTrusted = rq.Trusted
+	isTrusted := false
+	if rq.Trusted != nil {
+		isTrusted = *rq.Trusted
+	}
+	device.IsTrusted = isTrusted
 
 	if err := uc.userDeviceRepository.Update(device); err != nil {
 		return appErrors.NewInternalException("Ocurrio un error al actualizar el estado de confianza del dispositivo", "", err)

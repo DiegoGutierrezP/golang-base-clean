@@ -118,11 +118,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		calimacoResponse, err := uc.calimacoGateway.ValidateSession(payload.CalimacoSession)
 
 		if err != nil {
-			return appErrors.NewInternalException(
-				"No se pudo validar la sesión con Calimaco",
-				"",
-				err,
-			)
+			return appErrors.NewInternalException("Error al llamar la api calimaco ", appcode.CalimacoApiFailed, err)
 
 		}
 
@@ -145,7 +141,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 
 			return appErrors.NewInternalException(
 				"No se pudo generar el token de acceso",
-				"",
+				appcode.AuthAccessTokenGenerationFailed,
 				err,
 			)
 
@@ -160,7 +156,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 
 			return appErrors.NewInternalException(
 				"No se pudo generar el ID token",
-				"",
+				appcode.AuthIdTokenGenerationFailed,
 				err,
 			)
 
@@ -170,7 +166,11 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 			userDevice, err := uc.mfaDeviceService.RegisterDevice(payload.UserId, clientDeviceInfo, "v1")
 
 			if err != nil {
-				return err
+				return appErrors.NewInternalException(
+					"No se pudo registrar el nuevo dispositivo",
+					appcode.MfaDeviceRegistrationFailed,
+					err,
+				)
 			}
 
 			payload.DeviceId = userDevice.DeviceID
@@ -212,9 +212,10 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		}
 
 	case constants.ChallengeTypeActivateMFA:
+		isActivated := true
 		err := uc.userRepository.UpdateMfaConfiguration(payload.UserId, &requests.MfaConfigurationRequest{
 			DeliveryMethod: &payload.DeliveryMethod,
-			Activate:       true,
+			Activate:       &isActivated,
 		})
 
 		if err != nil {
