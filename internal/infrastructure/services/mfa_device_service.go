@@ -30,6 +30,22 @@ func NewMfaDeviceService(
 	}
 }
 
+func (s *MfaDeviceService) FindUserDevice(deviceId string, userId int64) (*entities.UserDevice, error) {
+	device, err := s.userDeviceRepository.FindByDeviceAndUserId(deviceId, userId)
+
+	if err != nil {
+		// return nil, false, appErrors.NewInternalException("No se pudo consultar el dispositivo en la base de datos", appcode.MfaDeviceQueryFailed, err)
+		return nil, fmt.Errorf("no se pudo consultar el dispositivo en la base de datos: %w", err)
+	}
+
+	if device == nil {
+		// return nil, false, appErrors.NewBadRequestException("El dispositivo no está registrado para este usuario", appcode.MfaDeviceNotFound, err)
+		return nil, nil
+	}
+
+	return device, nil
+}
+
 func (s *MfaDeviceService) ValidateDevice(deviceId string, userId int64) (*entities.UserDevice, bool, error) {
 	device, err := s.userDeviceRepository.FindByDeviceAndUserId(deviceId, userId)
 
@@ -82,7 +98,7 @@ func (s *MfaDeviceService) RegisterDevice(userId int64, data *pkgdtos.ClientDevi
 		IpAddress:         data.IP,
 		UserAgent:         data.UserAgent,
 		RulesetVersion:    rulesetVersion,
-		IsTrusted:         true, // default for the moment
+		IsTrusted:         false,
 		Status:            constants.UserDeviceStatusActive,
 		ExpiresAt:         now.AddDate(0, 6, 0),
 		CreatedAt:         now,

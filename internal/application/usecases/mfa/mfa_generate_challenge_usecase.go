@@ -91,7 +91,6 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 		DeliveryDestination: destination,
 		OtpHash:             otpHash,
 		DeviceId:            rq.DeviceId,
-		DeviceFingerprint:   rq.DeviceFingerprint,
 		CreatedAt:           now,
 		UpdatedAt:           now,
 	}
