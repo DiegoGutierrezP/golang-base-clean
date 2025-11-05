@@ -9,9 +9,10 @@ type (
 	AuthLoginResponse struct {
 		AccessToken     string `json:"accessToken,omitempty"`
 		CalimacoSession string `json:"calimacoSession,omitempty"`
-		DeviceId        string `json:"deviceId,omitempty"`
 		IdToken         string `json:"idToken,omitempty"`
-		// CalimacoUser    any    `json:"calimacoResponse,omitempty"`
+
+		DeviceId        string `json:"deviceId,omitempty"`
+		IsTrustedDevice *bool  `json:"isTrustedDevice,omitempty"`
 
 		ChallengeId    string                      `json:"challengeId,omitempty"`
 		DeliveryMethod constants.MfaDeliveryMethod `json:"deliveryMethod,omitempty"`

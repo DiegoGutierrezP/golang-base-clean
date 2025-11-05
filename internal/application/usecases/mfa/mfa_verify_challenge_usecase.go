@@ -162,6 +162,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 
 		}
 
+		isTrustedDevice := false
 		if payload.DeviceId == "" {
 			userDevice, err := uc.mfaDeviceService.RegisterDevice(payload.UserId, clientDeviceInfo, "v1")
 
@@ -174,10 +175,29 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 			}
 
 			payload.DeviceId = userDevice.DeviceID
+			isTrustedDevice = userDevice.IsTrusted
 		} else {
+			userDevice, err := uc.mfaDeviceService.FindUserDevice(payload.DeviceId, payload.UserId)
+
+			if err != nil {
+				return appErrors.NewInternalException(
+					"No se pudo consultar el dispositivo en la base de datos",
+					appcode.MfaDeviceQueryFailed,
+					err,
+				)
+			}
+
+			if userDevice == nil {
+				return appErrors.NewInternalException(
+					"No se pudo encontrar el dispositivo",
+					appcode.MfaDeviceNotFound,
+					err,
+				)
+			}
+
 			// validate device fingerprint
 			incomingFingerprint, _ := uc.mfaDeviceService.GenerateFingerprint(clientDeviceInfo)
-			isModifiedDevice := incomingFingerprint != payload.DeviceFingerprint
+			isModifiedDevice := incomingFingerprint != userDevice.DeviceFingerprint
 			if isModifiedDevice {
 				if err := uc.mfaDeviceService.UpdateDeviceInfo(payload.DeviceId, clientDeviceInfo); err != nil {
 					return appErrors.NewInternalException("Error al actualizar la informacion del dispositivo", "", nil)
@@ -189,8 +209,9 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		respData.Data = responses.AuthLoginResponse{
 			AccessToken:     accessToken,
 			CalimacoSession: payload.CalimacoSession,
-			DeviceId:        payload.DeviceId,
 			IdToken:         idToken,
+			DeviceId:        payload.DeviceId,
+			IsTrustedDevice: &isTrustedDevice,
 		}
 
 	// en caso de que el tipo de challenge sea AUTHORIZATION se debe generar un token JWT para acceder a los recursos protegidos
