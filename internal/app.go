@@ -30,7 +30,7 @@ func Bootstrap(bc BootstrapConfig) {
 	routes.NewAuthRouter(api, "/v1/auth", bc.DB, bc.Redis, &bc.Config).Setup()
 	routes.NewMfaRouter(api, "/v1/mfa", bc.DB, bc.Redis, &bc.Config).Setup()
 
-	routes.NewRulerRouter(api, "/v1/ruler/blacklist", bc.Config.RulerEngine.Host, bc.Config.RulerEngine.Grpc).Setup()
+	routes.NewRulerRouter(api, "/v1/ruler", bc.Config.RulerEngine.Host, bc.Config.RulerEngine.Grpc).Setup()
 
 	for _, ri := range bc.Server.Routes() {
 		log.Printf("endpoint %s %s -> %s", ri.Method, ri.Path, ri.Handler)

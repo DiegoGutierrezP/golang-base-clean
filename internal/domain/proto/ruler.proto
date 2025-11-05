@@ -1,23 +1,47 @@
 syntax = "proto3";
 
-package ruler;
+package ruler.v2;
 
-option go_package = "internal/domain/proto/ruler;ruler";
+option go_package = "internal/domain/proto/ruler;pb";
 
 service RulerService {
-  rpc PolicyRule (PolicyRuleReq) returns (PolicyRuleRes);
+  rpc EvaluateUser (EvaluateUserRequest) returns (EvaluateUserResponse);
 }
 
-message PolicyRuleReq {
-  string userId = 1;
-  string appName = 2;
-  string ipAddress = 3;
+message EvaluateUserRequest {
+  System system = 1;
+  Payload payload = 2;
+  Exceptions exceptions = 3;
 }
 
-message PolicyRuleRes {
-  bool isSuccessful = 1;
-  string code = 2;
-  string message = 3;
-  string errorDetails = 4;
-  map<string, string> data = 5;
+message System {
+  string appName = 1;
+  string userId = 2;
+  string userAgent = 3;
+}
+
+message Payload {
+  string ip = 1;
+  string referer = 2;
+  string acceptLanguage = 3;
+  string contentType = 4;
+  string origin = 5;
+  string host = 6;
+}
+
+message Exceptions {
+  bool isTrustedDevice = 1;
+}
+
+message EvaluateUserResponse {
+  Result result = 1;
+  string message = 2;
+  string code = 3;
+  string description = 4;
+  string timestamp = 5;
+}
+
+message Result {
+  optional bool blocking = 1;
+  optional bool noBlocking = 2;
 }

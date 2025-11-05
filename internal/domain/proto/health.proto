@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package health;
+
+option go_package = "internal/domain/proto/health;pb";
+
+service HealthService {
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+message HealthRequest {
+  string name = 1;
+}
+
+message HealthResponse {
+  string message = 1;
+}

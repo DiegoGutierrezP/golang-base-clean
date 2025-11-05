@@ -6,27 +6,29 @@ import (
 
 	pb "msa-auth-mfa/internal/domain/proto/ruler"
 
-	grpc "google.golang.org/grpc"
-	insecure "google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
-func CallSayRuler(addr, AppName string, ipUser string, ipAddress string) (*pb.PolicyRuleRes, error) {
+func CallEvaluateUser(addr string, system *pb.System, payload *pb.Payload, exceptions *pb.Exceptions) (*pb.EvaluateUserResponse, error) {
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, err
 	}
 	defer conn.Close()
 
-	c := pb.NewRulerServiceClient(conn)
+	client := pb.NewRulerServiceClient(conn)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 
-	res, err := c.PolicyRule(ctx, &pb.PolicyRuleReq{
-		IpAddress: ipAddress,
-		AppName:   AppName,
-		UserId:    ipUser,
-	})
+	req := &pb.EvaluateUserRequest{
+		System:     system,
+		Payload:    payload,
+		Exceptions: exceptions,
+	}
+
+	res, err := client.EvaluateUser(ctx, req)
 	if err != nil {
 		return nil, err
 	}

@@ -4,7 +4,7 @@
 // - protoc             v6.32.1
 // source: ruler.proto
 
-package ruler
+package pb
 
 import (
 	context "context"
@@ -19,14 +19,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RulerService_PolicyRule_FullMethodName = "/ruler.RulerService/PolicyRule"
+	RulerService_EvaluateUser_FullMethodName = "/ruler.v2.RulerService/EvaluateUser"
 )
 
 // RulerServiceClient is the client API for RulerService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type RulerServiceClient interface {
-	PolicyRule(ctx context.Context, in *PolicyRuleReq, opts ...grpc.CallOption) (*PolicyRuleRes, error)
+	EvaluateUser(ctx context.Context, in *EvaluateUserRequest, opts ...grpc.CallOption) (*EvaluateUserResponse, error)
 }
 
 type rulerServiceClient struct {
@@ -37,10 +37,10 @@ func NewRulerServiceClient(cc grpc.ClientConnInterface) RulerServiceClient {
 	return &rulerServiceClient{cc}
 }
 
-func (c *rulerServiceClient) PolicyRule(ctx context.Context, in *PolicyRuleReq, opts ...grpc.CallOption) (*PolicyRuleRes, error) {
+func (c *rulerServiceClient) EvaluateUser(ctx context.Context, in *EvaluateUserRequest, opts ...grpc.CallOption) (*EvaluateUserResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PolicyRuleRes)
-	err := c.cc.Invoke(ctx, RulerService_PolicyRule_FullMethodName, in, out, cOpts...)
+	out := new(EvaluateUserResponse)
+	err := c.cc.Invoke(ctx, RulerService_EvaluateUser_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +51,7 @@ func (c *rulerServiceClient) PolicyRule(ctx context.Context, in *PolicyRuleReq, 
 // All implementations must embed UnimplementedRulerServiceServer
 // for forward compatibility.
 type RulerServiceServer interface {
-	PolicyRule(context.Context, *PolicyRuleReq) (*PolicyRuleRes, error)
+	EvaluateUser(context.Context, *EvaluateUserRequest) (*EvaluateUserResponse, error)
 	mustEmbedUnimplementedRulerServiceServer()
 }
 
@@ -62,8 +62,8 @@ type RulerServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedRulerServiceServer struct{}
 
-func (UnimplementedRulerServiceServer) PolicyRule(context.Context, *PolicyRuleReq) (*PolicyRuleRes, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method PolicyRule not implemented")
+func (UnimplementedRulerServiceServer) EvaluateUser(context.Context, *EvaluateUserRequest) (*EvaluateUserResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method EvaluateUser not implemented")
 }
 func (UnimplementedRulerServiceServer) mustEmbedUnimplementedRulerServiceServer() {}
 func (UnimplementedRulerServiceServer) testEmbeddedByValue()                      {}
@@ -86,20 +86,20 @@ func RegisterRulerServiceServer(s grpc.ServiceRegistrar, srv RulerServiceServer)
 	s.RegisterService(&RulerService_ServiceDesc, srv)
 }
 
-func _RulerService_PolicyRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PolicyRuleReq)
+func _RulerService_EvaluateUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EvaluateUserRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(RulerServiceServer).PolicyRule(ctx, in)
+		return srv.(RulerServiceServer).EvaluateUser(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: RulerService_PolicyRule_FullMethodName,
+		FullMethod: RulerService_EvaluateUser_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RulerServiceServer).PolicyRule(ctx, req.(*PolicyRuleReq))
+		return srv.(RulerServiceServer).EvaluateUser(ctx, req.(*EvaluateUserRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -108,12 +108,12 @@ func _RulerService_PolicyRule_Handler(srv interface{}, ctx context.Context, dec 
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var RulerService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "ruler.RulerService",
+	ServiceName: "ruler.v2.RulerService",
 	HandlerType: (*RulerServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "PolicyRule",
-			Handler:    _RulerService_PolicyRule_Handler,
+			MethodName: "EvaluateUser",
+			Handler:    _RulerService_EvaluateUser_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

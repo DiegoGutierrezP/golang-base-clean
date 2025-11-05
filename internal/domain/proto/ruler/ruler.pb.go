@@ -4,7 +4,7 @@
 // 	protoc        v6.32.1
 // source: ruler.proto
 
-package ruler
+package pb
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -21,29 +21,29 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type PolicyRuleReq struct {
+type EvaluateUserRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`
-	AppName       string                 `protobuf:"bytes,2,opt,name=appName,proto3" json:"appName,omitempty"`
-	IpAddress     string                 `protobuf:"bytes,3,opt,name=ipAddress,proto3" json:"ipAddress,omitempty"`
+	System        *System                `protobuf:"bytes,1,opt,name=system,proto3" json:"system,omitempty"`
+	Payload       *Payload               `protobuf:"bytes,2,opt,name=payload,proto3" json:"payload,omitempty"`
+	Exceptions    *Exceptions            `protobuf:"bytes,3,opt,name=exceptions,proto3" json:"exceptions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PolicyRuleReq) Reset() {
-	*x = PolicyRuleReq{}
+func (x *EvaluateUserRequest) Reset() {
+	*x = EvaluateUserRequest{}
 	mi := &file_ruler_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PolicyRuleReq) String() string {
+func (x *EvaluateUserRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PolicyRuleReq) ProtoMessage() {}
+func (*EvaluateUserRequest) ProtoMessage() {}
 
-func (x *PolicyRuleReq) ProtoReflect() protoreflect.Message {
+func (x *EvaluateUserRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_ruler_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -55,58 +55,119 @@ func (x *PolicyRuleReq) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PolicyRuleReq.ProtoReflect.Descriptor instead.
-func (*PolicyRuleReq) Descriptor() ([]byte, []int) {
+// Deprecated: Use EvaluateUserRequest.ProtoReflect.Descriptor instead.
+func (*EvaluateUserRequest) Descriptor() ([]byte, []int) {
 	return file_ruler_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *PolicyRuleReq) GetUserId() string {
+func (x *EvaluateUserRequest) GetSystem() *System {
 	if x != nil {
-		return x.UserId
+		return x.System
 	}
-	return ""
+	return nil
 }
 
-func (x *PolicyRuleReq) GetAppName() string {
+func (x *EvaluateUserRequest) GetPayload() *Payload {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+func (x *EvaluateUserRequest) GetExceptions() *Exceptions {
+	if x != nil {
+		return x.Exceptions
+	}
+	return nil
+}
+
+type System struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppName       string                 `protobuf:"bytes,1,opt,name=appName,proto3" json:"appName,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=userId,proto3" json:"userId,omitempty"`
+	UserAgent     string                 `protobuf:"bytes,3,opt,name=userAgent,proto3" json:"userAgent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *System) Reset() {
+	*x = System{}
+	mi := &file_ruler_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *System) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*System) ProtoMessage() {}
+
+func (x *System) ProtoReflect() protoreflect.Message {
+	mi := &file_ruler_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use System.ProtoReflect.Descriptor instead.
+func (*System) Descriptor() ([]byte, []int) {
+	return file_ruler_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *System) GetAppName() string {
 	if x != nil {
 		return x.AppName
 	}
 	return ""
 }
 
-func (x *PolicyRuleReq) GetIpAddress() string {
+func (x *System) GetUserId() string {
 	if x != nil {
-		return x.IpAddress
+		return x.UserId
 	}
 	return ""
 }
 
-type PolicyRuleRes struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	IsSuccessful  bool                   `protobuf:"varint,1,opt,name=isSuccessful,proto3" json:"isSuccessful,omitempty"`
-	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                 `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
-	ErrorDetails  string                 `protobuf:"bytes,4,opt,name=errorDetails,proto3" json:"errorDetails,omitempty"`
-	Data          map[string]string      `protobuf:"bytes,5,rep,name=data,proto3" json:"data,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+func (x *System) GetUserAgent() string {
+	if x != nil {
+		return x.UserAgent
+	}
+	return ""
 }
 
-func (x *PolicyRuleRes) Reset() {
-	*x = PolicyRuleRes{}
-	mi := &file_ruler_proto_msgTypes[1]
+type Payload struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Ip             string                 `protobuf:"bytes,1,opt,name=ip,proto3" json:"ip,omitempty"`
+	Referer        string                 `protobuf:"bytes,2,opt,name=referer,proto3" json:"referer,omitempty"`
+	AcceptLanguage string                 `protobuf:"bytes,3,opt,name=acceptLanguage,proto3" json:"acceptLanguage,omitempty"`
+	ContentType    string                 `protobuf:"bytes,4,opt,name=contentType,proto3" json:"contentType,omitempty"`
+	Origin         string                 `protobuf:"bytes,5,opt,name=origin,proto3" json:"origin,omitempty"`
+	Host           string                 `protobuf:"bytes,6,opt,name=host,proto3" json:"host,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *Payload) Reset() {
+	*x = Payload{}
+	mi := &file_ruler_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PolicyRuleRes) String() string {
+func (x *Payload) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PolicyRuleRes) ProtoMessage() {}
+func (*Payload) ProtoMessage() {}
 
-func (x *PolicyRuleRes) ProtoReflect() protoreflect.Message {
-	mi := &file_ruler_proto_msgTypes[1]
+func (x *Payload) ProtoReflect() protoreflect.Message {
+	mi := &file_ruler_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -117,67 +178,265 @@ func (x *PolicyRuleRes) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PolicyRuleRes.ProtoReflect.Descriptor instead.
-func (*PolicyRuleRes) Descriptor() ([]byte, []int) {
-	return file_ruler_proto_rawDescGZIP(), []int{1}
+// Deprecated: Use Payload.ProtoReflect.Descriptor instead.
+func (*Payload) Descriptor() ([]byte, []int) {
+	return file_ruler_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *PolicyRuleRes) GetIsSuccessful() bool {
+func (x *Payload) GetIp() string {
 	if x != nil {
-		return x.IsSuccessful
-	}
-	return false
-}
-
-func (x *PolicyRuleRes) GetCode() string {
-	if x != nil {
-		return x.Code
+		return x.Ip
 	}
 	return ""
 }
 
-func (x *PolicyRuleRes) GetMessage() string {
+func (x *Payload) GetReferer() string {
+	if x != nil {
+		return x.Referer
+	}
+	return ""
+}
+
+func (x *Payload) GetAcceptLanguage() string {
+	if x != nil {
+		return x.AcceptLanguage
+	}
+	return ""
+}
+
+func (x *Payload) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *Payload) GetOrigin() string {
+	if x != nil {
+		return x.Origin
+	}
+	return ""
+}
+
+func (x *Payload) GetHost() string {
+	if x != nil {
+		return x.Host
+	}
+	return ""
+}
+
+type Exceptions struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	IsTrustedDevice bool                   `protobuf:"varint,1,opt,name=isTrustedDevice,proto3" json:"isTrustedDevice,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *Exceptions) Reset() {
+	*x = Exceptions{}
+	mi := &file_ruler_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Exceptions) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Exceptions) ProtoMessage() {}
+
+func (x *Exceptions) ProtoReflect() protoreflect.Message {
+	mi := &file_ruler_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Exceptions.ProtoReflect.Descriptor instead.
+func (*Exceptions) Descriptor() ([]byte, []int) {
+	return file_ruler_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *Exceptions) GetIsTrustedDevice() bool {
+	if x != nil {
+		return x.IsTrustedDevice
+	}
+	return false
+}
+
+type EvaluateUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *Result                `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	Code          string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
+	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	Timestamp     string                 `protobuf:"bytes,5,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EvaluateUserResponse) Reset() {
+	*x = EvaluateUserResponse{}
+	mi := &file_ruler_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EvaluateUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EvaluateUserResponse) ProtoMessage() {}
+
+func (x *EvaluateUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ruler_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EvaluateUserResponse.ProtoReflect.Descriptor instead.
+func (*EvaluateUserResponse) Descriptor() ([]byte, []int) {
+	return file_ruler_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *EvaluateUserResponse) GetResult() *Result {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *EvaluateUserResponse) GetMessage() string {
 	if x != nil {
 		return x.Message
 	}
 	return ""
 }
 
-func (x *PolicyRuleRes) GetErrorDetails() string {
+func (x *EvaluateUserResponse) GetCode() string {
 	if x != nil {
-		return x.ErrorDetails
+		return x.Code
 	}
 	return ""
 }
 
-func (x *PolicyRuleRes) GetData() map[string]string {
+func (x *EvaluateUserResponse) GetDescription() string {
 	if x != nil {
-		return x.Data
+		return x.Description
 	}
-	return nil
+	return ""
+}
+
+func (x *EvaluateUserResponse) GetTimestamp() string {
+	if x != nil {
+		return x.Timestamp
+	}
+	return ""
+}
+
+type Result struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Blocking      *bool                  `protobuf:"varint,1,opt,name=blocking,proto3,oneof" json:"blocking,omitempty"`
+	NoBlocking    *bool                  `protobuf:"varint,2,opt,name=noBlocking,proto3,oneof" json:"noBlocking,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Result) Reset() {
+	*x = Result{}
+	mi := &file_ruler_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Result) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Result) ProtoMessage() {}
+
+func (x *Result) ProtoReflect() protoreflect.Message {
+	mi := &file_ruler_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Result.ProtoReflect.Descriptor instead.
+func (*Result) Descriptor() ([]byte, []int) {
+	return file_ruler_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *Result) GetBlocking() bool {
+	if x != nil && x.Blocking != nil {
+		return *x.Blocking
+	}
+	return false
+}
+
+func (x *Result) GetNoBlocking() bool {
+	if x != nil && x.NoBlocking != nil {
+		return *x.NoBlocking
+	}
+	return false
 }
 
 var File_ruler_proto protoreflect.FileDescriptor
 
 const file_ruler_proto_rawDesc = "" +
 	"\n" +
-	"\vruler.proto\x12\x05ruler\"_\n" +
-	"\rPolicyRuleReq\x12\x16\n" +
-	"\x06userId\x18\x01 \x01(\tR\x06userId\x12\x18\n" +
-	"\aappName\x18\x02 \x01(\tR\aappName\x12\x1c\n" +
-	"\tipAddress\x18\x03 \x01(\tR\tipAddress\"\xf2\x01\n" +
-	"\rPolicyRuleRes\x12\"\n" +
-	"\fisSuccessful\x18\x01 \x01(\bR\fisSuccessful\x12\x12\n" +
-	"\x04code\x18\x02 \x01(\tR\x04code\x12\x18\n" +
-	"\amessage\x18\x03 \x01(\tR\amessage\x12\"\n" +
-	"\ferrorDetails\x18\x04 \x01(\tR\ferrorDetails\x122\n" +
-	"\x04data\x18\x05 \x03(\v2\x1e.ruler.PolicyRuleRes.DataEntryR\x04data\x1a7\n" +
-	"\tDataEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012H\n" +
-	"\fRulerService\x128\n" +
+	"\vruler.proto\x12\bruler.v2\"\xa2\x01\n" +
+	"\x13EvaluateUserRequest\x12(\n" +
+	"\x06system\x18\x01 \x01(\v2\x10.ruler.v2.SystemR\x06system\x12+\n" +
+	"\apayload\x18\x02 \x01(\v2\x11.ruler.v2.PayloadR\apayload\x124\n" +
 	"\n" +
-	"PolicyRule\x12\x14.ruler.PolicyRuleReq\x1a\x14.ruler.PolicyRuleResB#Z!internal/domain/proto/ruler;rulerb\x06proto3"
+	"exceptions\x18\x03 \x01(\v2\x14.ruler.v2.ExceptionsR\n" +
+	"exceptions\"X\n" +
+	"\x06System\x12\x18\n" +
+	"\aappName\x18\x01 \x01(\tR\aappName\x12\x16\n" +
+	"\x06userId\x18\x02 \x01(\tR\x06userId\x12\x1c\n" +
+	"\tuserAgent\x18\x03 \x01(\tR\tuserAgent\"\xa9\x01\n" +
+	"\aPayload\x12\x0e\n" +
+	"\x02ip\x18\x01 \x01(\tR\x02ip\x12\x18\n" +
+	"\areferer\x18\x02 \x01(\tR\areferer\x12&\n" +
+	"\x0eacceptLanguage\x18\x03 \x01(\tR\x0eacceptLanguage\x12 \n" +
+	"\vcontentType\x18\x04 \x01(\tR\vcontentType\x12\x16\n" +
+	"\x06origin\x18\x05 \x01(\tR\x06origin\x12\x12\n" +
+	"\x04host\x18\x06 \x01(\tR\x04host\"6\n" +
+	"\n" +
+	"Exceptions\x12(\n" +
+	"\x0fisTrustedDevice\x18\x01 \x01(\bR\x0fisTrustedDevice\"\xae\x01\n" +
+	"\x14EvaluateUserResponse\x12(\n" +
+	"\x06result\x18\x01 \x01(\v2\x10.ruler.v2.ResultR\x06result\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\x12\x12\n" +
+	"\x04code\x18\x03 \x01(\tR\x04code\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x1c\n" +
+	"\ttimestamp\x18\x05 \x01(\tR\ttimestamp\"j\n" +
+	"\x06Result\x12\x1f\n" +
+	"\bblocking\x18\x01 \x01(\bH\x00R\bblocking\x88\x01\x01\x12#\n" +
+	"\n" +
+	"noBlocking\x18\x02 \x01(\bH\x01R\n" +
+	"noBlocking\x88\x01\x01B\v\n" +
+	"\t_blockingB\r\n" +
+	"\v_noBlocking2]\n" +
+	"\fRulerService\x12M\n" +
+	"\fEvaluateUser\x12\x1d.ruler.v2.EvaluateUserRequest\x1a\x1e.ruler.v2.EvaluateUserResponseB Z\x1einternal/domain/proto/ruler;pbb\x06proto3"
 
 var (
 	file_ruler_proto_rawDescOnce sync.Once
@@ -191,21 +450,27 @@ func file_ruler_proto_rawDescGZIP() []byte {
 	return file_ruler_proto_rawDescData
 }
 
-var file_ruler_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_ruler_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_ruler_proto_goTypes = []any{
-	(*PolicyRuleReq)(nil), // 0: ruler.PolicyRuleReq
-	(*PolicyRuleRes)(nil), // 1: ruler.PolicyRuleRes
-	nil,                   // 2: ruler.PolicyRuleRes.DataEntry
+	(*EvaluateUserRequest)(nil),  // 0: ruler.v2.EvaluateUserRequest
+	(*System)(nil),               // 1: ruler.v2.System
+	(*Payload)(nil),              // 2: ruler.v2.Payload
+	(*Exceptions)(nil),           // 3: ruler.v2.Exceptions
+	(*EvaluateUserResponse)(nil), // 4: ruler.v2.EvaluateUserResponse
+	(*Result)(nil),               // 5: ruler.v2.Result
 }
 var file_ruler_proto_depIdxs = []int32{
-	2, // 0: ruler.PolicyRuleRes.data:type_name -> ruler.PolicyRuleRes.DataEntry
-	0, // 1: ruler.RulerService.PolicyRule:input_type -> ruler.PolicyRuleReq
-	1, // 2: ruler.RulerService.PolicyRule:output_type -> ruler.PolicyRuleRes
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	1, // 0: ruler.v2.EvaluateUserRequest.system:type_name -> ruler.v2.System
+	2, // 1: ruler.v2.EvaluateUserRequest.payload:type_name -> ruler.v2.Payload
+	3, // 2: ruler.v2.EvaluateUserRequest.exceptions:type_name -> ruler.v2.Exceptions
+	5, // 3: ruler.v2.EvaluateUserResponse.result:type_name -> ruler.v2.Result
+	0, // 4: ruler.v2.RulerService.EvaluateUser:input_type -> ruler.v2.EvaluateUserRequest
+	4, // 5: ruler.v2.RulerService.EvaluateUser:output_type -> ruler.v2.EvaluateUserResponse
+	5, // [5:6] is the sub-list for method output_type
+	4, // [4:5] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_ruler_proto_init() }
@@ -213,13 +478,14 @@ func file_ruler_proto_init() {
 	if File_ruler_proto != nil {
 		return
 	}
+	file_ruler_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ruler_proto_rawDesc), len(file_ruler_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
