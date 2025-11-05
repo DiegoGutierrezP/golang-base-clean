@@ -21,6 +21,9 @@ func NewRulerRouter(router *gin.RouterGroup, baseUrl string, host string, port i
 }
 
 func (r *RulerRouter) Setup() {
-	reglaCtrl := controllers.NewRulerController(r.Host, r.Port)
-	r.Router.GET("/:ip_address/:ip_user", reglaCtrl.Blacklist)
+	healthCtrl := controllers.NewHealthController(r.Host, r.Port)
+	rulerCtrl := controllers.NewRulerController(r.Host, r.Port)
+
+	r.Router.GET("/health", healthCtrl.Check)
+	r.Router.GET("/:ip/:user/:agent", rulerCtrl.Ruler)
 }
