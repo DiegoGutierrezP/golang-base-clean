@@ -15,10 +15,10 @@ type (
 		DeliveryMethod      constants.MfaDeliveryMethod `json:"deliveryMethod"`
 		DeliveryDestination string                      `json:"deliveryDestination"`
 		DeviceId            string                      `json:"deviceId,omitempty"`
-		DeviceFingerprint   string                      `json:"deviceFingerprint,omitempty"`
-		Type                constants.ChallengeType     `json:"type"`
-		CreatedAt           time.Time                   `json:"createdAt"`
-		UpdatedAt           time.Time                   `json:"updatedAt"`
+		// DeviceFingerprint   string                      `json:"deviceFingerprint,omitempty"`
+		Type      constants.ChallengeType `json:"type"`
+		CreatedAt time.Time               `json:"createdAt"`
+		UpdatedAt time.Time               `json:"updatedAt"`
 	}
 
 	MfaTokenPayload struct {

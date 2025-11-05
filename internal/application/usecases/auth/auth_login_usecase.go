@@ -163,6 +163,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 			}
 
 			deviceId = userDevice.DeviceID
+			isTrustDevice = userDevice.IsTrusted
 		}
 
 		if isModifiedDevice {
@@ -212,10 +213,11 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 
 		uc.mfaDeviceService.UpdateLastLogin(deviceId)
 
-		response.Data.DeviceId = deviceId
 		response.Data.AccessToken = accessToken
 		response.Data.CalimacoSession = calimacoUser.Session
 		response.Data.IdToken = idToken
+		response.Data.DeviceId = deviceId
+		response.Data.IsTrustedDevice = &isTrustDevice
 	}
 
 	return &response, nil

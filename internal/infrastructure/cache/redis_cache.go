@@ -2,6 +2,7 @@ package cache
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"msa-auth-mfa/internal/config"
 	"time"
@@ -19,9 +20,10 @@ func NewRedisCache(conf config.Config) *RedisCache {
 	addr := fmt.Sprintf("%v:%v", conf.Redis.Host, conf.Redis.Port)
 
 	rdb := redis.NewClient(&redis.Options{
-		Addr:     addr,
-		Password: conf.Redis.Password, // si no hay password, dejar vacío
-		DB:       0,
+		Addr:      addr,
+		Password:  conf.Redis.Password,
+		TLSConfig: &tls.Config{},
+		DB:        0,
 	})
 
 	return &RedisCache{
