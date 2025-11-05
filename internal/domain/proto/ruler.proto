@@ -17,7 +17,7 @@ message EvaluateUserRequest {
 message System {
   string appName = 1;
   string userId = 2;
-  string userAgent = 3;
+  string deviceId = 3;
 }
 
 message Payload {
@@ -27,6 +27,7 @@ message Payload {
   string contentType = 4;
   string origin = 5;
   string host = 6;
+  string userAgent = 7;
 }
 
 message Exceptions {

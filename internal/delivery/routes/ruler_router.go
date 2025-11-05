@@ -25,5 +25,5 @@ func (r *RulerRouter) Setup() {
 	rulerCtrl := controllers.NewRulerController(r.Host, r.Port)
 
 	r.Router.GET("/health", healthCtrl.Check)
-	r.Router.GET("/:ip/:user/:agent", rulerCtrl.Ruler)
+	r.Router.GET("/:ip/:user/:device", rulerCtrl.Ruler)
 }
