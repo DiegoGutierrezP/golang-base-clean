@@ -22,17 +22,17 @@ func NewRulerController(host string, port int) *RulerController {
 func (ctrl *RulerController) Ruler(c *gin.Context) {
 	ip := c.Param("ip")
 	user := c.Param("user")
-	agent := c.Param("agent")
+	device := c.Param("device")
 
-	if ip == "" || user == "" || agent == "" {
+	if ip == "" || user == "" || device == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "ip_address y ip_user son requeridos"})
 		return
 	}
 
 	system := &rulerpb.System{
-		AppName:   "MFA",
-		UserId:    user,
-		UserAgent: agent,
+		AppName:  "MFA",
+		UserId:   user,
+		DeviceId: device,
 	}
 
 	payload := &rulerpb.Payload{

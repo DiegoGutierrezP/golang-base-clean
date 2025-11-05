@@ -85,7 +85,7 @@ type System struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AppName       string                 `protobuf:"bytes,1,opt,name=appName,proto3" json:"appName,omitempty"`
 	UserId        string                 `protobuf:"bytes,2,opt,name=userId,proto3" json:"userId,omitempty"`
-	UserAgent     string                 `protobuf:"bytes,3,opt,name=userAgent,proto3" json:"userAgent,omitempty"`
+	DeviceId      string                 `protobuf:"bytes,3,opt,name=deviceId,proto3" json:"deviceId,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -134,9 +134,9 @@ func (x *System) GetUserId() string {
 	return ""
 }
 
-func (x *System) GetUserAgent() string {
+func (x *System) GetDeviceId() string {
 	if x != nil {
-		return x.UserAgent
+		return x.DeviceId
 	}
 	return ""
 }
@@ -149,6 +149,7 @@ type Payload struct {
 	ContentType    string                 `protobuf:"bytes,4,opt,name=contentType,proto3" json:"contentType,omitempty"`
 	Origin         string                 `protobuf:"bytes,5,opt,name=origin,proto3" json:"origin,omitempty"`
 	Host           string                 `protobuf:"bytes,6,opt,name=host,proto3" json:"host,omitempty"`
+	UserAgent      string                 `protobuf:"bytes,7,opt,name=userAgent,proto3" json:"userAgent,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -221,6 +222,13 @@ func (x *Payload) GetOrigin() string {
 func (x *Payload) GetHost() string {
 	if x != nil {
 		return x.Host
+	}
+	return ""
+}
+
+func (x *Payload) GetUserAgent() string {
+	if x != nil {
+		return x.UserAgent
 	}
 	return ""
 }
@@ -407,18 +415,19 @@ const file_ruler_proto_rawDesc = "" +
 	"\apayload\x18\x02 \x01(\v2\x11.ruler.v2.PayloadR\apayload\x124\n" +
 	"\n" +
 	"exceptions\x18\x03 \x01(\v2\x14.ruler.v2.ExceptionsR\n" +
-	"exceptions\"X\n" +
+	"exceptions\"V\n" +
 	"\x06System\x12\x18\n" +
 	"\aappName\x18\x01 \x01(\tR\aappName\x12\x16\n" +
-	"\x06userId\x18\x02 \x01(\tR\x06userId\x12\x1c\n" +
-	"\tuserAgent\x18\x03 \x01(\tR\tuserAgent\"\xa9\x01\n" +
+	"\x06userId\x18\x02 \x01(\tR\x06userId\x12\x1a\n" +
+	"\bdeviceId\x18\x03 \x01(\tR\bdeviceId\"\xc7\x01\n" +
 	"\aPayload\x12\x0e\n" +
 	"\x02ip\x18\x01 \x01(\tR\x02ip\x12\x18\n" +
 	"\areferer\x18\x02 \x01(\tR\areferer\x12&\n" +
 	"\x0eacceptLanguage\x18\x03 \x01(\tR\x0eacceptLanguage\x12 \n" +
 	"\vcontentType\x18\x04 \x01(\tR\vcontentType\x12\x16\n" +
 	"\x06origin\x18\x05 \x01(\tR\x06origin\x12\x12\n" +
-	"\x04host\x18\x06 \x01(\tR\x04host\"6\n" +
+	"\x04host\x18\x06 \x01(\tR\x04host\x12\x1c\n" +
+	"\tuserAgent\x18\a \x01(\tR\tuserAgent\"6\n" +
 	"\n" +
 	"Exceptions\x12(\n" +
 	"\x0fisTrustedDevice\x18\x01 \x01(\bR\x0fisTrustedDevice\"\xae\x01\n" +
