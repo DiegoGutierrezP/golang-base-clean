@@ -8,6 +8,7 @@ import (
 	"msa-auth-mfa/internal/delivery/middleware"
 	"msa-auth-mfa/internal/delivery/routes"
 	"msa-auth-mfa/internal/infrastructure/cache"
+	grpccli "msa-auth-mfa/internal/infrastructure/grpc"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -25,12 +26,15 @@ func Bootstrap(bc BootstrapConfig) {
 	bc.Server.Use(middleware.ErrorHandler())
 	api := bc.Server.Group(bc.Prefix)
 
-	validations.Register()
-	routes.NewHealthRouter(api, "/v1/health").Setup()
-	routes.NewAuthRouter(api, "/v1/auth", bc.DB, bc.Redis, &bc.Config).Setup()
-	routes.NewMfaRouter(api, "/v1/mfa", bc.DB, bc.Redis, &bc.Config).Setup()
+	// Initialize GRPC clients
+	ruleEngineClient, _ := grpccli.NewRuleEngineClient(&bc.Config)
+	defer ruleEngineClient.Close()
 
-	routes.NewRulerRouter(api, "/v1/ruler", bc.Config.RulerEngine.Host, bc.Config.RulerEngine.Grpc).Setup()
+	validations.Register()
+	routes.NewHealthRouter(api, "/v1/health", &bc.Config).Setup()
+	routes.NewAuthRouter(api, "/v1/auth", bc.DB, bc.Redis, &bc.Config, ruleEngineClient).Setup()
+	routes.NewMfaRouter(api, "/v1/mfa", bc.DB, bc.Redis, &bc.Config).Setup()
+	routes.NewRulerRouter(api, "/v1/ruler", &bc.Config, ruleEngineClient).Setup()
 
 	for _, ri := range bc.Server.Routes() {
 		log.Printf("endpoint %s %s -> %s", ri.Method, ri.Path, ri.Handler)
