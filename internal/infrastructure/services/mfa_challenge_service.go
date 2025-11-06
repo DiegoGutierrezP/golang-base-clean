@@ -110,7 +110,7 @@ func (s *MfaChallengeService) Send(method constants.MfaDeliveryMethod, destinati
 		subject := "Código de verificación"
 		variables := map[string]string{
 			"Code": code,
-			"Name": "Usuario sobrino",
+			"Name": "Donatelo",
 		}
 		if err := s.mailService.SendMail([]string{destination}, subject, "otp_verification.html", variables, ""); err != nil {
 			// return appErrors.NewInternalException(

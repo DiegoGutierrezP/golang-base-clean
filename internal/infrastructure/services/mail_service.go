@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"msa-auth-mfa/internal/config"
-	"path/filepath"
+	"msa-auth-mfa/internal/infrastructure/templates"
 	"text/template"
 	"time"
 
@@ -62,9 +62,10 @@ func (m *MailService) SendMail(to []string, subject, htmlTemplate string, variab
 
 // renderTemplate carga la plantilla HTML y reemplaza variables.
 func (m *MailService) renderTemplate(templateFile string, variables map[string]string) (string, error) {
-	// templatePath := filepath.Join("templates", templateFile)
-	templatePath := filepath.Join("internal", "infrastructure", "templates", templateFile)
-	tmpl, err := template.ParseFiles(templatePath)
+	// templatePath := filepath.Join("internal", "infrastructure", "templates", templateFile)
+
+	// tmpl, err := template.ParseFS(TemplatesFS, "templates/"+templateFile)
+	tmpl, err := template.ParseFS(templates.TemplatesFS, "mail/"+templateFile)
 	if err != nil {
 		return "", fmt.Errorf("no se pudo leer la plantilla: %w", err)
 	}
@@ -75,4 +76,5 @@ func (m *MailService) renderTemplate(templateFile string, variables map[string]s
 	}
 
 	return buf.String(), nil
+
 }

@@ -1,7 +1,9 @@
 package auth
 
 import (
+	"context"
 	"fmt"
+	"log"
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
@@ -10,11 +12,14 @@ import (
 	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/domain/constants/appcode"
 	"msa-auth-mfa/internal/domain/entities"
+	rulerpb "msa-auth-mfa/internal/domain/proto/ruler"
 	"msa-auth-mfa/internal/infrastructure/gateways"
+	grpccli "msa-auth-mfa/internal/infrastructure/grpc"
 	"msa-auth-mfa/internal/infrastructure/repositories"
 	"msa-auth-mfa/internal/infrastructure/services"
 	pkgdtos "msa-auth-mfa/pkg/dtos"
 	"msa-auth-mfa/pkg/utils"
+	"strconv"
 	"strings"
 )
 
@@ -24,6 +29,7 @@ type AuthLoginUseCase struct {
 	mfaDeviceService            *services.MfaDeviceService
 	userRepository              *repositories.UserRepository
 	mfaGenerateChallengeUseCase *mfa.MfaGenerateChallengeUseCase
+	ruleEngineClient            *grpccli.RuleEngineClient
 }
 
 func NewAuthLoginUseCase(
@@ -32,6 +38,7 @@ func NewAuthLoginUseCase(
 	mfaDeviceService *services.MfaDeviceService,
 	userRepository *repositories.UserRepository,
 	mfaGenerateChallengeUseCase *mfa.MfaGenerateChallengeUseCase,
+	ruleEngineClient *grpccli.RuleEngineClient,
 ) *AuthLoginUseCase {
 	return &AuthLoginUseCase{
 		calimacoGateway:             calimacoGateway,
@@ -39,6 +46,7 @@ func NewAuthLoginUseCase(
 		mfaDeviceService:            mfaDeviceService,
 		userRepository:              userRepository,
 		mfaGenerateChallengeUseCase: mfaGenerateChallengeUseCase,
+		ruleEngineClient:            ruleEngineClient,
 	}
 }
 
@@ -92,14 +100,21 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	fmt.Printf("isValidDevice %t\n", isValidDevice)
 	fmt.Printf("isModifiedDevice %t\n", isModifiedDevice)
 
-	//TODO: go through the rules engine
-	var rulesApproved = true
-	var rulesRejectedReason = "LOGIN_NOT_ALLOWED"
+	// go through the rules engine
+	restrictionType, err := uc.ruleEngineEvaluation(user.ID, userDevice, clientDeviceInfo)
+
+	if err != nil {
+		return nil, appErrors.NewInternalException(
+			"Ocurrio un error al consultar el motor de reglas",
+			"",
+			err,
+		)
+	}
 
 	var response responses.UseCaseBaseResponse[responses.AuthLoginResponse]
 
-	if !rulesApproved {
-		if err := uc.handleRejectedRules(&response, rulesRejectedReason, user, calimacoUser, deviceId); err != nil {
+	if restrictionType != nil {
+		if err := uc.rejectedRulesHandler(&response, *restrictionType, user, calimacoUser, deviceId); err != nil {
 			return nil, err
 		}
 
@@ -271,21 +286,21 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser *dtos.CalimacoUser) (*enti
 	return user, nil
 }
 
-func (uc *AuthLoginUseCase) handleRejectedRules(
+func (uc *AuthLoginUseCase) rejectedRulesHandler(
 	response *responses.UseCaseBaseResponse[responses.AuthLoginResponse],
-	reason string,
+	restrictionType constants.LoginRestrictionType,
 	user *entities.User,
 	calimacoUser *dtos.CalimacoUser,
 	deviceId string,
 ) error {
-	switch reason {
-	case "LOGIN_NOT_ALLOWED":
+	switch restrictionType {
+	case constants.LoginRestrictionTypeLoginNotAllowed:
 		return appErrors.NewUnauthorizedException(
 			"Acceso denegado por reglas de seguridad. El usuario no tiene permitido iniciar sesión.",
 			appcode.AuthLoginNotAllowed,
 			nil,
 		)
-	case "MFA_REQUIRED":
+	case constants.LoginRestrictionTypeMfaRequired:
 		if user.MfaMethod == "" {
 			idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
 				UserId:       user.ID,
@@ -331,4 +346,64 @@ func (uc *AuthLoginUseCase) handleRejectedRules(
 			nil,
 		)
 	}
+}
+
+func (uc *AuthLoginUseCase) ruleEngineEvaluation(
+	userId int64,
+	userDevice *entities.UserDevice,
+	clientDeviceInfo *pkgdtos.ClientDeviceInfo,
+) (*constants.LoginRestrictionType, error) {
+
+	var deviceId string
+	var isTrustDevice = false
+	if userDevice != nil {
+		deviceId = userDevice.DeviceID
+		isTrustDevice = userDevice.IsTrusted
+	}
+
+	systemData := &rulerpb.System{
+		AppName:  "MFA",
+		UserId:   strconv.Itoa(int(userId)),
+		DeviceId: deviceId,
+	}
+
+	payloadData := &rulerpb.Payload{
+		Ip:             clientDeviceInfo.IP,
+		Referer:        clientDeviceInfo.Referer,
+		AcceptLanguage: clientDeviceInfo.AcceptLanguage,
+		UserAgent:      clientDeviceInfo.UserAgent,
+		ContentType:    clientDeviceInfo.ContentType,
+		Origin:         clientDeviceInfo.Origin,
+		Host:           clientDeviceInfo.Host,
+	}
+
+	exceptionsData := &rulerpb.Exceptions{
+		IsTrustedDevice: isTrustDevice,
+	}
+
+	log.Printf("systemData: %+v", systemData)
+	log.Printf("payloadData: %+v", payloadData)
+	log.Printf("exceptionsData: %+v", exceptionsData)
+
+	reResp, err := uc.ruleEngineClient.CallEvaluateUser(context.TODO(), systemData, payloadData, exceptionsData)
+
+	if err != nil {
+		log.Printf("Error en EvaluateUser: %v", err)
+		return nil, err
+	}
+
+	log.Printf("reResp: %+v", reResp)
+
+	var restrictionType *constants.LoginRestrictionType
+	if reResp.Result.Blocking != nil && *reResp.Result.Blocking {
+		restriction := constants.LoginRestrictionTypeLoginNotAllowed
+		restrictionType = &restriction
+	} else if reResp.Result.NoBlocking != nil && *reResp.Result.NoBlocking {
+		restriction := constants.LoginRestrictionTypeMfaRequired
+		restrictionType = &restriction
+	}
+
+	log.Println("restrictionType:", restrictionType)
+
+	return restrictionType, nil
 }
