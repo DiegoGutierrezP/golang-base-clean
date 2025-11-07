@@ -24,7 +24,7 @@ type RuleEngineClient struct {
 func NewRuleEngineClient(cfg *config.Config) (*RuleEngineClient, error) {
 	addr := fmt.Sprintf("%s:%d", cfg.RulerEngine.Host, cfg.RulerEngine.Grpc)
 
-	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.Dial(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, fmt.Errorf("error conectando a RuleEngine en %s: %w", addr, err)
 	}
