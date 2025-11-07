@@ -24,9 +24,13 @@ func NewGinServer(conf Config) *gin.Engine {
 
 	routerApp := gin.New()
 
-	if err := routerApp.SetTrustedProxies([]string{}); err != nil {
+	if err := routerApp.SetTrustedProxies(nil); err != nil {
 		log.Fatalf("error configurando trusted proxies: %v", err)
 	}
+
+	// if err := routerApp.SetTrustedProxies([]string{}); err != nil {
+	// 	log.Fatalf("error configurando trusted proxies: %v", err)
+	// }
 
 	// Middleware de recuperación ante pánico
 	routerApp.Use(gin.Recovery())
