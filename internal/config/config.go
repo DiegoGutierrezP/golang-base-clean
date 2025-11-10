@@ -21,6 +21,7 @@ type (
 
 	Server struct {
 		Port int    `env:"PORT"`
+		Host string `env:"HOST"`
 		Env  string `env:"ENV"`
 	}
 
