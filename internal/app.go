@@ -40,9 +40,11 @@ func Bootstrap(bc BootstrapConfig) {
 		log.Printf("endpoint %s %s -> %s", ri.Method, ri.Path, ri.Handler)
 	}
 
-	log.Printf("\033[32mServidor REST corriendo en puerto: %d\033[0m", bc.Config.Server.Port)
+	serverUrl := fmt.Sprintf("%s:%d", bc.Config.Server.Host, bc.Config.Server.Port)
+
+	log.Printf("\033[32mServidor REST corriendo en: %s\033[0m", serverUrl)
 	log.Printf("\033[33mServidor GRPC configurado para apuntar a %s:%d\n", bc.Config.RulerEngine.Host, bc.Config.RulerEngine.Grpc)
 
-	serverUrl := fmt.Sprintf(":%d", bc.Config.Server.Port)
 	bc.Server.Run(serverUrl)
+
 }
