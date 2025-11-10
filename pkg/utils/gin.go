@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"fmt"
 	"msa-auth-mfa/pkg/dtos"
 	"strings"
 
@@ -9,16 +10,16 @@ import (
 
 func GetClientIP(c *gin.Context) string {
 	headersToCheck := []string{
+		"clientip",         // Custom header
 		"cf-connecting-ip", // Cloudflare
 		"x-forwarded-for",  // Proxies
-		"clientip",         // Custom header
 		"x-real-ip",        // Nginx / Load balancer
 	}
 
 	for _, header := range headersToCheck {
 		value := c.GetHeader(header)
 		if value != "" {
-			// Puede contener múltiples IPs separadas por coma
+			fmt.Printf("Header %s: %s\n", header, value)
 			parts := strings.Split(value, ",")
 			return strings.TrimSpace(parts[0])
 		}
