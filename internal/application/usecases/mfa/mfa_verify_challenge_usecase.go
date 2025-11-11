@@ -192,6 +192,8 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 				)
 			}
 
+			isTrustedDevice = userDevice.IsTrusted
+
 			// validate device fingerprint
 			incomingFingerprint, _ := uc.mfaDeviceService.GenerateFingerprint(clientDeviceInfo)
 			isModifiedDevice := incomingFingerprint != userDevice.DeviceFingerprint
