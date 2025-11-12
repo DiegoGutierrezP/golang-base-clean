@@ -41,7 +41,7 @@ func NewMfaVerifyChallengeUseCase(
 	}
 }
 
-func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeRequest, clientDeviceInfo *pkgdtos.ClientDeviceInfo) (*responses.UseCaseBaseResponse[any], error) {
+func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeRequest, clientDeviceInfo *pkgdtos.ClientDeviceInfo) (*responses.UseCaseBaseResponse[responses.MfaVerifyResponse], error) {
 	challenge, err := uc.mfaChallengeService.Get(rq.ChallengeId)
 	if err != nil {
 		return nil, appErrors.NewBadRequestException(
@@ -93,7 +93,7 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 
 	}
 
-	var respData responses.UseCaseBaseResponse[any]
+	var respData responses.UseCaseBaseResponse[responses.MfaVerifyResponse]
 	if err := uc.handleChallengeType(&respData, challenge, clientDeviceInfo); err != nil {
 		return nil, err
 	}
@@ -104,7 +104,7 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 }
 
 func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
-	respData *responses.UseCaseBaseResponse[any],
+	respData *responses.UseCaseBaseResponse[responses.MfaVerifyResponse],
 	payload *dtos.MfaChallengePayload,
 	clientDeviceInfo *pkgdtos.ClientDeviceInfo,
 ) error {
@@ -207,7 +207,7 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 		}
 
 		respData.Code = appcode.MfaLoginChallengeVerified
-		respData.Data = responses.AuthLoginResponse{
+		respData.Data = responses.MfaVerifyResponse{
 			AccessToken:     accessToken,
 			CalimacoSession: payload.CalimacoSession,
 			IdToken:         idToken,
