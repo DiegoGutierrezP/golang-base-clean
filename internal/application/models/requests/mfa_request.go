@@ -9,6 +9,7 @@ type (
 		Type           constants.ChallengeType     `json:"type" binding:"required,mfa_challenge_type"`
 		DeliveryMethod constants.MfaDeliveryMethod `json:"deliveryMethod" binding:"omitempty,mfa_delivery_method"`
 		IdToken        string                      `json:"idToken"`
+		ChallengeId    string                      `json:"challengeId"`
 
 		DeviceId        string `json:"-"` // this should not comes from request body
 		CalimacoSession string `json:"-"` // this should not comes from request

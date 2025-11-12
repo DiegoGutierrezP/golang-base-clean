@@ -12,6 +12,7 @@ import (
 func Register() {
 	if v, ok := binding.Validator.Engine().(*validator.Validate); ok {
 		v.RegisterStructValidation(MfaConfigurationRequestValidator, requests.MfaConfigurationRequest{})
+		v.RegisterStructValidation(MfaGenerateChallengeRequestValidator, requests.MfaGenerateChallengeRequest{})
 
 		v.RegisterValidation("mfa_delivery_method", MfaDeliveryMethodValidator)
 		v.RegisterValidation("mfa_challenge_type", MfaChallengeTypeValidator)

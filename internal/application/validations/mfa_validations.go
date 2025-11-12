@@ -36,3 +36,17 @@ func MfaConfigurationRequestValidator(sl validator.StructLevel) {
 		)
 	}
 }
+
+func MfaGenerateChallengeRequestValidator(sl validator.StructLevel) {
+	req := sl.Current().Interface().(requests.MfaGenerateChallengeRequest)
+
+	if req.Type == constants.ChallengeTypeLogin && req.ChallengeId == "" {
+		sl.ReportError(
+			req.ChallengeId,
+			"ChallengeId",
+			"challengeId",
+			"required_if_type_login",
+			"El campo 'challengeId' es obligatorio cuando el tipo de desafio es LOGIN.",
+		)
+	}
+}

@@ -77,25 +77,47 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 
 	fmt.Println("otp: " + otpCode)
 
-	challengeId := uc.mfaChallengeService.GenerateChallengeId(user.ID)
-
-	// create new challenge
 	now := time.Now().UTC()
-	challengePayload := dtos.MfaChallengePayload{
-		ChallengeId:         challengeId,
-		Type:                rq.Type,
-		UserId:              user.ID,
-		CalimacoId:          user.CalimacoID,
-		CalimacoSession:     rq.CalimacoSession,
-		DeliveryMethod:      deliveryMethod,
-		DeliveryDestination: destination,
-		OtpHash:             otpHash,
-		DeviceId:            rq.DeviceId,
-		CreatedAt:           now,
-		UpdatedAt:           now,
+
+	var challengePayload *dtos.MfaChallengePayload
+	challengeId := rq.ChallengeId
+
+	if challengeId != "" {
+		challengePayload, err = uc.mfaChallengeService.Get(rq.ChallengeId)
+
+		if err != nil {
+			return nil, appErrors.NewBadRequestException(
+				"No se pudo obtener el desafío MFA",
+				appcode.MfaChallengeNotFound,
+				err,
+			)
+		}
+
+		challengePayload.DeliveryMethod = deliveryMethod
+		challengePayload.DeliveryDestination = destination
+		challengePayload.OtpHash = otpHash
+		challengePayload.DeviceId = rq.DeviceId
+		challengePayload.UpdatedAt = now
+	} else {
+		challengeId = uc.mfaChallengeService.GenerateChallengeId(user.ID)
+
+		// create new challenge
+		challengePayload = &dtos.MfaChallengePayload{
+			ChallengeId:         challengeId,
+			Type:                rq.Type,
+			UserId:              user.ID,
+			CalimacoId:          user.CalimacoID,
+			CalimacoSession:     rq.CalimacoSession,
+			DeliveryMethod:      deliveryMethod,
+			DeliveryDestination: destination,
+			OtpHash:             otpHash,
+			DeviceId:            rq.DeviceId,
+			CreatedAt:           now,
+			UpdatedAt:           now,
+		}
 	}
 
-	challengeTtl, err := uc.mfaChallengeService.Set(challengeId, challengePayload)
+	challengeTtl, err := uc.mfaChallengeService.Set(challengeId, *challengePayload)
 	if err != nil {
 		return nil, appErrors.NewInternalException("No se pudo registrar el desafío MFA en Redis", appcode.MfaChallengeRedisSetFailed, err)
 	}
@@ -106,7 +128,7 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 	}
 
 	// background
-	go uc.registerChallenge(challengePayload, challengeTtl)
+	go uc.registerChallenge(*challengePayload, challengeTtl)
 
 	var destinationMasked string
 	switch deliveryMethod {
