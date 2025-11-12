@@ -12,6 +12,10 @@ import (
 	"msa-auth-mfa/pkg/utils"
 )
 
+const (
+	DeviceCookieMaxAge = 365 * 24 * 60 * 60
+)
+
 type AuthController struct {
 	authLoginUseCase *auth.AuthLoginUseCase
 }
@@ -57,7 +61,7 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 	}
 
 	if resp.Data.DeviceId != "" {
-		c.SetCookie("x-device-id", resp.Data.DeviceId, 365*24*60*60, "/", "", true, true)
+		c.SetCookie("x-device-id", resp.Data.DeviceId, DeviceCookieMaxAge, "/", "", true, true)
 	}
 
 	c.JSON(http.StatusOK, responses.ApiResponse{
