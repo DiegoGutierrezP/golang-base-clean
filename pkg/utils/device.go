@@ -85,9 +85,5 @@ func IsDesktopDevice(userAgent string) bool {
 
 func IsMobileDevice(userAgent string) bool {
 	ua := uasurfer.Parse(userAgent)
-
-	if ua.DeviceType == uasurfer.DevicePhone || ua.DeviceType == uasurfer.DeviceTablet {
-		return true
-	}
-	return false
+	return ua.DeviceType == uasurfer.DevicePhone || ua.DeviceType == uasurfer.DeviceTablet
 }
