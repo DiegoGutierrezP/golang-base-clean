@@ -8,7 +8,6 @@ import (
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
-	"msa-auth-mfa/internal/application/usecases/mfa"
 	"msa-auth-mfa/internal/domain/constants"
 	"msa-auth-mfa/internal/domain/constants/appcode"
 	"msa-auth-mfa/internal/domain/entities"
@@ -21,32 +20,33 @@ import (
 	"msa-auth-mfa/pkg/utils"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type AuthLoginUseCase struct {
-	calimacoGateway             *gateways.CalimacoGateway
-	tokenSignerService          *services.TokenSignerService
-	mfaDeviceService            *services.MfaDeviceService
-	userRepository              *repositories.UserRepository
-	mfaGenerateChallengeUseCase *mfa.MfaGenerateChallengeUseCase
-	ruleEngineClient            *grpccli.RuleEngineClient
+	calimacoGateway     *gateways.CalimacoGateway
+	tokenSignerService  *services.TokenSignerService
+	mfaDeviceService    *services.MfaDeviceService
+	mfaChallengeService *services.MfaChallengeService
+	userRepository      *repositories.UserRepository
+	ruleEngineClient    *grpccli.RuleEngineClient
 }
 
 func NewAuthLoginUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
 	tokenSignerService *services.TokenSignerService,
 	mfaDeviceService *services.MfaDeviceService,
+	mfaChallengeService *services.MfaChallengeService,
 	userRepository *repositories.UserRepository,
-	mfaGenerateChallengeUseCase *mfa.MfaGenerateChallengeUseCase,
 	ruleEngineClient *grpccli.RuleEngineClient,
 ) *AuthLoginUseCase {
 	return &AuthLoginUseCase{
-		calimacoGateway:             calimacoGateway,
-		tokenSignerService:          tokenSignerService,
-		mfaDeviceService:            mfaDeviceService,
-		userRepository:              userRepository,
-		mfaGenerateChallengeUseCase: mfaGenerateChallengeUseCase,
-		ruleEngineClient:            ruleEngineClient,
+		calimacoGateway:     calimacoGateway,
+		tokenSignerService:  tokenSignerService,
+		mfaDeviceService:    mfaDeviceService,
+		mfaChallengeService: mfaChallengeService,
+		userRepository:      userRepository,
+		ruleEngineClient:    ruleEngineClient,
 	}
 }
 
@@ -114,7 +114,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	var response responses.UseCaseBaseResponse[responses.AuthLoginResponse]
 
 	if restrictionType != nil {
-		if err := uc.rejectedRulesHandler(&response, *restrictionType, user, calimacoUser, deviceId); err != nil {
+		if err := uc.rejectedRulesHandler(&response, *restrictionType, user, calimacoUser); err != nil {
 			return nil, err
 		}
 
@@ -137,24 +137,29 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	// If the device has been modified or is invalid and the user's MFA is active, send a challenge.
 	// when challenge is sent, the credencials are delivered once the challenge is verified
 	if user.MfaActive && (!isValidDevice || !isTrustDevice || isModifiedDevice) {
-		challengeResp, err := uc.mfaGenerateChallengeUseCase.Execute(requests.MfaGenerateChallengeRequest{
-			Type:            constants.ChallengeTypeLogin,
-			DeliveryMethod:  user.MfaMethod,
-			CalimacoSession: calimacoUser.Session,
-			DeviceId:        deviceId,
+		idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
+			UserId:       user.ID,
+			CalimacoUser: *calimacoUser,
 		})
+
+		if err != nil {
+			return nil, appErrors.NewInternalException(
+				"No se pudo generar el ID token",
+				appcode.AuthIdTokenGenerationFailed,
+				err,
+			)
+		}
+
+		challengeId, err := uc.generateChallengeRequest(user.ID, calimacoUser)
 
 		if err != nil {
 			return nil, err
 		}
 
 		response.Code = appcode.AuthPendingMfa
-		response.Data = responses.AuthLoginResponse{
-			ChallengeId:    challengeResp.Data.ChallengeId,
-			DeliveryMethod: challengeResp.Data.DeliveryMethod,
-			Destination:    challengeResp.Data.Destination,
-			Ttl:            challengeResp.Data.Ttl,
-		}
+		response.Data.IdToken = idToken
+		response.Data.ChallengeId = challengeId
+		response.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
 	} else {
 		response.Code = appcode.AuthSuccessLogin
 
@@ -291,7 +296,6 @@ func (uc *AuthLoginUseCase) rejectedRulesHandler(
 	restrictionType constants.LoginRestrictionType,
 	user *entities.User,
 	calimacoUser *dtos.CalimacoUser,
-	deviceId string,
 ) error {
 	switch restrictionType {
 	case constants.LoginRestrictionTypeLoginNotAllowed:
@@ -301,43 +305,29 @@ func (uc *AuthLoginUseCase) rejectedRulesHandler(
 			nil,
 		)
 	case constants.LoginRestrictionTypeMfaRequired:
-		if user.MfaMethod == "" {
-			idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
-				UserId:       user.ID,
-				CalimacoUser: *calimacoUser,
-			})
+		idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
+			UserId:       user.ID,
+			CalimacoUser: *calimacoUser,
+		})
 
-			if err != nil {
-				return appErrors.NewInternalException(
-					"No se pudo generar el ID token para sugerir activación de MFA",
-					appcode.AuthIdTokenGenerationFailed,
-					err,
-				)
-			}
-
-			response.Code = appcode.AuthRequireMfa
-			response.Data.IdToken = idToken
-			response.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
-		} else {
-			challengeResp, err := uc.mfaGenerateChallengeUseCase.Execute(requests.MfaGenerateChallengeRequest{
-				Type:            constants.ChallengeTypeLogin,
-				DeliveryMethod:  user.MfaMethod,
-				CalimacoSession: calimacoUser.Session,
-				DeviceId:        deviceId,
-			})
-
-			if err != nil {
-				return err
-			}
-
-			response.Code = appcode.AuthPendingMfa
-			response.Data = responses.AuthLoginResponse{
-				ChallengeId:    challengeResp.Data.ChallengeId,
-				DeliveryMethod: challengeResp.Data.DeliveryMethod,
-				Destination:    challengeResp.Data.Destination,
-				Ttl:            challengeResp.Data.Ttl,
-			}
+		if err != nil {
+			return appErrors.NewInternalException(
+				"No se pudo generar el ID token para sugerir activación de MFA",
+				appcode.AuthIdTokenGenerationFailed,
+				err,
+			)
 		}
+
+		challengeId, err := uc.generateChallengeRequest(user.ID, calimacoUser)
+
+		if err != nil {
+			return err
+		}
+
+		response.Code = appcode.AuthPendingMfa
+		response.Data.IdToken = idToken
+		response.Data.ChallengeId = challengeId
+		response.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
 		return nil
 	default:
 		return appErrors.NewUnauthorizedException(
@@ -406,4 +396,29 @@ func (uc *AuthLoginUseCase) ruleEngineEvaluation(
 	log.Println("restrictionType:", restrictionType)
 
 	return restrictionType, nil
+}
+
+func (uc *AuthLoginUseCase) generateChallengeRequest(userId int64, calimacoUser *dtos.CalimacoUser) (string, error) {
+	challengeId := uc.mfaChallengeService.GenerateChallengeId(userId)
+
+	// create new challenge
+	now := time.Now().UTC()
+	challengePayload := dtos.MfaChallengePayload{
+		ChallengeId:     challengeId,
+		Type:            constants.ChallengeTypeLogin,
+		UserId:          userId,
+		CalimacoId:      calimacoUser.UserID,
+		CalimacoSession: calimacoUser.Session,
+		CreatedAt:       now,
+		UpdatedAt:       now,
+	}
+
+	ttl := time.Duration(300) * time.Second // 5 minutes
+
+	_, err := uc.mfaChallengeService.SetWithTtl(challengeId, challengePayload, ttl)
+	if err != nil {
+		return "", appErrors.NewInternalException("No se pudo registrar el desafío MFA en Redis", appcode.MfaChallengeRedisSetFailed, err)
+	}
+
+	return challengeId, nil
 }

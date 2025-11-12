@@ -1,6 +1,7 @@
 package dtos
 
 type ClientDeviceInfo struct {
+	ID             string `json:"id"`
 	IP             string `json:"ip"`
 	UserAgent      string `json:"userAgent"`
 	Referer        string `json:"referer"`

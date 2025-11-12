@@ -12,6 +12,10 @@ import (
 	"msa-auth-mfa/pkg/utils"
 )
 
+const (
+	DeviceCookieMaxAge = 365 * 24 * 60 * 60
+)
+
 type AuthController struct {
 	authLoginUseCase *auth.AuthLoginUseCase
 }
@@ -25,20 +29,39 @@ func NewAuthController(
 }
 
 func (ctrl *AuthController) Login(c *gin.Context) {
-	var loginRequest requests.AuthLoginRequest
+	var request requests.AuthLoginRequest
 
-	if err := c.ShouldBindJSON(&loginRequest); err != nil {
+	if err := c.ShouldBindJSON(&request); err != nil {
 		c.Error(appErrors.NewRequestValidationException(err))
 		return
 	}
 
 	clientDeviceInfo := utils.GetClientDeviceInfo(c)
-	loginRequest.DeviceId = c.GetHeader("x-device-id")
+	request.DeviceId = utils.GetDeviceId(c)
 
-	resp, err := ctrl.authLoginUseCase.Execute(loginRequest, &clientDeviceInfo)
+	// deviceId is required when device type is mobile
+	if utils.IsMobileDevice(clientDeviceInfo.UserAgent) {
+		if request.DeviceId == "" {
+			c.Error(appErrors.NewBadRequestException(
+				"El identificar del dispositivo es requerido",
+				"",
+				nil,
+			))
+			return
+		}
+
+		// append deviceId as part of device information
+		clientDeviceInfo.ID = request.DeviceId
+	}
+
+	resp, err := ctrl.authLoginUseCase.Execute(request, &clientDeviceInfo)
 	if err != nil {
 		c.Error(err)
 		return
+	}
+
+	if resp.Data.DeviceId != "" {
+		c.SetCookie("x-device-id", resp.Data.DeviceId, DeviceCookieMaxAge, "/", "", true, true)
 	}
 
 	c.JSON(http.StatusOK, responses.ApiResponse{

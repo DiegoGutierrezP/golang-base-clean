@@ -78,15 +78,19 @@ func (s *MfaDeviceService) ValidateDevice(deviceId string, userId int64) (*entit
 }
 
 func (s *MfaDeviceService) RegisterDevice(userId int64, data *pkgdtos.ClientDeviceInfo, rulesetVersion string) (*entities.UserDevice, error) {
-	deviceId := uuid.New().String()
-
-	now := time.Now().UTC()
+	// id device is mobile we must not generate a identifier, only generate a new identifier is device type is desktop
+	deviceId := data.ID
+	if data.ID == "" {
+		deviceId = uuid.New().String()
+	}
 
 	deviceFingerprint, _ := s.GenerateFingerprint(data)
 
 	deviceType := utils.GetDeviceType(data.UserAgent)
 	platform := utils.GetPlatform(data.UserAgent)
 	os := utils.GetOperatingSystem(data.UserAgent)
+
+	now := time.Now().UTC()
 
 	device := &entities.UserDevice{
 		UserID:            userId,

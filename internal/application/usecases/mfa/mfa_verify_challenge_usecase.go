@@ -41,7 +41,7 @@ func NewMfaVerifyChallengeUseCase(
 	}
 }
 
-func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeRequest, clientDeviceInfo *pkgdtos.ClientDeviceInfo) (*responses.UseCaseBaseResponse[any], error) {
+func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeRequest, clientDeviceInfo *pkgdtos.ClientDeviceInfo) (*responses.UseCaseBaseResponse[responses.MfaVerifyResponse], error) {
 	challenge, err := uc.mfaChallengeService.Get(rq.ChallengeId)
 	if err != nil {
 		return nil, appErrors.NewBadRequestException(
@@ -64,6 +64,16 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 
 	}
 
+	// validate device only if the challenge has value in deviceId parameter
+	// validate the verification comes from the device where the challenge was generated
+	if challenge.DeviceId != "" && challenge.DeviceId != rq.DeviceId {
+		return nil, appErrors.NewUnauthorizedException(
+			"El dispositivo no coincide con el que generó el desafío",
+			appcode.MfaDeviceMismatch,
+			nil,
+		)
+	}
+
 	isOk := utils.VerifyOTP(rq.Otp, challenge.OtpHash, []byte(user.MfaSecret))
 
 	if !isOk {
@@ -72,19 +82,6 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 			appcode.MfaOtpInvalid,
 			nil,
 		)
-	}
-
-	// validate device only if the challenge has value in deviceId parameter
-	// validate the verification comes from the device where the challenge was generated
-	if challenge.DeviceId != "" {
-		if challenge.DeviceId != rq.DeviceId {
-			return nil, appErrors.NewUnauthorizedException(
-				"El dispositivo no coincide con el que generó el desafío",
-				appcode.MfaDeviceMismatch,
-				nil,
-			)
-
-		}
 	}
 
 	if err := uc.mfaChallengeService.Delete(rq.ChallengeId); err != nil {
@@ -96,7 +93,7 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 
 	}
 
-	var respData responses.UseCaseBaseResponse[any]
+	var respData responses.UseCaseBaseResponse[responses.MfaVerifyResponse]
 	if err := uc.handleChallengeType(&respData, challenge, clientDeviceInfo); err != nil {
 		return nil, err
 	}
@@ -107,7 +104,7 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 }
 
 func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
-	respData *responses.UseCaseBaseResponse[any],
+	respData *responses.UseCaseBaseResponse[responses.MfaVerifyResponse],
 	payload *dtos.MfaChallengePayload,
 	clientDeviceInfo *pkgdtos.ClientDeviceInfo,
 ) error {
@@ -205,10 +202,12 @@ func (uc *MfaVerifyChallengeUseCase) handleChallengeType(
 					return appErrors.NewInternalException("Error al actualizar la informacion del dispositivo", "", nil)
 				}
 			}
+
+			isTrustedDevice = userDevice.IsTrusted
 		}
 
 		respData.Code = appcode.MfaLoginChallengeVerified
-		respData.Data = responses.AuthLoginResponse{
+		respData.Data = responses.MfaVerifyResponse{
 			AccessToken:     accessToken,
 			CalimacoSession: payload.CalimacoSession,
 			IdToken:         idToken,

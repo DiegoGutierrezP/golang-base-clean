@@ -1,6 +1,8 @@
 package utils
 
-import "github.com/avct/uasurfer"
+import (
+	"github.com/avct/uasurfer"
+)
 
 func GetPlatform(userAgent string) string {
 	ua := uasurfer.Parse(userAgent)
@@ -75,4 +77,13 @@ func GetDeviceType(userAgent string) string {
 		return "unknown"
 	}
 
+}
+
+func IsDesktopDevice(userAgent string) bool {
+	return GetDeviceType(userAgent) == "desktop"
+}
+
+func IsMobileDevice(userAgent string) bool {
+	ua := uasurfer.Parse(userAgent)
+	return ua.DeviceType == uasurfer.DevicePhone || ua.DeviceType == uasurfer.DeviceTablet
 }

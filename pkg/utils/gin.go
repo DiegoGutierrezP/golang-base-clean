@@ -50,3 +50,21 @@ func GetBearerToken(c *gin.Context) string {
 
 	return ""
 }
+
+func GetDeviceId(c *gin.Context) string {
+	// 1.Try to read from cookies
+	deviceIdCookie, _ := c.Cookie("x-device-id")
+
+	// 2. Try to read from headers (mobiles)
+	deviceIdHeader := c.GetHeader("x-device-id")
+
+	// 3. Priority: cookie > header > body
+	switch {
+	case deviceIdCookie != "":
+		return deviceIdCookie
+	case deviceIdHeader != "":
+		return deviceIdHeader
+	default:
+		return ""
+	}
+}

@@ -44,7 +44,7 @@ func (ctrl *MfaController) MfaGenerateChallenge(c *gin.Context) {
 	}
 
 	request.AccessToken = utils.GetBearerToken(c)
-	request.DeviceId = c.GetHeader("x-device-id")
+	request.DeviceId = utils.GetDeviceId(c) // optional
 
 	resp, err := ctrl.mfaGenerateChallengeUseCase.Execute(request)
 
@@ -69,12 +69,30 @@ func (ctrl *MfaController) MfaVerifyChallenge(c *gin.Context) {
 	}
 
 	clientDeviceInfo := utils.GetClientDeviceInfo(c)
-	request.DeviceId = c.GetHeader("x-device-id")
+	request.DeviceId = utils.GetDeviceId(c)
+
+	if utils.IsMobileDevice(clientDeviceInfo.UserAgent) {
+		if request.DeviceId == "" {
+			c.Error(appErrors.NewBadRequestException(
+				"El identificar del dispositivo es requerido",
+				"",
+				nil,
+			))
+			return
+		}
+
+		// append deviceId as part of device information
+		clientDeviceInfo.ID = request.DeviceId
+	}
 
 	resp, err := ctrl.mfaVerifyChallengeUseCase.Execute(request, &clientDeviceInfo)
 	if err != nil {
 		c.Error(err)
 		return
+	}
+
+	if resp.Data.DeviceId != "" {
+		c.SetCookie("x-device-id", resp.Data.DeviceId, DeviceCookieMaxAge, "/", "", true, true)
 	}
 
 	c.JSON(http.StatusOK, responses.ApiResponse{

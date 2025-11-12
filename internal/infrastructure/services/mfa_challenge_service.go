@@ -61,6 +61,22 @@ func (s *MfaChallengeService) Set(challengeId string, payload dtos.MfaChallengeP
 	return s.otpTtl, nil
 }
 
+func (s *MfaChallengeService) SetWithTtl(challengeId string, payload dtos.MfaChallengePayload, ttl time.Duration) (time.Duration, error) {
+	dataBytes, err := json.Marshal(payload)
+	if err != nil {
+		// return 0, appErrors.NewInternalException("No se pudo serializar el payload del desafío MFA", appcode.MfaChallengeSerializationFailed, err)
+		return 0, fmt.Errorf("no se pudo serializar el payload del desafío MFA: %w", err)
+	}
+
+	key := s.ChallengeRedisKey(challengeId)
+
+	if err := s.redisService.Set(key, string(dataBytes), ttl); err != nil {
+		// return 0, appErrors.NewInternalException("No se pudo guardar el desafío MFA en Redis", appcode.MfaChallengeRedisSetFailed, err)
+		return 0, fmt.Errorf("no se pudo guardar el desafío MFA en Redis: %w", err)
+	}
+	return ttl, nil
+}
+
 func (s *MfaChallengeService) Get(challengeId string) (*dtos.MfaChallengePayload, error) {
 	key := s.ChallengeRedisKey(challengeId)
 

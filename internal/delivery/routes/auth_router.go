@@ -2,7 +2,6 @@ package routes
 
 import (
 	"msa-auth-mfa/internal/application/usecases/auth"
-	"msa-auth-mfa/internal/application/usecases/mfa"
 	"msa-auth-mfa/internal/config"
 	"msa-auth-mfa/internal/delivery/controllers"
 	"msa-auth-mfa/internal/infrastructure/cache"
@@ -36,7 +35,6 @@ func NewAuthRouter(router *gin.RouterGroup, baseUrl string, db *gorm.DB, redis *
 func (r *AuthRouter) Setup() {
 	userRepository := repositories.NewUserRepository(r.DB)
 	userDeviceRepository := repositories.NewUserDeviceRepository(r.DB)
-	challengeRepository := repositories.NewChallengeRepository(r.DB)
 
 	calimacoGateway := gateways.NewCalimacoGateway(r.Config)
 
@@ -46,8 +44,7 @@ func (r *AuthRouter) Setup() {
 	tokenSignerService := services.NewTokenSignerService(r.Config)
 	mfaDeviceService := services.NewMfaDeviceService(userDeviceRepository, r.Config)
 
-	mfaGenerateChallengeUseCase := mfa.NewMfaGenerateChallengeUseCase(calimacoGateway, mfaChallengeService, tokenSignerService, userRepository, challengeRepository)
-	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, tokenSignerService, mfaDeviceService, userRepository, mfaGenerateChallengeUseCase, r.RuleEngineClient)
+	authLoginUseCase := auth.NewAuthLoginUseCase(calimacoGateway, tokenSignerService, mfaDeviceService, mfaChallengeService, userRepository, r.RuleEngineClient)
 
 	authController := controllers.NewAuthController(authLoginUseCase)
 

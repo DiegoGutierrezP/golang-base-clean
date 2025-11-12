@@ -13,6 +13,13 @@ type (
 	}
 
 	MfaVerifyResponse struct {
-		MfaToken string `json:"mfaToken"`
+		AccessToken     string `json:"accessToken,omitempty"`
+		CalimacoSession string `json:"calimacoSession,omitempty"`
+		IdToken         string `json:"idToken,omitempty"`
+
+		DeviceId        string `json:"deviceId,omitempty"`
+		IsTrustedDevice *bool  `json:"isTrustedDevice,omitempty"`
+
+		MfaToken string `json:"mfaToken,omitempty"`
 	}
 )
