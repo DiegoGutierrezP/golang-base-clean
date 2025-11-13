@@ -28,6 +28,14 @@ func NewAuthController(
 	}
 }
 
+// @Summary Iniciar sesión
+// @Description Autentica al usuario y devuelve información del dispositivo y token
+// @Tags auth
+// @Accept json
+// @Produce json
+// @Param request body requests.AuthLoginRequest true "Credenciales de inicio de sesión"
+// @Success 200 {object} responses.ApiResponse{data=responses.AuthLoginResponse}
+// @Router /v1/auth/login [post]
 func (ctrl *AuthController) Login(c *gin.Context) {
 	var request requests.AuthLoginRequest
 

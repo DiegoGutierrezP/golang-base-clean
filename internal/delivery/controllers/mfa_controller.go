@@ -35,6 +35,14 @@ func NewMfaController(
 	}
 }
 
+// @Summary Generar desafío MFA
+// @Description Genera un desafío OTP para autenticación multifactor. Requiere token de acceso válido.
+// @Tags mfa
+// @Accept json
+// @Produce json
+// @Param request body requests.MfaGenerateChallengeRequest true "Datos para generar el desafío"
+// @Success 200 {object} responses.ApiResponse{data=responses.MfaChallengeResponse} "Desafío generado exitosamente"
+// @Router /v1/mfa/challenge [post]
 func (ctrl *MfaController) MfaGenerateChallenge(c *gin.Context) {
 
 	var request requests.MfaGenerateChallengeRequest
@@ -60,6 +68,14 @@ func (ctrl *MfaController) MfaGenerateChallenge(c *gin.Context) {
 	})
 }
 
+// @Summary Verficar desafío MFA
+// @Description Verifica un desafío OTP para autenticación multifactor.
+// @Tags mfa
+// @Accept json
+// @Produce json
+// @Param request body requests.MfaVerifyChallengeRequest true "Datos para generar el desafío"
+// @Success 200 {object} responses.ApiResponse{data=responses.MfaVerifyResponse} "Desafío verificado exitosamente"
+// @Router /v1/mfa/challenge/verify [post]
 func (ctrl *MfaController) MfaVerifyChallenge(c *gin.Context) {
 	var request requests.MfaVerifyChallengeRequest
 
@@ -102,6 +118,14 @@ func (ctrl *MfaController) MfaVerifyChallenge(c *gin.Context) {
 	})
 }
 
+// @Summary Configurar MFA
+// @Description Configura el método de autenticación multifactor para el usuario autenticado.
+// @Tags mfa
+// @Accept json
+// @Produce json
+// @Param request body requests.MfaConfigurationRequest true "Datos para configurar MFA"
+// @Success 200 {object} responses.ApiResponse "MFA configurado correctamente"
+// @Router /v1/mfa/configuration [patch]
 func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 	var request requests.MfaConfigurationRequest
 
@@ -131,21 +155,14 @@ func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 	})
 }
 
-func (ctrl *MfaController) MfaValidateAuthorization(c *gin.Context) {
-	payload, exists := c.Get("mfaAuth")
-	if !exists {
-		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
-		return
-	}
-
-	data := payload.(*dtos.MfaTokenPayload)
-
-	c.JSON(http.StatusOK, responses.ApiResponse{
-		Code: "",
-		Data: data,
-	})
-}
-
+// @Summary Confiar en dispositivo
+// @Description Marca un dispositivo como confiable para reducir desafíos MFA en futuras autenticaciones.
+// @Tags mfa
+// @Accept json
+// @Produce json
+// @Param request body requests.MfaDeviceTrustRequest true "Datos del dispositivo a confiar"
+// @Success 200 {object} responses.ApiResponse "Dispositivo marcado como confiable"
+// @Router /v1/mfa/devices/trusted [patch]
 func (ctrl *MfaController) MfaDevicesTrust(c *gin.Context) {
 	var request requests.MfaDeviceTrustRequest
 
@@ -171,5 +188,26 @@ func (ctrl *MfaController) MfaDevicesTrust(c *gin.Context) {
 
 	c.JSON(http.StatusOK, responses.ApiResponse{
 		Message: "MFA dispositivo actualizado correctamente",
+	})
+}
+
+// @Summary Validar autorización MFA
+// @Description Valida el token MFA generado previamente para completar acciones criticas del sistema
+// @Tags mfa
+// @Produce json
+// @Success 200 {object} responses.ApiResponse "Autorización MFA validada"
+// @Router /v1/mfa/validate-authorization [post]
+func (ctrl *MfaController) MfaValidateAuthorization(c *gin.Context) {
+	payload, exists := c.Get("mfaAuth")
+	if !exists {
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
+		return
+	}
+
+	data := payload.(*dtos.MfaTokenPayload)
+
+	c.JSON(http.StatusOK, responses.ApiResponse{
+		Code: "",
+		Data: data,
 	})
 }
