@@ -1,7 +1,6 @@
 // @title Auth MFA API
 // @version 1.0
 // @description API para autenticación multifactor
-// @host localhost:3090
 // @BasePath /mfa-core
 
 package main
