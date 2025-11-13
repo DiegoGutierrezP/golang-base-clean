@@ -11,11 +11,12 @@ import (
 	grpccli "msa-auth-mfa/internal/infrastructure/grpc"
 
 	"github.com/gin-gonic/gin"
+	swaggerfiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 	"gorm.io/gorm"
 )
 
 type BootstrapConfig struct {
-	Prefix string
 	DB     *gorm.DB
 	Server *gin.Engine
 	Redis  *cache.RedisCache
@@ -23,8 +24,19 @@ type BootstrapConfig struct {
 }
 
 func Bootstrap(bc BootstrapConfig) {
+
+	bc.Server.Use(gin.LoggerWithFormatter(func(param gin.LogFormatterParams) string {
+		return fmt.Sprintf("method=%s, uri=%s, status=%d latency=%s\n",
+			param.Method,
+			param.Path,
+			param.StatusCode,
+			param.Latency,
+		)
+	}))
+
 	bc.Server.Use(middleware.ErrorHandler())
-	api := bc.Server.Group(bc.Prefix)
+
+	api := bc.Server.Group("mfa-core")
 
 	// Initialize GRPC clients
 	ruleEngineClient, _ := grpccli.NewRuleEngineClient(&bc.Config)
@@ -35,6 +47,8 @@ func Bootstrap(bc BootstrapConfig) {
 	routes.NewAuthRouter(api, "/v1/auth", bc.DB, bc.Redis, &bc.Config, ruleEngineClient).Setup()
 	routes.NewMfaRouter(api, "/v1/mfa", bc.DB, bc.Redis, &bc.Config).Setup()
 	routes.NewRulerRouter(api, "/v1/ruler", &bc.Config, ruleEngineClient).Setup()
+
+	bc.Server.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerfiles.Handler))
 
 	for _, ri := range bc.Server.Routes() {
 		log.Printf("endpoint %s %s -> %s", ri.Method, ri.Path, ri.Handler)
