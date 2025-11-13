@@ -7,7 +7,7 @@ import (
 type (
 	MfaGenerateChallengeRequest struct {
 		Type           constants.ChallengeType     `json:"type" binding:"required,mfa_challenge_type"`
-		DeliveryMethod constants.MfaDeliveryMethod `json:"deliveryMethod" binding:"omitempty,mfa_delivery_method"`
+		DeliveryMethod constants.MfaDeliveryMethod `json:"deliveryMethod" binding:"required,mfa_delivery_method"`
 		IdToken        string                      `json:"idToken"`
 		ChallengeId    string                      `json:"challengeId"`
 
