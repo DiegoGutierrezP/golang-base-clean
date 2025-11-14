@@ -5,4 +5,4 @@ include:
 
 variables:
   IMAGE_NAME: mfa/msa-mfa-core
-  IMAGE_VERSION: 1.0.25
+  IMAGE_VERSION: 1.0.26
