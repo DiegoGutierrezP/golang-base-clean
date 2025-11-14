@@ -6,7 +6,6 @@
         "contact": {},
         "version": "1.0"
     },
-    "host": "localhost:3090",
     "basePath": "/mfa-core",
     "paths": {
         "/v1/auth/login": {
