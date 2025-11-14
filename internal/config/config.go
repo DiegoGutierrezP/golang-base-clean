@@ -81,24 +81,8 @@ var (
 	configInstance Config
 )
 
-func GetConfig() Config {
+func GetConfig() *Config {
 	once.Do(func() {
-		// viper.SetConfigName("config")
-		// viper.SetConfigType("yaml")
-
-		// viper.AddConfigPath(".")
-
-		// viper.AutomaticEnv()
-		// viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
-
-		// if err := viper.ReadInConfig(); err != nil {
-		// 	panic(err)
-		// }
-
-		// if err := viper.Unmarshal(&configInstance); err != nil {
-		// 	panic(err)
-		// }
-
 		if err := godotenv.Load(); err != nil {
 			panic("Error cargando .env: " + err.Error())
 		}
@@ -108,5 +92,5 @@ func GetConfig() Config {
 		}
 	})
 	// fmt.Printf("%+v", configInstance)
-	return configInstance
+	return &configInstance
 }

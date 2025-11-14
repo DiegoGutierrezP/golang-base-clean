@@ -331,7 +331,6 @@ definitions:
       mfaToken:
         type: string
     type: object
-host: localhost:3090
 info:
   contact: {}
   description: API para autenticación multifactor
