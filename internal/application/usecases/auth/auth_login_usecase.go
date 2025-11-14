@@ -150,7 +150,8 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	} else {
 		response.Code = appcode.AuthSuccessLogin
 
-		suggestActivateMfa := !user.MfaActive && isValidDevice && user.MfaSuggestion
+		// suggestActivateMfa := !user.MfaActive && isValidDevice && user.MfaSuggestion
+		suggestActivateMfa := !user.MfaActive && user.MfaSuggestion
 		isNewDevice := !user.MfaActive && !isValidDevice
 
 		if suggestActivateMfa {
