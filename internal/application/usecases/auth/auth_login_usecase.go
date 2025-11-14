@@ -101,37 +101,24 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	fmt.Printf("isModifiedDevice %t\n", isModifiedDevice)
 
 	// go through the rules engine
-	restrictionType, err := uc.ruleEngineEvaluation(user.ID, userDevice, clientDeviceInfo)
+	// restrictionType, err := uc.ruleEngineEvaluation(user.ID, userDevice, clientDeviceInfo)
 
-	if err != nil {
-		return nil, appErrors.NewInternalException(
-			"Ocurrio un error al consultar el motor de reglas",
-			"",
-			err,
-		)
-	}
+	// if err != nil {
+	// 	return nil, appErrors.NewInternalException(
+	// 		"Ocurrio un error al consultar el motor de reglas",
+	// 		"",
+	// 		err,
+	// 	)
+	// }
 
 	var response responses.UseCaseBaseResponse[responses.AuthLoginResponse]
 
-	if restrictionType != nil {
-		if err := uc.rejectedRulesHandler(&response, *restrictionType, user, calimacoUser); err != nil {
-			return nil, err
-		}
+	// if restrictionType != nil {
+	// 	if err := uc.rejectedRulesHandler(&response, *restrictionType, user, calimacoUser); err != nil {
+	// 		return nil, err
+	// 	}
 
-		return &response, nil
-	}
-
-	// if user.MfaActive && isValidDevice {
-	// 	// TODO: RETORNA CREDENCIALES
-	// } else if user.MfaActive && !isValidDevice {
-	// 	// TODO: ENVIA CODE
-	// } else if !user.MfaActive && isValidDevice && user.MfaSuggestion {
-	// 	// TODO: SUGERIR MFA
-	// } else if !user.MfaActive && isValidDevice && !user.MfaSuggestion {
-	// 	// TODO: RETORNA CREDENCIALES
-	// } else if !user.MfaActive && !isValidDevice {
-	// 	// TODO: crea device id
-	// 	// TODO: RETORNA CREDENCIALES
+	// 	return &response, nil
 	// }
 
 	// If the device has been modified or is invalid and the user's MFA is active, send a challenge.

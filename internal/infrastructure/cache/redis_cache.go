@@ -15,7 +15,7 @@ type RedisCache struct {
 	ctx    context.Context
 }
 
-func NewRedisCache(conf config.Config) *RedisCache {
+func NewRedisCache(conf *config.Config) *RedisCache {
 
 	addr := fmt.Sprintf("%v:%v", conf.Redis.Host, conf.Redis.Port)
 

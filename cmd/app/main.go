@@ -6,11 +6,17 @@
 package main
 
 import (
-	app "msa-auth-mfa/internal"
+	"fmt"
+	"log"
+	"msa-auth-mfa/internal/application"
 	"msa-auth-mfa/internal/config"
+	"msa-auth-mfa/internal/delivery"
+	"msa-auth-mfa/internal/delivery/routes"
+	"msa-auth-mfa/internal/infrastructure"
+	grpccli "msa-auth-mfa/internal/infrastructure/grpc"
 
-	"msa-auth-mfa/internal/infrastructure/cache"
-	"msa-auth-mfa/internal/infrastructure/database"
+	"github.com/gin-gonic/gin"
+	"go.uber.org/dig"
 
 	_ "msa-auth-mfa/cmd/docs"
 
@@ -19,16 +25,43 @@ import (
 )
 
 func main() {
-	cfg := config.GetConfig()
-	server := config.NewGinServer(cfg)
+	container := buildContainer()
 
-	db := database.NewDatabase(&cfg)
-	redis := cache.NewRedisCache(cfg)
+	err := container.Invoke(func(router *routes.Router, engine *gin.Engine, client *grpccli.RuleEngineClient, cfg *config.Config) error {
 
-	app.Bootstrap(app.BootstrapConfig{
-		DB:     db,
-		Server: server,
-		Config: cfg,
-		Redis:  redis,
+		// close grpc client connection
+		defer client.Close()
+
+		router.Setup()
+
+		serverUrl := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)
+
+		log.Printf("\033[32mServidor REST corriendo en: %s\033[0m", serverUrl)
+		log.Printf("\033[33mServidor GRPC configurado para apuntar a %s:%d\n", cfg.RulerEngine.Host, cfg.RulerEngine.Grpc)
+
+		return engine.Run(serverUrl)
 	})
+
+	if err != nil {
+		log.Fatalf("Failed to start application: %v", err)
+	}
+}
+
+func buildContainer() *dig.Container {
+	container := dig.New()
+
+	_ = container.Provide(func() *config.Config {
+		return config.GetConfig()
+	})
+
+	_ = container.Provide(func(cfg *config.Config) *gin.Engine {
+		gin.SetMode(cfg.Server.Env)
+		return gin.New()
+	})
+
+	application.RegisterContainer(container)
+	infrastructure.RegisterContainer(container)
+	delivery.RegisterContainer(container)
+
+	return container
 }
