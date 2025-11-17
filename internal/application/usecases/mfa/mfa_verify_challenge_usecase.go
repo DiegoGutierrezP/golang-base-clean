@@ -12,6 +12,8 @@ import (
 	"msa-auth-mfa/internal/infrastructure/services"
 	pkgdtos "msa-auth-mfa/pkg/dtos"
 	"msa-auth-mfa/pkg/utils"
+
+	"go.uber.org/zap"
 )
 
 type MfaVerifyChallengeUseCase struct {
@@ -21,6 +23,7 @@ type MfaVerifyChallengeUseCase struct {
 	mfaDeviceService    *services.MfaDeviceService
 	userRepository      *repositories.UserRepository
 	challengeRepository *repositories.ChallengeRepository
+	logger              *zap.Logger
 }
 
 func NewMfaVerifyChallengeUseCase(
@@ -30,6 +33,7 @@ func NewMfaVerifyChallengeUseCase(
 	mfaDeviceService *services.MfaDeviceService,
 	userRepository *repositories.UserRepository,
 	challengeRepository *repositories.ChallengeRepository,
+	logger *zap.Logger,
 ) *MfaVerifyChallengeUseCase {
 	return &MfaVerifyChallengeUseCase{
 		calimacoGateway:     calimacoGateway,
@@ -38,10 +42,17 @@ func NewMfaVerifyChallengeUseCase(
 		mfaDeviceService:    mfaDeviceService,
 		userRepository:      userRepository,
 		challengeRepository: challengeRepository,
+		logger:              logger,
 	}
 }
 
 func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeRequest, clientDeviceInfo *pkgdtos.ClientDeviceInfo) (*responses.UseCaseBaseResponse[responses.MfaVerifyResponse], error) {
+	uc.logger.Info(
+		"MFA verify challenge execute started",
+		zap.String("ChallengeId", rq.ChallengeId),
+		zap.String("DeviceId", rq.DeviceId),
+	)
+
 	challenge, err := uc.mfaChallengeService.Get(rq.ChallengeId)
 	if err != nil {
 		return nil, appErrors.NewBadRequestException(
@@ -75,6 +86,8 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 	}
 
 	isOk := utils.VerifyOTP(rq.Otp, challenge.OtpHash, []byte(user.MfaSecret))
+
+	uc.logger.Info("MFA verify challenge verify", zap.Bool("isOk", isOk))
 
 	if !isOk {
 		return nil, appErrors.NewUnauthorizedException(

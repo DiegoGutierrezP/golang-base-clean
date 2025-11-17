@@ -43,7 +43,7 @@ type smsRequest struct {
 func (s *IntermaxService) SendSms(to, message string) (any, error) {
 	reqPayload := smsRequest{
 		From: "mp",
-		To:   to,
+		To:   "51" + to,
 		Type: "0",
 	}
 	reqPayload.Text.DataCoding = 0

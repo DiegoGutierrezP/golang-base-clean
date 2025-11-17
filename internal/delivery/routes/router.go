@@ -12,6 +12,7 @@ import (
 	swaggerfiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 	"go.uber.org/dig"
+	"go.uber.org/zap"
 )
 
 type Router struct {
@@ -20,6 +21,7 @@ type Router struct {
 	AuthRouter   *AuthRouter
 	MfaRouter    *MfaRouter
 	RulerRouter  *RulerRouter
+	Logger       *zap.Logger
 }
 
 type RouterParams struct {
@@ -30,6 +32,7 @@ type RouterParams struct {
 	AuthRouter   *AuthRouter
 	MfaRouter    *MfaRouter
 	RulerRouter  *RulerRouter
+	Logger       *zap.Logger
 }
 
 func NewRouter(p RouterParams) *Router {
@@ -39,6 +42,7 @@ func NewRouter(p RouterParams) *Router {
 		AuthRouter:   p.AuthRouter,
 		MfaRouter:    p.MfaRouter,
 		RulerRouter:  p.RulerRouter,
+		Logger:       p.Logger,
 	}
 }
 
@@ -53,7 +57,7 @@ func (r *Router) Setup() {
 	}))
 
 	r.Engine.Use(gin.Recovery())
-	r.Engine.Use(middleware.ErrorHandler())
+	r.Engine.Use(middleware.ErrorHandler(r.Logger))
 
 	// Middleware de CORS
 	r.Engine.Use(cors.New(cors.Config{

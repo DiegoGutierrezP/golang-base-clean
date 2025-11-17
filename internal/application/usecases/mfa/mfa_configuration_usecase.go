@@ -5,25 +5,36 @@ import (
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/infrastructure/gateways"
 	"msa-auth-mfa/internal/infrastructure/repositories"
+
+	"go.uber.org/zap"
 )
 
 type MfaAConfigurationUseCase struct {
 	calimacoGateway *gateways.CalimacoGateway
 	userRepository  *repositories.UserRepository
+	logger          *zap.Logger
 }
 
 func NewMfaAConfigurationUseCase(
 	calimacoGateway *gateways.CalimacoGateway,
 	userRepository *repositories.UserRepository,
+	logger *zap.Logger,
 ) *MfaAConfigurationUseCase {
 
 	return &MfaAConfigurationUseCase{
 		calimacoGateway: calimacoGateway,
 		userRepository:  userRepository,
+		logger:          logger,
 	}
 }
 
 func (uc *MfaAConfigurationUseCase) Execute(rq *requests.MfaConfigurationRequest, userId int64) error {
+	uc.logger.Info(
+		"MFA configuration execute started",
+		zap.Bool("Activate", *rq.Activate),
+		zap.Bool("SuggestActivation", *rq.SuggestActivation),
+		zap.String("DeliveryMethod", string(*rq.DeliveryMethod)),
+	)
 
 	user, err := uc.userRepository.FindById(userId)
 

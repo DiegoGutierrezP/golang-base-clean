@@ -17,6 +17,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/dig"
+	"go.uber.org/zap"
 
 	_ "msa-auth-mfa/cmd/docs"
 
@@ -27,10 +28,16 @@ import (
 func main() {
 	container := buildContainer()
 
-	err := container.Invoke(func(router *routes.Router, engine *gin.Engine, client *grpccli.RuleEngineClient, cfg *config.Config) error {
+	err := container.Invoke(func(
+		router *routes.Router,
+		engine *gin.Engine,
+		client *grpccli.RuleEngineClient,
+		cfg *config.Config,
+		logger *zap.Logger) error {
 
 		// close grpc client connection
 		defer client.Close()
+		defer logger.Sync()
 
 		router.Setup()
 

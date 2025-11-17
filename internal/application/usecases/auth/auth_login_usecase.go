@@ -2,8 +2,6 @@ package auth
 
 import (
 	"context"
-	"fmt"
-	"log"
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
@@ -21,6 +19,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"go.uber.org/zap"
 )
 
 type AuthLoginUseCase struct {
@@ -30,6 +30,7 @@ type AuthLoginUseCase struct {
 	mfaChallengeService *services.MfaChallengeService
 	userRepository      *repositories.UserRepository
 	ruleEngineClient    *grpccli.RuleEngineClient
+	logger              *zap.Logger
 }
 
 func NewAuthLoginUseCase(
@@ -39,6 +40,7 @@ func NewAuthLoginUseCase(
 	mfaChallengeService *services.MfaChallengeService,
 	userRepository *repositories.UserRepository,
 	ruleEngineClient *grpccli.RuleEngineClient,
+	logger *zap.Logger,
 ) *AuthLoginUseCase {
 	return &AuthLoginUseCase{
 		calimacoGateway:     calimacoGateway,
@@ -47,6 +49,7 @@ func NewAuthLoginUseCase(
 		mfaChallengeService: mfaChallengeService,
 		userRepository:      userRepository,
 		ruleEngineClient:    ruleEngineClient,
+		logger:              logger,
 	}
 }
 
@@ -54,10 +57,20 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	*responses.UseCaseBaseResponse[responses.AuthLoginResponse],
 	error,
 ) {
+	uc.logger.Info(
+		"Login execute started",
+		zap.String("alias", rq.Alias),
+		zap.String("deviceId", rq.DeviceId),
+	)
+
 	// login validation
 	calimacoUser, err := uc.validateLogin(rq.Alias, rq.Password, rq.Captcha)
 
 	if err != nil {
+		uc.logger.Error(
+			"Calimaco validate login error",
+			zap.Error(err),
+		)
 		return nil, err
 	}
 
@@ -65,6 +78,10 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	user, err := uc.userRepository.FindByCalimacoId(calimacoUser.UserID)
 
 	if err != nil {
+		uc.logger.Error(
+			"No se pudo consultar el usuario en la base de datos",
+			zap.Int64("calimacoId", calimacoUser.UserID),
+		)
 		return nil, appErrors.NewInternalException(
 			"No se pudo consultar el usuario en la base de datos",
 			appcode.AuthUserQueryFailed,
@@ -77,6 +94,10 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		user, err = uc.registerUser(calimacoUser)
 
 		if err != nil {
+			uc.logger.Error(
+				"Error al registrar al usuario",
+				zap.Int64("calimacoId", calimacoUser.UserID),
+			)
 			return nil, err
 		}
 	}
@@ -95,15 +116,23 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		isModifiedDevice = incomingFingerprint != userDevice.DeviceFingerprint
 	}
 
-	fmt.Printf("deviceId %s\n", deviceId)
-	fmt.Printf("isTrustDevice %t\n", isTrustDevice)
-	fmt.Printf("isValidDevice %t\n", isValidDevice)
-	fmt.Printf("isModifiedDevice %t\n", isModifiedDevice)
+	uc.logger.Info(
+		"Device Validation",
+		zap.String("deviceId", deviceId),
+		zap.Bool("isTrustDevice", isTrustDevice),
+		zap.Bool("isValidDevice", isValidDevice),
+		zap.Bool("isModifiedDevice", isModifiedDevice),
+	)
 
 	// go through the rules engine
 	restrictionType, err := uc.ruleEngineEvaluation(user.ID, userDevice, clientDeviceInfo)
 
 	if err != nil {
+		uc.logger.Error(
+			"Ocurrio un error al consultar el motor de reglas",
+			zap.Int64("CalimacoId", calimacoUser.UserID),
+			zap.Int64("UserId", user.ID),
+		)
 		return nil, appErrors.NewInternalException(
 			"Ocurrio un error al consultar el motor de reglas",
 			"",
@@ -118,12 +147,19 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 			return nil, err
 		}
 
+		uc.logger.Info("Login execute response", zap.String("code", string(response.Code)))
 		return &response, nil
 	}
 
 	// If the device has been modified or is invalid and the user's MFA is active, send a challenge.
 	// when challenge is sent, the credencials are delivered once the challenge is verified
 	if user.MfaActive && (!isValidDevice || !isTrustDevice || isModifiedDevice) {
+		uc.logger.Info("Requiere flujo MFA",
+			zap.Int64("calimacoId", calimacoUser.UserID),
+			zap.Int64("userId", user.ID),
+			zap.Error(err),
+		)
+
 		idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
 			UserId:       user.ID,
 			CalimacoUser: *calimacoUser,
@@ -155,14 +191,32 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		isNewDevice := !user.MfaActive && !isValidDevice
 
 		if suggestActivateMfa {
+
+			uc.logger.Info("Sugerir activar MFA",
+				zap.Int64("calimacoId", calimacoUser.UserID),
+				zap.Int64("userId", user.ID),
+			)
+
 			response.Code = appcode.AuthSuggestMfa
 			response.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
 		}
 
 		if isNewDevice {
+
+			uc.logger.Info("Nuevo Dispositivo MFA",
+				zap.Int64("calimacoId", calimacoUser.UserID),
+				zap.Int64("userId", user.ID),
+			)
+
 			userDevice, err = uc.mfaDeviceService.RegisterDevice(user.ID, clientDeviceInfo, "v1")
 
 			if err != nil {
+
+				uc.logger.Error("No se pudo registrar el nuevo dispositivo",
+					zap.Int64("calimacoId", calimacoUser.UserID),
+					zap.Int64("userId", user.ID),
+				)
+
 				return nil, appErrors.NewInternalException(
 					"No se pudo registrar el nuevo dispositivo",
 					appcode.MfaDeviceRegistrationFailed,
@@ -175,9 +229,15 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		}
 
 		if isModifiedDevice {
+			uc.logger.Info("Dispositivo detectado como modificado",
+				zap.Int64("calimacoId", calimacoUser.UserID),
+				zap.Int64("userId", user.ID),
+				zap.Int64("deviceId", userDevice.ID),
+			)
+
 			// modify device
 			if err := uc.mfaDeviceService.UpdateDeviceInfo(deviceId, clientDeviceInfo); err != nil {
-				// return nil, appErrors.NewInternalException("Error al actualizar la informacion del dispositivo", "", err)
+				uc.logger.Error("No se pudo actualizar la información del dispositivo", zap.Error(err))
 				return nil, appErrors.NewInternalException(
 					"No se pudo actualizar la información del dispositivo",
 					appcode.MfaDeviceUpdateFailed,
@@ -210,7 +270,6 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		})
 
 		if err != nil {
-			// return nil, err
 			return nil, appErrors.NewInternalException(
 				"No se pudo generar el ID token",
 				appcode.AuthIdTokenGenerationFailed,
@@ -228,6 +287,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		response.Data.IsTrustedDevice = &isTrustDevice
 	}
 
+	uc.logger.Info("Login execute response", zap.String("code", string(response.Code)))
 	return &response, nil
 }
 
@@ -359,18 +419,22 @@ func (uc *AuthLoginUseCase) ruleEngineEvaluation(
 		IsTrustedDevice: isTrustDevice,
 	}
 
-	log.Printf("systemData: %+v", systemData)
-	log.Printf("payloadData: %+v", payloadData)
-	log.Printf("exceptionsData: %+v", exceptionsData)
+	uc.logger.Info("Rule engine evaluate - payload request",
+		zap.Any("systemData", systemData),
+		zap.Any("payloadData", payloadData),
+		zap.Any("exceptionsData", exceptionsData),
+	)
 
 	reResp, err := uc.ruleEngineClient.CallEvaluateUser(context.TODO(), systemData, payloadData, exceptionsData)
 
 	if err != nil {
-		log.Printf("Error en EvaluateUser: %v", err)
+		uc.logger.Error("Error en EvaluateUser", zap.Error(err))
 		return nil, err
 	}
 
-	log.Printf("reResp: %+v", reResp)
+	uc.logger.Info("Rule engine evaluate - response",
+		zap.Any("reResp", reResp),
+	)
 
 	var restrictionType *constants.LoginRestrictionType
 	if reResp.Result.Blocking != nil && *reResp.Result.Blocking {
@@ -381,7 +445,9 @@ func (uc *AuthLoginUseCase) ruleEngineEvaluation(
 		restrictionType = &restriction
 	}
 
-	log.Println("restrictionType:", restrictionType)
+	uc.logger.Info("Rule engine - Tipo de restriccion",
+		zap.Any("restrictionType", restrictionType),
+	)
 
 	return restrictionType, nil
 }

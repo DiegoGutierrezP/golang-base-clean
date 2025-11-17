@@ -8,9 +8,10 @@ import (
 	"msa-auth-mfa/internal/application/validations"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
-func ErrorHandler() gin.HandlerFunc {
+func ErrorHandler(logger *zap.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Next()
 
@@ -35,6 +36,7 @@ func ErrorHandler() gin.HandlerFunc {
 				return
 			}
 
+			logger.Error("internal server error", zap.Error(err))
 			// Si es error genérico, responde 500
 			c.JSON(http.StatusInternalServerError, responses.ApiResponse{
 				Message:      "internal server error",
