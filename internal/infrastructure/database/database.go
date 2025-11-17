@@ -8,22 +8,45 @@ import (
 	"gorm.io/gorm"
 )
 
-func NewDatabase(conf *config.Config) *gorm.DB {
+func NewDatabase(conf *config.Config) (*gorm.DB, error) {
+	cfg := config.GetConfig()
+
+	fmt.Printf("Connecting to database: host=%s port=%d dbname=%s ssl=%s\n",
+		cfg.Db.Host,
+		cfg.Db.Port,
+		cfg.Db.DBName,
+		cfg.Db.SSLMode,
+	)
 
 	dsn := fmt.Sprintf(
-		"host=%s user=%s password=%s dbname=%s port=%d sslmode=%s",
-		conf.Db.Host,
-		conf.Db.User,
-		conf.Db.Password,
-		conf.Db.DBName,
-		conf.Db.Port,
-		conf.Db.SSLMode,
+		"host=%s port=%d user=%s password=%s dbname=%s sslmode=%s",
+		cfg.Db.Host,
+		cfg.Db.Port,
+		cfg.Db.User,
+		cfg.Db.Password,
+		cfg.Db.DBName,
+		cfg.Db.SSLMode,
 	)
 
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
-		panic(fmt.Sprintf("failed to connect database: %v", err))
+		return nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
 
-	return db
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get underlying sql.DB instance: %w", err)
+	}
+
+	err = sqlDB.Ping()
+	if err != nil {
+		return nil, fmt.Errorf("failed to ping database: %w", err)
+	}
+
+	sqlDB.SetMaxIdleConns(10)
+	sqlDB.SetMaxOpenConns(100)
+
+	fmt.Println("✓ Database connected successfully")
+
+	return db, nil
 }

@@ -1,7 +1,6 @@
 package mfa
 
 import (
-	"fmt"
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/application/models/requests"
@@ -14,6 +13,8 @@ import (
 	"msa-auth-mfa/internal/infrastructure/services"
 	"msa-auth-mfa/pkg/utils"
 	"time"
+
+	"go.uber.org/zap"
 )
 
 type MfaGenerateChallengeUseCase struct {
@@ -22,6 +23,7 @@ type MfaGenerateChallengeUseCase struct {
 	tokenSignerService  *services.TokenSignerService
 	userRepository      *repositories.UserRepository
 	challengeRepository *repositories.ChallengeRepository
+	logger              *zap.Logger
 }
 
 func NewMfaGenerateChallengeUseCase(
@@ -30,6 +32,7 @@ func NewMfaGenerateChallengeUseCase(
 	tokenSignerService *services.TokenSignerService,
 	userRepository *repositories.UserRepository,
 	challengeRepository *repositories.ChallengeRepository,
+	logger *zap.Logger,
 ) *MfaGenerateChallengeUseCase {
 	return &MfaGenerateChallengeUseCase{
 		calimacoGateway:     calimacoGateway,
@@ -37,6 +40,7 @@ func NewMfaGenerateChallengeUseCase(
 		tokenSignerService:  tokenSignerService,
 		userRepository:      userRepository,
 		challengeRepository: challengeRepository,
+		logger:              logger,
 	}
 }
 
@@ -44,6 +48,14 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 	*responses.UseCaseBaseResponse[responses.MfaChallengeResponse],
 	error,
 ) {
+	uc.logger.Info(
+		"MFA generate challenge execute started",
+		zap.String("Type", string(rq.Type)),
+		zap.String("DeliveryMethod", string(rq.DeliveryMethod)),
+		zap.String("DeviceId", rq.DeviceId),
+		zap.String("ChallengeId", rq.ChallengeId),
+	)
+
 	var user entities.User
 	userDestinations, err := uc.validateSource(&user, rq.IdToken, rq.CalimacoSession, rq.AccessToken)
 
@@ -75,7 +87,9 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 
 	otpHash := utils.HashOTP(otpCode, []byte(user.MfaSecret))
 
-	fmt.Println("otp: " + otpCode)
+	uc.logger.Info("OTP",
+		zap.String("code", otpCode),
+		zap.String("otpHash", otpHash))
 
 	now := time.Now().UTC()
 
@@ -264,6 +278,6 @@ func (uc *MfaGenerateChallengeUseCase) registerChallenge(
 	}
 
 	if err := uc.challengeRepository.Create(challengeEntity); err != nil {
-		fmt.Println("Error al insertar el challenge entity en la db")
+		uc.logger.Error("Error al insertar el challenge entity en la db")
 	}
 }

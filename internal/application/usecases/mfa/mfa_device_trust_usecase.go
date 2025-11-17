@@ -4,25 +4,36 @@ import (
 	appErrors "msa-auth-mfa/internal/application/errors"
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/infrastructure/repositories"
+
+	"go.uber.org/zap"
 )
 
 type MfaDeviceTrustUseCase struct {
 	userDeviceRepository *repositories.UserDeviceRepository
 	userRepository       *repositories.UserRepository
+	logger               *zap.Logger
 }
 
 func NewMfaDeviceTrustUseCase(
 	userDeviceRepository *repositories.UserDeviceRepository,
 	userRepository *repositories.UserRepository,
+	logger *zap.Logger,
 ) *MfaDeviceTrustUseCase {
 
 	return &MfaDeviceTrustUseCase{
 		userDeviceRepository: userDeviceRepository,
 		userRepository:       userRepository,
+		logger:               logger,
 	}
 }
 
 func (uc *MfaDeviceTrustUseCase) Execute(rq *requests.MfaDeviceTrustRequest, userId int64) error {
+
+	uc.logger.Info(
+		"MFA device trust execute started",
+		zap.String("DeviceId", rq.DeviceId),
+		zap.Bool("Trusted", *rq.Trusted),
+	)
 
 	user, err := uc.userRepository.FindById(userId)
 
