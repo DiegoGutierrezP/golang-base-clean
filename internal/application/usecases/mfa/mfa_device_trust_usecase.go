@@ -31,8 +31,7 @@ func (uc *MfaDeviceTrustUseCase) Execute(rq *requests.MfaDeviceTrustRequest, use
 
 	uc.logger.Info(
 		"MFA device trust execute started",
-		zap.String("DeviceId", rq.DeviceId),
-		zap.Bool("Trusted", *rq.Trusted),
+		zap.Any("Request", rq),
 	)
 
 	user, err := uc.userRepository.FindById(userId)

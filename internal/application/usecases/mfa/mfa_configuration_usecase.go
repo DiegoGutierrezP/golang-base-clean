@@ -31,9 +31,7 @@ func NewMfaAConfigurationUseCase(
 func (uc *MfaAConfigurationUseCase) Execute(rq *requests.MfaConfigurationRequest, userId int64) error {
 	uc.logger.Info(
 		"MFA configuration execute started",
-		zap.Bool("Activate", *rq.Activate),
-		zap.Bool("SuggestActivation", *rq.SuggestActivation),
-		zap.String("DeliveryMethod", string(*rq.DeliveryMethod)),
+		zap.Any("request", rq),
 	)
 
 	user, err := uc.userRepository.FindById(userId)
