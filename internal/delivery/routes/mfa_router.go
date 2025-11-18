@@ -33,7 +33,9 @@ func (r *MfaRouter) Register(router gin.IRouter) {
 		mfaGroup.POST("/challenge", r.MfaController.MfaGenerateChallenge)
 		mfaGroup.POST("/challenge/verify", r.MfaController.MfaVerifyChallenge)
 
+		mfaGroup.GET("/configuration", authMiddleware, r.MfaController.MfaGetConfiguration)
 		mfaGroup.PATCH("/configuration", authMiddleware, r.MfaController.MfaConfiguration)
+
 		mfaGroup.PATCH("/devices/trusted", authMiddleware, r.MfaController.MfaDevicesTrust)
 
 		mfaGroup.POST("/validate-authorization", mfaAuthMiddleware, r.MfaController.MfaValidateAuthorization)

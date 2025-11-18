@@ -435,6 +435,22 @@ paths:
       tags:
       - mfa
   /v1/mfa/configuration:
+    get:
+      consumes:
+      - application/json
+      description: Obtiene la configuracion MFA para el usuario autenticado
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/responses.ApiResponse'
+      security:
+      - BearerAuth: []
+      summary: Obtener configuracion MFA
+      tags:
+      - mfa
     patch:
       consumes:
       - application/json
@@ -454,6 +470,8 @@ paths:
           description: MFA configurado correctamente
           schema:
             $ref: '#/definitions/responses.ApiResponse'
+      security:
+      - BearerAuth: []
       summary: Configurar MFA
       tags:
       - mfa
@@ -477,6 +495,8 @@ paths:
           description: Dispositivo marcado como confiable
           schema:
             $ref: '#/definitions/responses.ApiResponse'
+      security:
+      - BearerAuth: []
       summary: Confiar en dispositivo
       tags:
       - mfa
@@ -494,4 +514,9 @@ paths:
       summary: Validar autorización MFA
       tags:
       - mfa
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"

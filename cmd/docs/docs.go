@@ -177,7 +177,38 @@ const docTemplate = `{
             }
         },
         "/v1/mfa/configuration": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Obtiene la configuracion MFA para el usuario autenticado",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "mfa"
+                ],
+                "summary": "Obtener configuracion MFA",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ApiResponse"
+                        }
+                    }
+                }
+            },
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Configura el método de autenticación multifactor para el usuario autenticado.",
                 "consumes": [
                     "application/json"
@@ -212,6 +243,11 @@ const docTemplate = `{
         },
         "/v1/mfa/devices/trusted": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Marca un dispositivo como confiable para reducir desafíos MFA en futuras autenticaciones.",
                 "consumes": [
                     "application/json"
@@ -679,6 +715,13 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
+        }
+    },
+    "securityDefinitions": {
+        "BearerAuth": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
         }
     }
 }`

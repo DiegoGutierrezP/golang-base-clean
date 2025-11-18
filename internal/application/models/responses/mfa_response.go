@@ -22,4 +22,10 @@ type (
 
 		MfaToken string `json:"mfaToken,omitempty"`
 	}
+
+	MfaConfigurationResponse struct {
+		MfaActive     *bool  `json:"mfaActive,omitempty"`
+		MfaSuggestion *bool  `json:"mfaSuggestion,omitempty"`
+		MfaMethod     string `json:"mfaMethod,omitempty"`
+	}
 )

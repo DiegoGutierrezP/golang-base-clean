@@ -2,6 +2,9 @@
 // @version 1.0
 // @description API para autenticación multifactor
 // @BasePath /mfa-core
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
 
 package main
 
