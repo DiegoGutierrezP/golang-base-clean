@@ -18,6 +18,7 @@ type MfaController struct {
 	mfaGenerateChallengeUseCase *mfa.MfaGenerateChallengeUseCase
 	mfaVerifyChallengeUseCase   *mfa.MfaVerifyChallengeUseCase
 	mfaConfigurationUseCase     *mfa.MfaAConfigurationUseCase
+	mfaGetConfigurationUseCase  *mfa.MfaGetConfigurationUseCase
 	mfaDeviceTrustUseCase       *mfa.MfaDeviceTrustUseCase
 }
 
@@ -25,12 +26,14 @@ func NewMfaController(
 	mfaGenerateChallengeUseCase *mfa.MfaGenerateChallengeUseCase,
 	mfaVerifyChallengeUseCase *mfa.MfaVerifyChallengeUseCase,
 	mfaConfigurationUseCase *mfa.MfaAConfigurationUseCase,
+	mfaGetConfigurationUseCase *mfa.MfaGetConfigurationUseCase,
 	mfaDeviceTrustUseCase *mfa.MfaDeviceTrustUseCase,
 ) *MfaController {
 	return &MfaController{
 		mfaGenerateChallengeUseCase: mfaGenerateChallengeUseCase,
 		mfaVerifyChallengeUseCase:   mfaVerifyChallengeUseCase,
 		mfaConfigurationUseCase:     mfaConfigurationUseCase,
+		mfaGetConfigurationUseCase:  mfaGetConfigurationUseCase,
 		mfaDeviceTrustUseCase:       mfaDeviceTrustUseCase,
 	}
 }
@@ -125,6 +128,7 @@ func (ctrl *MfaController) MfaVerifyChallenge(c *gin.Context) {
 // @Produce json
 // @Param request body requests.MfaConfigurationRequest true "Datos para configurar MFA"
 // @Success 200 {object} responses.ApiResponse "MFA configurado correctamente"
+// @Security BearerAuth
 // @Router /v1/mfa/configuration [patch]
 func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 	var request requests.MfaConfigurationRequest
@@ -142,7 +146,7 @@ func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 
 	user := userPayload.(*dtos.AuthAccessTokenPayload)
 
-	err := ctrl.mfaConfigurationUseCase.Execute(&request, user.UserId)
+	resp, err := ctrl.mfaConfigurationUseCase.Execute(&request, user.UserId)
 
 	if err != nil {
 		c.Error(err)
@@ -151,7 +155,37 @@ func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 
 	c.JSON(http.StatusOK, responses.ApiResponse{
 		Code:    appcode.MfaConfigSucess,
+		Data:    resp,
 		Message: "MFA configurado correctamente",
+	})
+}
+
+// @Summary Obtener configuracion MFA
+// @Description Obtiene la configuracion MFA para el usuario autenticado
+// @Tags mfa
+// @Accept json
+// @Produce json
+// @Success 200 {object} responses.ApiResponse
+// @Security BearerAuth
+// @Router /v1/mfa/configuration [get]
+func (ctrl *MfaController) MfaGetConfiguration(c *gin.Context) {
+	userPayload, exists := c.Get("user")
+	if !exists {
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
+		return
+	}
+
+	user := userPayload.(*dtos.AuthAccessTokenPayload)
+
+	resp, err := ctrl.mfaGetConfigurationUseCase.Execute(user.UserId)
+
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, responses.ApiResponse{
+		Data: resp,
 	})
 }
 
@@ -162,6 +196,7 @@ func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 // @Produce json
 // @Param request body requests.MfaDeviceTrustRequest true "Datos del dispositivo a confiar"
 // @Success 200 {object} responses.ApiResponse "Dispositivo marcado como confiable"
+// @Security BearerAuth
 // @Router /v1/mfa/devices/trusted [patch]
 func (ctrl *MfaController) MfaDevicesTrust(c *gin.Context) {
 	var request requests.MfaDeviceTrustRequest
