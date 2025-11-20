@@ -31,6 +31,7 @@ func RegisterContainer(c *dig.Container) {
 	_ = c.Provide(repositories.NewUserRepository)
 	_ = c.Provide(repositories.NewUserDeviceRepository)
 	_ = c.Provide(repositories.NewChallengeRepository)
+	_ = c.Provide(repositories.NewApiLogRepository)
 
 	_ = c.Provide(services.NewIntermaxService)
 	_ = c.Provide(services.NewMailService)
@@ -39,13 +40,7 @@ func RegisterContainer(c *dig.Container) {
 	_ = c.Provide(services.NewTokenSignerService)
 
 	_ = c.Provide(func() *zap.Logger {
-		// logger, err := zap.NewProduction()
-		// if err != nil {
-		// 	panic("No se pudo inicializar el logger: " + err.Error())
-		// }
-		// return logger
-
-		cfg := zap.NewDevelopmentEncoderConfig()
+		cfg := zap.NewProductionEncoderConfig()
 		cfg.TimeKey = "time"
 		cfg.EncodeTime = zapcore.ISO8601TimeEncoder // Fecha legible
 		cfg.LevelKey = "level"

@@ -68,7 +68,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 
 	if err != nil {
 		uc.logger.Error(
-			"Calimaco validate login error",
+			"Error calimaco validate login",
 			zap.Error(err),
 		)
 		return nil, err
@@ -117,7 +117,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 	}
 
 	uc.logger.Info(
-		"Device Validation",
+		"Validacion de dispositivo",
 		zap.String("deviceId", deviceId),
 		zap.Bool("isTrustDevice", isTrustDevice),
 		zap.Bool("isValidDevice", isValidDevice),
@@ -135,7 +135,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		)
 		return nil, appErrors.NewInternalException(
 			"Ocurrio un error al consultar el motor de reglas",
-			"",
+			appcode.AuthRuleEngineFailed,
 			err,
 		)
 	}
@@ -147,14 +147,14 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 			return nil, err
 		}
 
-		uc.logger.Info("Login execute response", zap.String("code", string(response.Code)))
+		uc.logger.Info("Login execute finished", zap.String("code", string(response.Code)))
 		return &response, nil
 	}
 
 	// If the device has been modified or is invalid and the user's MFA is active, send a challenge.
 	// when challenge is sent, the credencials are delivered once the challenge is verified
 	if user.MfaActive && (!isValidDevice || !isTrustDevice || isModifiedDevice) {
-		uc.logger.Info("Requiere flujo MFA",
+		uc.logger.Info("Flujo MFA es requerido",
 			zap.Int64("calimacoId", calimacoUser.UserID),
 			zap.Int64("userId", user.ID),
 			zap.Error(err),
@@ -192,7 +192,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 
 		if suggestActivateMfa {
 
-			uc.logger.Info("Sugerir activar MFA",
+			uc.logger.Info("Suggest MFA activation",
 				zap.Int64("calimacoId", calimacoUser.UserID),
 				zap.Int64("userId", user.ID),
 			)
@@ -255,6 +255,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		})
 
 		if err != nil {
+			uc.logger.Error("No se pudo generar el token de acceso", zap.Error(err))
 			return nil, appErrors.NewInternalException(
 				"No se pudo generar el token de acceso",
 				appcode.AuthAccessTokenGenerationFailed,
@@ -270,6 +271,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		})
 
 		if err != nil {
+			uc.logger.Error("No se pudo generar el ID token", zap.Error(err))
 			return nil, appErrors.NewInternalException(
 				"No se pudo generar el ID token",
 				appcode.AuthIdTokenGenerationFailed,
@@ -287,7 +289,7 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		response.Data.IsTrustedDevice = &isTrustDevice
 	}
 
-	uc.logger.Info("Login execute response", zap.String("code", string(response.Code)))
+	uc.logger.Info("Login execute finished", zap.String("code", string(response.Code)))
 	return &response, nil
 }
 

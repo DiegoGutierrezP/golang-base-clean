@@ -55,6 +55,10 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 
 	challenge, err := uc.mfaChallengeService.Get(rq.ChallengeId)
 	if err != nil {
+		uc.logger.Error("No se pudo obtener el desafío MFA",
+			zap.String("ChallengeId", rq.ChallengeId),
+			zap.String("DeviceId", rq.DeviceId))
+
 		return nil, appErrors.NewBadRequestException(
 			"No se pudo obtener el desafío MFA",
 			appcode.MfaChallengeNotFound,
@@ -66,6 +70,10 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 	user, err := uc.userRepository.FindById(challenge.UserId)
 
 	if err != nil {
+		uc.logger.Error("No se pudo obtener la información del usuario",
+			zap.String("ChallengeId", rq.ChallengeId),
+			zap.Int64("UserId", challenge.UserId),
+			zap.String("DeviceId", rq.DeviceId))
 
 		return nil, appErrors.NewInternalException(
 			"No se pudo obtener la información del usuario",
@@ -78,6 +86,11 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 	// validate device only if the challenge has value in deviceId parameter
 	// validate the verification comes from the device where the challenge was generated
 	if challenge.DeviceId != "" && challenge.DeviceId != rq.DeviceId {
+		uc.logger.Warn("El dispositivo no coincide con el que generó el desafío",
+			zap.String("ChallengeId", rq.ChallengeId),
+			zap.String("ChallengeDeviceId", challenge.DeviceId),
+			zap.String("DeviceId", rq.DeviceId))
+
 		return nil, appErrors.NewUnauthorizedException(
 			"El dispositivo no coincide con el que generó el desafío",
 			appcode.MfaDeviceMismatch,
@@ -87,9 +100,11 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 
 	isOk := utils.VerifyOTP(rq.Otp, challenge.OtpHash, []byte(user.MfaSecret))
 
-	uc.logger.Info("MFA verify challenge verify", zap.Bool("isOk", isOk))
+	uc.logger.Info("MFA challenge verify", zap.Bool("isOk", isOk))
 
 	if !isOk {
+		uc.logger.Warn("El código OTP es inválido", zap.String("ChallengeId", rq.ChallengeId))
+
 		return nil, appErrors.NewUnauthorizedException(
 			"El código OTP es inválido",
 			appcode.MfaOtpInvalid,
@@ -98,6 +113,8 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 	}
 
 	if err := uc.mfaChallengeService.Delete(rq.ChallengeId); err != nil {
+		uc.logger.Error("No se pudo eliminar el desafío MFA en Redis", zap.String("ChallengeId", rq.ChallengeId))
+
 		return nil, appErrors.NewInternalException(
 			"No se pudo eliminar el desafío MFA en Redis",
 			appcode.MfaChallengeDeleteFailed,
@@ -108,6 +125,7 @@ func (uc *MfaVerifyChallengeUseCase) Execute(rq requests.MfaVerifyChallengeReque
 
 	var respData responses.UseCaseBaseResponse[responses.MfaVerifyResponse]
 	if err := uc.handleChallengeType(&respData, challenge, clientDeviceInfo); err != nil {
+		uc.logger.Error("Error al manejar el tipo de respuesta", zap.String("ChallengeId", rq.ChallengeId), zap.Error(err))
 		return nil, err
 	}
 

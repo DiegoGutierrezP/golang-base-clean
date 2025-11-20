@@ -28,10 +28,12 @@ func (uc *MfaGetConfigurationUseCase) Execute(userId int64) (*responses.MfaConfi
 	user, err := uc.userRepository.FindById(userId)
 
 	if err != nil {
+		uc.logger.Error("Ocurrio al obtener el usuario", zap.Int64("UserId", userId), zap.Error(err))
 		return nil, appErrors.NewInternalException("Ocurrio al obtener el usuario", "", err)
 	}
 
 	if user == nil {
+		uc.logger.Error("Usuario no encontrado", zap.Int64("UserId", userId))
 		return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 	}
 

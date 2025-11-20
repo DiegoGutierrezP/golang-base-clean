@@ -65,9 +65,8 @@ func (ctrl *MfaController) MfaGenerateChallenge(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, responses.ApiResponse{
-		Code:    resp.Code,
-		Message: resp.Message,
-		Data:    resp.Data,
+		Code: appcode.MfaChallengeCreated,
+		Data: resp,
 	})
 }
 
@@ -94,7 +93,7 @@ func (ctrl *MfaController) MfaVerifyChallenge(c *gin.Context) {
 		if request.DeviceId == "" {
 			c.Error(appErrors.NewBadRequestException(
 				"El identificar del dispositivo es requerido",
-				"",
+				appcode.MfaDeviceIdRequired,
 				nil,
 			))
 			return
@@ -140,7 +139,7 @@ func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 
 	userPayload, exists := c.Get("user")
 	if !exists {
-		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", appcode.AuthUserNotAuthenticated, nil))
 		return
 	}
 
@@ -171,7 +170,7 @@ func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 func (ctrl *MfaController) MfaGetConfiguration(c *gin.Context) {
 	userPayload, exists := c.Get("user")
 	if !exists {
-		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", appcode.AuthUserNotAuthenticated, nil))
 		return
 	}
 
@@ -208,7 +207,7 @@ func (ctrl *MfaController) MfaDevicesTrust(c *gin.Context) {
 
 	userPayload, exists := c.Get("user")
 	if !exists {
-		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", appcode.AuthUserNotAuthenticated, nil))
 		return
 	}
 
@@ -235,7 +234,7 @@ func (ctrl *MfaController) MfaDevicesTrust(c *gin.Context) {
 func (ctrl *MfaController) MfaValidateAuthorization(c *gin.Context) {
 	payload, exists := c.Get("mfaAuth")
 	if !exists {
-		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", appcode.AuthUserNotAuthenticated, nil))
 		return
 	}
 

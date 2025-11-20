@@ -45,23 +45,25 @@ func NewMfaGenerateChallengeUseCase(
 }
 
 func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeRequest) (
-	*responses.UseCaseBaseResponse[responses.MfaChallengeResponse],
+	*responses.MfaChallengeResponse,
 	error,
 ) {
 	uc.logger.Info(
 		"MFA generate challenge execute started",
 		zap.String("Type", string(rq.Type)),
-		zap.String("DeliveryMethod", string(rq.DeliveryMethod)),
-		zap.String("DeviceId", rq.DeviceId),
 		zap.String("ChallengeId", rq.ChallengeId),
-	)
+		zap.String("DeliveryMethod", string(rq.DeliveryMethod)),
+		zap.String("DeviceId", rq.DeviceId))
 
 	var user entities.User
 	userDestinations, err := uc.validateSource(&user, rq.IdToken, rq.CalimacoSession, rq.AccessToken)
 
 	if err != nil {
+		uc.logger.Error("No se pudo validar la fuente de autenticación del usuario", zap.Error(err))
 		return nil, appErrors.NewInternalException("No se pudo validar la fuente de autenticación del usuario", appcode.MfaChallengeSourceValidationFailed, nil)
 	}
+
+	uc.logger.Info("Generacion de challenge por usuario", zap.Int64("UserId", user.ID))
 
 	// si no se envia el metodo de entrega , tomamos el metodo de entrega configurado del usuario
 	var deliveryMethod = user.MfaMethod
@@ -70,26 +72,35 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 	}
 
 	if deliveryMethod == "" {
+		uc.logger.Warn("No se especificó el método de entrega MFA", zap.Int64("UserId", user.ID))
 		return nil, appErrors.NewBadRequestException("No se especificó el método de entrega MFA", appcode.MfaChallengeMissingMethod, nil)
 	}
 
 	destination, ok := userDestinations[deliveryMethod]
 
 	if !ok {
+		uc.logger.Warn("No se encontró un destino válido para el método de entrega MFA", zap.Int64("UserId", user.ID))
 		return nil, appErrors.NewBadRequestException("No se encontró un destino válido para el método de entrega MFA", appcode.MfaChallengeInvalidDestination, nil)
 	}
+
+	uc.logger.Info("Challenge destination",
+		zap.Int64("UserId", user.ID),
+		zap.String("DeliveryMethod", string(deliveryMethod)),
+		zap.String("Destination", destination))
 
 	otpCode, err := utils.GenerateOTP(6)
 
 	if err != nil {
+		uc.logger.Error("No se pudo generar el código OTP", zap.Int64("UserId", user.ID))
 		return nil, appErrors.NewBadRequestException("No se pudo generar el código OTP", appcode.MfaChallengeOtpGenerationFailed, err)
 	}
 
 	otpHash := utils.HashOTP(otpCode, []byte(user.MfaSecret))
 
 	uc.logger.Info("OTP",
+		zap.Int64("UserId", user.ID),
 		zap.String("code", otpCode),
-		zap.String("otpHash", otpHash))
+		zap.String("hash", otpHash))
 
 	now := time.Now().UTC()
 
@@ -100,6 +111,11 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 		challengePayload, err = uc.mfaChallengeService.Get(rq.ChallengeId)
 
 		if err != nil {
+			uc.logger.Error("No se pudo obtener el desafío MFA",
+				zap.Int64("UserId", user.ID),
+				zap.String("ChallengeId", rq.ChallengeId),
+				zap.Error(err))
+
 			return nil, appErrors.NewBadRequestException(
 				"No se pudo obtener el desafío MFA",
 				appcode.MfaChallengeNotFound,
@@ -133,11 +149,13 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 
 	challengeTtl, err := uc.mfaChallengeService.Set(challengeId, *challengePayload)
 	if err != nil {
+		uc.logger.Error("No se pudo registrar el desafío MFA en Redis", zap.Int64("UserId", user.ID), zap.Error(err))
 		return nil, appErrors.NewInternalException("No se pudo registrar el desafío MFA en Redis", appcode.MfaChallengeRedisSetFailed, err)
 	}
 
 	//send otp code (email, sms)
 	if err := uc.mfaChallengeService.Send(deliveryMethod, destination, otpCode); err != nil {
+		uc.logger.Error("No se pudo enviar el código OTP", zap.Int64("UserId", user.ID), zap.Error(err))
 		return nil, appErrors.NewInternalException("No se pudo enviar el código OTP", appcode.MfaChallengeSendFailed, err)
 	}
 
@@ -152,17 +170,12 @@ func (uc *MfaGenerateChallengeUseCase) Execute(rq requests.MfaGenerateChallengeR
 		destinationMasked = utils.MaskEmail(destination)
 	}
 
-	response := responses.UseCaseBaseResponse[responses.MfaChallengeResponse]{
-		Code: appcode.MfaChallengeCreated,
-		Data: responses.MfaChallengeResponse{
-			ChallengeId:    challengeId,
-			DeliveryMethod: deliveryMethod,
-			Destination:    destinationMasked,
-			Ttl:            int(challengeTtl.Seconds()),
-		},
-	}
-
-	return &response, nil
+	return &responses.MfaChallengeResponse{
+		ChallengeId:    challengeId,
+		DeliveryMethod: deliveryMethod,
+		Destination:    destinationMasked,
+		Ttl:            int(challengeTtl.Seconds()),
+	}, nil
 
 }
 

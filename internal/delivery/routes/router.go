@@ -13,6 +13,7 @@ import (
 	ginSwagger "github.com/swaggo/gin-swagger"
 	"go.uber.org/dig"
 	"go.uber.org/zap"
+	"gorm.io/gorm"
 )
 
 type Router struct {
@@ -22,6 +23,7 @@ type Router struct {
 	MfaRouter    *MfaRouter
 	RulerRouter  *RulerRouter
 	Logger       *zap.Logger
+	Db           *gorm.DB
 }
 
 type RouterParams struct {
@@ -33,6 +35,7 @@ type RouterParams struct {
 	MfaRouter    *MfaRouter
 	RulerRouter  *RulerRouter
 	Logger       *zap.Logger
+	Db           *gorm.DB
 }
 
 func NewRouter(p RouterParams) *Router {
@@ -43,6 +46,7 @@ func NewRouter(p RouterParams) *Router {
 		MfaRouter:    p.MfaRouter,
 		RulerRouter:  p.RulerRouter,
 		Logger:       p.Logger,
+		Db:           p.Db,
 	}
 }
 
@@ -56,7 +60,9 @@ func (r *Router) Setup() {
 		)
 	}))
 
+	// order of middlewares is important!
 	r.Engine.Use(gin.Recovery())
+	r.Engine.Use(middleware.ApiLogger(r.Logger, r.Db))
 	r.Engine.Use(middleware.ErrorHandler(r.Logger))
 
 	// Middleware de CORS

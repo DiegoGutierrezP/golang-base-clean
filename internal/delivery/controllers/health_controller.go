@@ -1,19 +1,13 @@
 package controllers
 
 import (
-	"msa-auth-mfa/internal/config"
-
 	"github.com/gin-gonic/gin"
 )
 
-type HealthController struct {
-	Config *config.Config
-}
+type HealthController struct{}
 
-func NewHealthController(config *config.Config) *HealthController {
-	return &HealthController{
-		Config: config,
-	}
+func NewHealthController() *HealthController {
+	return &HealthController{}
 }
 
 // @Summary Health
@@ -24,6 +18,6 @@ func NewHealthController(config *config.Config) *HealthController {
 // @Router /v1/health [get]
 func (ctrl *HealthController) Health(c *gin.Context) {
 	c.JSON(200, gin.H{
-		"message": "oka",
+		"message": "Everything is good! :D",
 	})
 }
