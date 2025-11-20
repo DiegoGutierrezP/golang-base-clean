@@ -1,0 +1,20 @@
+components:
+  examples:
+    successConfig:
+      summary: MFA_2015 / Configuracion correcta
+      value:  
+        code: MFA_2015
+        message: MFA configurado correctamente
+    successTrustedConfig:
+      summary: Disp. confianza configurado
+      value:
+        message: MFA dispositivo actualizado correctamente
+    MfaChallengeCreated:
+      summary: MFA_2001 / Challenge creado
+      value: 
+        code: MFA_2001
+        data:
+          challengeId: 3:1a4a50fc-654b-4644-9131-35ee27a18326
+          deliveryMethod: email
+          destination: D*******@APUESTATOTAL.COM
+          ttl: 300

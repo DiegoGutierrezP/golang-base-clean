@@ -1,0 +1,38 @@
+components:
+  examples:
+    PrimerLogin:
+      summary: AUTH_2000 / Primer Login
+      value:
+        code: AUTH_2000
+        data:
+          accessToken: "eyJhbGciOiJIUzI1..."
+          calimacoSession: "123456789abcd"
+          deviceId: "55c6d915-8acb-4e2a-a037-12a115f3b0aa"
+          idToken: "eyJhbGciOiJIUzI1..."
+    ReglaNoBloqueante:
+      summary:  AUTH_3001 / Regla No Bloqueante
+      value:
+        code: AUTH_3001
+        data:
+          idToken: "eyJhbGciOiJIUzI1..."
+          challengeId: "38:4797a528-c5b3-..."
+          mfaDeliveryOptions:
+            - type: "sms"
+              destination: "+1234567890"
+            - type: "email"
+              destination: "l*********@gmail.com"
+    DispositivoNoConfiable:
+      summary: AUTH_3002 / Dispositivo No Confiable
+      value:
+        code: AUTH_3002
+        data:
+          accessToken: "eyJhbGciOiJIUzI1..."
+          calimacoSession: "123456789abcd..."
+          idToken: "eyJhbGciOiJIUzI1..."
+          deviceId: "55c6d915-8acb-4e2a-a037-12a115f3b0aa"
+          isTrustedDevice: false
+          mfaDeliveryOptions:
+            - type: "sms"
+              destination: "+1234567890"
+            - type: "email"
+              destination: "l*********@gmail.com"

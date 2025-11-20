@@ -1,0 +1,371 @@
+openapi: 3.0.3
+
+info:
+  title: MFA Core Authentication API
+  version: "1.0.33"
+  description: API para autenticación y generación de tokens MFA Core.
+  license:
+    name: Apuesta Total
+
+servers:
+  - url: http://localhost:3000/mfa-core/v1
+    description: Localhost
+  - url: https://ndnqsb4ei7.execute-api.us-east-1.amazonaws.com/mfa-core/v1
+    description: AWS Gateway
+
+tags:
+  - name: auth
+    description: Endpoints relacionados con autenticación y gestión de sesiones
+  - name: verify
+    description: Endpoint releacionados con la verificacion del challengeId y el OTP enviado al destino
+
+paths:
+  /auth/login:
+    post:
+      tags:
+        - auth
+      summary: Iniciar sesión
+      description: Autentica al usuario y devuelve información del dispositivo y token JWT.
+      parameters:
+        - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthLoginRequest'
+            examples:
+              AT example:
+                value:
+                  alias: luis.hernandez@apuestatotal.com
+                  password: Password_123
+                  captcha: captchaPrueba123
+              Generic example:
+                value:
+                  alias: user@example.com
+                  password: myPassword123
+                  captcha: captchaPrueba123
+      responses:
+        "200":
+          description: Login exitoso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLoginRequest'
+              examples:
+                PrimerLogin:
+                  $ref: './components/examples/authExamples.yaml#/components/examples/PrimerLogin'
+                ReglaNoBloqueante:
+                  $ref: './components/examples/authExamples.yaml#/components/examples/ReglaNoBloqueante'
+                DispositivoNoConfiable:
+                  $ref: './components/examples/authExamples.yaml#/components/examples/DispositivoNoConfiable'
+        "400":
+          description: Error de request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                GenericError:
+                  $ref: '#/components/examples/Calimaco/GenericError'
+                TryAgain:
+                  $ref: '#/components/examples/Calimaco/TryAgain'
+                outCountry:
+                  $ref: '#/components/examples/Calimaco/outCountry'
+                changePassword:
+                  $ref: '#/components/examples/Calimaco/changePassword'
+                invalidSession:
+                  $ref: '#/components/examples/Calimaco/invalidSession'
+                suspendedAccount:
+                  $ref: '#/components/examples/Calimaco/suspendedAccount'
+                unknownError:
+                  $ref: '#/components/examples/Calimaco/unknownError'
+        "401":
+          description: Accesos denegados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                CalimacoInvalidCredentials:
+                  $ref: '#/components/examples/Calimaco/CalimacoInvalidCredentials'
+                AuthLoginNotAllowed:
+                  $ref: '#/components/examples/ErrorAuth/AuthLoginNotAllowed'
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                AuthUserQueryFailed:
+                  $ref: '#/components/examples/ErrorAuth/AuthUserQueryFailed'
+                AuthIdTokenGenerationFailed:
+                  $ref: '#/components/examples/ErrorAuth/AuthIdTokenGenerationFailed'
+                MfaDeviceQueryFailed:
+                  $ref: '#/components/examples/ErrorMfa/MfaDeviceQueryFailed'
+                MfaDeviceUpdateFailed:
+                  $ref: '#/components/examples/ErrorMfa/MfaDeviceUpdateFailed'
+                AuthAccessTokenGenerationFailed:
+                  $ref: '#/components/examples/ErrorMfa/AuthAccessTokenGenerationFailed'
+                CalimacoApiFailed:
+                  $ref: '#/components/examples/Calimaco/CalimacoApiFailed'
+  /mfa/challenge/verify:
+    post:
+      tags: 
+        - verify
+      summary: Verificacion de OTP
+      description: Verificacion de OTP y challenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              $ref: '#/components/schemas/VerifyRequest'
+            examples:
+              verifyOtp:
+                value:
+                  challengeId: 3:1a4a50fc-654b-4644-9131-35ee27a18326
+                  otp: 353028
+      responses:
+        "200":
+          description: Verificacion correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLoginRequest'
+              examples:
+                verifyLoginType:
+                  summary: MFA_2010 / Verificacion Tipo Login
+                  value:
+                    code : MFA_2010
+                    data:
+                      accessToken: "eyJhbGciOiJIUzI1..."
+                      calimacoSession: "123456789abcd"
+                      deviceId: "55c6d915-8acb-4e2a-a037-12a115f3b0aa"
+                      idToken: "eyJhbGciOiJIUzI1..."
+        "401":
+          description: No autorizados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MfaChallengeNotFound:
+                  $ref: '#/components/examples/ErrorMfa/MfaChallengeNotFound'
+                MfaDeviceMismatch:
+                  $ref: '#/components/examples/ErrorMfa/MfaDeviceMismatch'
+                MfaOtpInvalid:
+                  $ref: '#/components/examples/ErrorMfa/MfaOtpInvalid'
+        "500":
+          description: Error internos del endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MfaUserQueryFailed:
+                  $ref: '#/components/examples/ErrorMfa/MfaUserQueryFailed'
+                MfaChallengeDeleteFailed:
+                  $ref: '#/components/examples/ErrorMfa/MfaChallengeDeleteFailed'
+                CalimacoApiFailed:
+                  $ref: '#/components/examples/Calimaco/CalimacoApiFailed'
+                AuthAccessTokenGenerationFailed:
+                  $ref: '#/components/examples/ErrorMfa/AuthAccessTokenGenerationFailed'
+                AuthIdTokenGenerationFailed:
+                  $ref: '#/components/examples/ErrorAuth/AuthIdTokenGenerationFailed'
+                MfaDeviceRegistrationFailed:
+                  $ref: '#/components/examples/ErrorMfa/MfaDeviceRegistrationFailed'
+                MfaDeviceQueryFailed:
+                  $ref: '#/components/examples/ErrorMfa/MfaDeviceQueryFailed'
+                MfaDeviceNotFound:
+                  $ref: '#/components/examples/ErrorMfa/MfaDeviceNotFound'
+  /mfa/configuration:
+    patch:
+      tags:
+        - configuration
+      summary: Configuracion
+      description: Configuracion de MFA
+      parameters:
+        - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              $ref: '#/components/schemas/AuthLoginRequest'
+            examples:
+              activate sample:
+                value:
+                  activate : true
+              desactivate sample:
+                value:
+                  activate: false
+                  suggestActivation: false
+      responses:
+        "200":
+          description: Configuracion correcta
+          content:  
+            application/json:
+              schema: 
+                $ref: '#/components/schemas/AuthLoginRequest'
+              examples:
+                successsConfig:
+                  $ref: '#/components/examples/Mfa/successConfig'
+  /mfa/devices/trusted:
+    patch:
+      tags:
+      - trusted
+      summary: Configuracion de dispositivo de confianza
+      description: Endpoint para configuracion de dispositivo de confianza
+      parameters:
+        - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthLoginRequest'
+            examples:
+              Activar dispositivo de confianza:
+                value:
+                  deviceId: ec1bbe4b-5b64-4a2e-87bf-8dad81ada13c
+                  trusted: true
+              Desactivar dispositivo de confianza:
+                value: 
+                  deviceId: ec1bbe4b-5b64-4a2e-87bf-8dad81ada13c
+                  trusted: false
+      responses:
+        "200":
+          description: Configuracion correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLoginRequest'
+              examples:
+                successTrustedConfig:
+                  $ref: '#/components/examples/Mfa/successTrustedConfig'
+  /mfa/challenge:
+    post:
+      tags:
+      - challenge
+      summary: Generar challenge
+      description: Generar el challengeId y su registro para el ttl
+      parameters:
+        - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthLoginRequest'
+            examples:
+              Login:
+                value:
+                  type: login
+                  deliveryMethod: email
+                  idToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWxpbWFjb1VzZXIiOnsiYWRkcmVzcyI6ImF2IGxhcyB0dWxpcGFuZXMgMTIzMTIzIiwiYWZmaWxpYXRlIjpudWxsLCJhbGlhcyI6IkRJRUdPLkdVVElFUlJFWkBBUFVFU1RBVE9UQUwuQ09NIiwiY2l0eSI6IjA1IiwiY2l0eU5hbWUiOiJKRUJFUk9TIiwiY2xpZW50X2RldmljZSI6IiIsImNvbXBhbnkiOiJBVFAiLCJjb3VudHJ5IjoiUEUiLCJjb3VudHJ5TmFtZSI6IlBlcnUiLCJjdXJyZW5jeSI6IlBFTiIsImRiIjoxLCJlbWFpbCI6IkRJRUdPLkdVVElFUlJFWkBBUFVFU1RBVE9UQUwuQ09NIiwiZmFjZWJvb2tfaWQiOm51bGwsImZpcnN0TmFtZSI6IkRJRUdPIENBUkxPUyIsImdlbmRlciI6Ik1BTEUiLCJnb29nbGVfaWQiOm51bGwsImlwX2xvZ2luX2Vycm9ycyI6MCwibGFzdExvZ2luIjoiMjAyNS0xMS0wNCAxNzoyMToyNCIsImxhc3ROYW1lIjoiR1VUSUVSUkVaIFBJTkVEQSIsIm1vYmlsZSI6Ijk4ODg3Njc3NyIsIm5hdGlvbmFsX2lkIjoiNzE3OTMwNzgiLCJuYXRpb25hbF9pZF90eXBlIjoiIiwibmF0aW9uYWxpdHkiOiJQRSIsIm90cCI6bnVsbCwicHJvbW90aW9uX2Nob2ljZSI6IiIsInByb3ZpbmNlIjoiMDIiLCJwcm92aW5jZU5hbWUiOiJBTFRPIEFNQVpPTkFTIiwic2Vzc2lvbiI6IiIsInN0YXRlIjoiMTUiLCJzdGF0ZU5hbWUiOiJMT1JFVE8iLCJzdGF0dXMiOiIiLCJ1c2VyIjoxMDAxOTQyODcwfSwiZXhwIjoxNzYyMjgwNTIyLCJpYXQiOjE3NjIyNzY5MjIsInN1YiI6M30.yN2Zn0_PZfTA9VVjpWQc8-lJ1M8AkrKTxRgMZeVLB5g
+      responses:
+        "200":
+          description: Challenge generado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLoginRequest'
+              examples:
+                MfaChallengeCreated:
+                  $ref: '#/components/examples/Mfa/MfaChallengeCreated'
+        "400":
+          description: Error de requerimiento
+          content:
+            application/json:
+              schema: 
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MfaChallengeMissingMethod:
+                  $ref: '#/components/examples/ErrorMfa/MfaChallengeMissingMethod'
+                MfaChallengeInvalidDestination:
+                  $ref: '#/components/examples/ErrorMfa/MfaChallengeInvalidDestination'
+                MfaChallengeOtpGenerationFailed:
+                  $ref: '#/components/examples/ErrorMfa/MfaChallengeOtpGenerationFailed'
+                MfaChallengeNotFound:
+                  $ref: '#/components/examples/ErrorMfa/MfaChallengeNotFound'
+        "500":
+          description: Errores internos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MfaChallengeSourceValidationFailed:
+                  $ref: '#/components/examples/ErrorMfa/MfaChallengeSourceValidationFailed'
+                MfaChallengeRedisSetFailed:
+                  $ref: '#/components/examples/ErrorMfa/MfaChallengeRedisSetFailed'
+                MfaChallengeSendFailed:
+                  $ref: '#/components/examples/ErrorMfa/MfaChallengeSendFailed'
+
+
+
+
+components:
+  examples:
+    ErrorAuth:
+      $ref: './components/examples/errorAuthExamples.yaml#/components/examples'
+    ErrorMfa:
+      $ref: './components/examples/errorMfaExamples.yaml#/components/examples'
+    Mfa:
+      $ref: './components/examples/mfaExamples.yaml#/components/examples'
+    Calimaco:
+      $ref: './components/examples/calimacoExamples.yaml#/components/examples'
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    AuthLoginRequest:
+      type: object
+      properties:
+        alias:
+          type: string
+          example: user@example.com
+        password:
+          type: string
+          example: myPassword123
+        captcha:
+          type: string
+          example: afasfasdfsadfasdfasdfsadfa
+      required:
+        - alias
+        - password
+        - captcha
+
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          example: ERR_4001
+        message:
+          type: string
+          example: Credenciales inválidas
+        details:
+          type: string
+          example: El usuario o la contraseña no coinciden.
+      required:
+        - code
+        - message
+    
+    VerifyRequest:
+      type: object
+      properties:
+        challengeId:
+          type: string
+          example: 3:1a4a50fc-654b-4644-9131-35ee27a18326
+        otp:
+          type: string
+          example: 359521
+      required:
+        - challengeId
+        - otp

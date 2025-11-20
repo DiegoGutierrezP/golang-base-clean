@@ -1,0 +1,10 @@
+components:
+  parameters:
+    DeviceIdHeader:
+      name: X-Device-Id
+      in: header
+      required: false
+      description: Identificador único del dispositivo.
+      schema:
+        type: string
+        example: 55c6d915-8acb-4e2a-a037-12a115f3b0aa

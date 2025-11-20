@@ -1,0 +1,33 @@
+components:
+  examples:
+    AuthLoginNotAllowed:
+      summary: AUTH_4010 / Acceso denegado por reglas de seguridad
+      value:
+        code: AUTH_4010
+        message: Acceso denegado por reglas de seguridad. El usuario no tiene permitido iniciar sesión.
+    AuthUserQueryFailed:
+      summary: AUTH_5001 / Error consulta base de datos
+      value:
+        code: AUTH_5001
+        message: No se pudo consultar el usuario en la base de datos
+    AuthIdTokenGenerationFailed:
+      summary: AUTH_5004 / Error generación idToken
+      value:
+        code: AUTH_5004
+        message: No se pudo generar el idToken
+    FailRegisterNewDevice:
+      summary: MFA_DEVICE_5001 / Error registro nuevo dispositivo
+      value:
+        code: MFA_DEVICE_5001
+        message: No se pudo registrar el nuevo dispositivo"
+    FaildUpdateDevice:
+      summary: MFA_DEVICE_5002 / Error actualización dispositivo
+      value:
+        code: MFA_DEVICE_5002
+        message: No se pudo actualizar la información del dispositivo
+    FailGenerateAccessToken:
+      summary: AUTH_5003 / Error generación accessToken
+      value:
+        code: AUTH_5003
+        message: No se pudo generar el accessToken
+        

@@ -1,0 +1,83 @@
+components:
+  examples:
+    MfaChallengeNotFound:
+      summary: MFA_VERIFY_4001 / No se obtuvo challenge
+      value:
+        code: MFA_VERIFY_4001
+        message: No se pudo obtener el desafio MFA
+    MfaDeviceMismatch:
+      summary: MFA_VERIFY_4011 / No coincide dispositivo
+      value:
+        code: MFA_VERIFY_4011
+        message: El dispositivo no coincide con el que generó el desafío
+    MfaOtpInvalid:
+      summary: MFA_VERIFY_4010 / Otp Invalido
+      value:
+        code: MFA_VERIFY_4010
+        message: 'El codigo OTP es invalido'
+    MfaUserQueryFailed:
+      summary: MFA_VERIFY_5001 / No se encontro usuario
+      value:
+        code: MFA_VERIFY_5001
+        message: No se pudo obtener la informacion del usuario
+    MfaChallengeDeleteFailed:
+      summary: MFA_VERIFY_5002 / Error al eliminar challenge
+      value:
+        code: MFA_VERIFY_5002
+        message: No se pudo eliminar el desafío MFA en Redis
+    MfaDeviceQueryFailed:
+      summary: MFA_DEVICE_5001 / Error registro nuevo dispositivo
+      value:
+        code: MFA_DEVICE_5001
+        message: No se pudo registrar el nuevo dispositivo"
+    MfaDeviceUpdateFailed:
+      summary: MFA_DEVICE_5002 / Error actualización dispositivo
+      value:
+        code: MFA_DEVICE_5002
+        message: No se pudo actualizar la información del dispositivo
+    AuthAccessTokenGenerationFailed:
+      summary: AUTH_5003 / Error generación accessToken
+      value:
+        code: AUTH_5003
+        message: No se pudo generar el accessToken
+    MfaDeviceRegistrationFailed:
+      summary: MFA_DEVICE_5001 / Error registrando dispositivo
+      value: 
+        code: MFA_DEVICE_5001
+        message: No se pudo registrar el nuevo dispositivo
+    MfaDeviceNotFound:
+      summary: MFA_DEVICE_4001 / Dispositivo no encontrado
+      value:
+        code: MFA_DEVICE_4001
+        message: No se pudo encontrar el dispositivo
+    MfaChallengeSourceValidationFailed:
+      summary: MFA_CHALLENGE_5005 / Error validacion fuente
+      value:
+        code: MFA_CHALLENGE_5005
+        message: No se pudo validar la fuente de autenticación del usuario
+    MfaChallengeMissingMethod:
+      summary: MFA_CHALLENGE_4005 / Metodo no especificado
+      value:
+        code: MFA_CHALLENGE_4005
+        message: No se especificó el método de entrega MFA
+    MfaChallengeInvalidDestination:
+      summary: MFA_CHALLENGE_4006 / No se encontro destino valido
+      value: 
+        code: MFA_CHALLENGE_4006
+        message: No se encontró un destino válido para el método de entrega MFA
+    MfaChallengeOtpGenerationFailed:
+      summary: MFA_CHALLENGE_5006 / codigo OTP no generado
+      value:
+        code : MFA_CHALLENGE_5006
+        message: No se pudo generar el código OTP
+    MfaChallengeRedisSetFailed:
+      summary: MFA_CHALLENGE_5002 / challenge no registrado en redis
+      value:
+        code: MFA_CHALLENGE_5002
+        message: No se pudo registrar el desafío MFA en Redis
+    MfaChallengeSendFailed:
+      summary: MFA_CHALLENGE_5003 / Otp no enviado
+      value:
+        code: MFA_CHALLENGE_5003
+        message: No se pudo enviar el código OTP
+    
