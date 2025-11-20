@@ -22,8 +22,6 @@ import (
 	"go.uber.org/dig"
 	"go.uber.org/zap"
 
-	_ "msa-auth-mfa/cmd/docs"
-
 	_ "github.com/swaggo/files"
 	_ "github.com/swaggo/gin-swagger"
 )
