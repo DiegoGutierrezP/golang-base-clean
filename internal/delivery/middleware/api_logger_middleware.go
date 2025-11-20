@@ -7,6 +7,7 @@ import (
 	"msa-auth-mfa/internal/application/models/dtos"
 	"msa-auth-mfa/internal/domain/entities"
 	"msa-auth-mfa/pkg/utils"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -24,12 +25,16 @@ func (rw *responseWriter) Write(b []byte) (int, error) {
 }
 
 func ApiLogger(logger *zap.Logger, db *gorm.DB) gin.HandlerFunc {
+	skipPaths := []string{"/v1/health"}
+
 	return func(c *gin.Context) {
 
-		// Ignorar health check
-		if c.Request.URL.Path == "/v1/health" {
-			c.Next()
-			return
+		// Ignorar some paths
+		for _, path := range skipPaths {
+			if strings.Contains(c.Request.URL.Path, path) {
+				c.Next()
+				return
+			}
 		}
 
 		// Leer body del request
