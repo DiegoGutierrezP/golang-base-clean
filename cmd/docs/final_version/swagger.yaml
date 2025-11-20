@@ -2,7 +2,7 @@ openapi: 3.0.3
 
 info:
   title: MFA Core Authentication API
-  version: "1.0.33"
+  version: "1.0.36"
   description: API para autenticación y generación de tokens MFA Core.
   license:
     name: Apuesta Total
@@ -67,19 +67,19 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
                 GenericError:
-                  $ref: '#/components/examples/Calimaco/GenericError'
+                  $ref: './components/examples/calimacoExamples.yaml#/components/examples/GenericError'
                 TryAgain:
-                  $ref: '#/components/examples/Calimaco/TryAgain'
+                  $ref: './components/examples/calimacoExamples.yaml#/components/examples/TryAgain'
                 outCountry:
-                  $ref: '#/components/examples/Calimaco/outCountry'
+                  $ref: './components/examples/calimacoExamples.yaml#/components/examples/outCountry'
                 changePassword:
-                  $ref: '#/components/examples/Calimaco/changePassword'
+                  $ref: './components/examples/calimacoExamples.yaml#/components/examples/changePassword'
                 invalidSession:
-                  $ref: '#/components/examples/Calimaco/invalidSession'
+                  $ref: './components/examples/calimacoExamples.yaml#/components/examples/invalidSession'
                 suspendedAccount:
-                  $ref: '#/components/examples/Calimaco/suspendedAccount'
+                  $ref: './components/examples/calimacoExamples.yaml#/components/examples/suspendedAccount'
                 unknownError:
-                  $ref: '#/components/examples/Calimaco/unknownError'
+                  $ref: './components/examples/calimacoExamples.yaml#/components/examples/unknownError'
         "401":
           description: Accesos denegados
           content:
@@ -88,9 +88,9 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
               examples:
                 CalimacoInvalidCredentials:
-                  $ref: '#/components/examples/Calimaco/CalimacoInvalidCredentials'
+                  $ref: './components/examples/calimacoExamples.yaml#/components/examples/CalimacoInvalidCredentials'
                 AuthLoginNotAllowed:
-                  $ref: '#/components/examples/ErrorAuth/AuthLoginNotAllowed'
+                  $ref: './components/examples/errorAuthExamples.yaml#/components/examples/AuthLoginNotAllowed'
         "500":
           description: Error interno del servidor
           content:
@@ -99,17 +99,17 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
               examples:
                 AuthUserQueryFailed:
-                  $ref: '#/components/examples/ErrorAuth/AuthUserQueryFailed'
+                  $ref: './components/examples/errorAuthExamples.yaml#/components/examples/AuthUserQueryFailed'
                 AuthIdTokenGenerationFailed:
-                  $ref: '#/components/examples/ErrorAuth/AuthIdTokenGenerationFailed'
+                  $ref: './components/examples/errorAuthExamples.yaml#/components/examples/AuthIdTokenGenerationFailed'
                 MfaDeviceQueryFailed:
-                  $ref: '#/components/examples/ErrorMfa/MfaDeviceQueryFailed'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaDeviceQueryFailed'
                 MfaDeviceUpdateFailed:
-                  $ref: '#/components/examples/ErrorMfa/MfaDeviceUpdateFailed'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaDeviceUpdateFailed'
                 AuthAccessTokenGenerationFailed:
-                  $ref: '#/components/examples/ErrorMfa/AuthAccessTokenGenerationFailed'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/AuthAccessTokenGenerationFailed'
                 CalimacoApiFailed:
-                  $ref: '#/components/examples/Calimaco/CalimacoApiFailed'
+                  $ref: './components/examples/calimacoExamples.yaml#/components/examples/CalimacoApiFailed'
   /mfa/challenge/verify:
     post:
       tags: 
@@ -152,11 +152,11 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
                 MfaChallengeNotFound:
-                  $ref: '#/components/examples/ErrorMfa/MfaChallengeNotFound'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeNotFound'
                 MfaDeviceMismatch:
-                  $ref: '#/components/examples/ErrorMfa/MfaDeviceMismatch'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaDeviceMismatch'
                 MfaOtpInvalid:
-                  $ref: '#/components/examples/ErrorMfa/MfaOtpInvalid'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaOtpInvalid'
         "500":
           description: Error internos del endpoint
           content:
@@ -165,21 +165,21 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
                 MfaUserQueryFailed:
-                  $ref: '#/components/examples/ErrorMfa/MfaUserQueryFailed'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaUserQueryFailed'
                 MfaChallengeDeleteFailed:
-                  $ref: '#/components/examples/ErrorMfa/MfaChallengeDeleteFailed'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeDeleteFailed'
                 CalimacoApiFailed:
-                  $ref: '#/components/examples/Calimaco/CalimacoApiFailed'
+                  $ref: './components/examples/calimacoExamples.yaml#/components/examples/CalimacoApiFailed'
                 AuthAccessTokenGenerationFailed:
-                  $ref: '#/components/examples/ErrorMfa/AuthAccessTokenGenerationFailed'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/AuthAccessTokenGenerationFailed'
                 AuthIdTokenGenerationFailed:
-                  $ref: '#/components/examples/ErrorAuth/AuthIdTokenGenerationFailed'
+                  $ref: './components/examples/errorAuthExamples.yaml#/components/examples/AuthIdTokenGenerationFailed'
                 MfaDeviceRegistrationFailed:
-                  $ref: '#/components/examples/ErrorMfa/MfaDeviceRegistrationFailed'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaDeviceRegistrationFailed'
                 MfaDeviceQueryFailed:
-                  $ref: '#/components/examples/ErrorMfa/MfaDeviceQueryFailed'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaDeviceQueryFailed'
                 MfaDeviceNotFound:
-                  $ref: '#/components/examples/ErrorMfa/MfaDeviceNotFound'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaDeviceNotFound'
   /mfa/configuration:
     patch:
       tags:
@@ -211,7 +211,7 @@ paths:
                 $ref: '#/components/schemas/AuthLoginRequest'
               examples:
                 successsConfig:
-                  $ref: '#/components/examples/Mfa/successConfig'
+                  $ref: './components/examples/mfaExamples.yaml#/components/examples/successConfig'
   /mfa/devices/trusted:
     patch:
       tags:
@@ -244,7 +244,7 @@ paths:
                 $ref: '#/components/schemas/AuthLoginRequest'
               examples:
                 successTrustedConfig:
-                  $ref: '#/components/examples/Mfa/successTrustedConfig'
+                  $ref: './components/examples/mfaExamples.yaml#/components/examples/successTrustedConfig'
   /mfa/challenge:
     post:
       tags:
@@ -274,7 +274,7 @@ paths:
                 $ref: '#/components/schemas/AuthLoginRequest'
               examples:
                 MfaChallengeCreated:
-                  $ref: '#/components/examples/Mfa/MfaChallengeCreated'
+                  $ref: './components/examples/mfaExamples.yaml#/components/examples/MfaChallengeCreated'
         "400":
           description: Error de requerimiento
           content:
@@ -283,13 +283,13 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
                 MfaChallengeMissingMethod:
-                  $ref: '#/components/examples/ErrorMfa/MfaChallengeMissingMethod'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeMissingMethod'
                 MfaChallengeInvalidDestination:
-                  $ref: '#/components/examples/ErrorMfa/MfaChallengeInvalidDestination'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeInvalidDestination'
                 MfaChallengeOtpGenerationFailed:
-                  $ref: '#/components/examples/ErrorMfa/MfaChallengeOtpGenerationFailed'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeOtpGenerationFailed'
                 MfaChallengeNotFound:
-                  $ref: '#/components/examples/ErrorMfa/MfaChallengeNotFound'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeNotFound'
         "500":
           description: Errores internos
           content:
@@ -298,25 +298,16 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
                 MfaChallengeSourceValidationFailed:
-                  $ref: '#/components/examples/ErrorMfa/MfaChallengeSourceValidationFailed'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeSourceValidationFailed'
                 MfaChallengeRedisSetFailed:
-                  $ref: '#/components/examples/ErrorMfa/MfaChallengeRedisSetFailed'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeRedisSetFailed'
                 MfaChallengeSendFailed:
-                  $ref: '#/components/examples/ErrorMfa/MfaChallengeSendFailed'
+                  $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeSendFailed'
 
 
 
 
 components:
-  examples:
-    ErrorAuth:
-      $ref: './components/examples/errorAuthExamples.yaml#/components/examples'
-    ErrorMfa:
-      $ref: './components/examples/errorMfaExamples.yaml#/components/examples'
-    Mfa:
-      $ref: './components/examples/mfaExamples.yaml#/components/examples'
-    Calimaco:
-      $ref: './components/examples/calimacoExamples.yaml#/components/examples'
   securitySchemes:
     BearerAuth:
       type: http
