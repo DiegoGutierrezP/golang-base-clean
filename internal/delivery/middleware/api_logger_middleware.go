@@ -25,6 +25,13 @@ func (rw *responseWriter) Write(b []byte) (int, error) {
 
 func ApiLogger(logger *zap.Logger, db *gorm.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
+
+		// Ignorar health check
+		if c.Request.URL.Path == "/v1/health" {
+			c.Next()
+			return
+		}
+
 		// Leer body del request
 		bodyBytes, _ := io.ReadAll(c.Request.Body)
 		c.Request.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))

@@ -6,13 +6,14 @@ const (
 	InvalidRequestFormat AppCode = "GEN_4022"
 
 	// ===== AUTHENTICATION =====
-	AuthLoginNotAllowed     AppCode = "AUTH_4010"
-	AuthSuccessLogin        AppCode = "AUTH_2000" // Login exitoso, no requiere MFA
-	AuthPendingMfa          AppCode = "AUTH_3001" // Login exitoso, requiere verificación MFA
-	AuthSuggestMfa          AppCode = "AUTH_3002" // Login exitoso, sugiere activar MFA
-	AuthRequireMfa          AppCode = "AUTH_3003" // Login exitoso, requiere activar MFA
-	AuthInvalidCredentials  AppCode = "AUTH_4001" // Credenciales inválidas
-	AuthRuleRejectedUnknown AppCode = "AUTH_4019"
+	AuthLoginNotAllowed      AppCode = "AUTH_4010"
+	AuthSuccessLogin         AppCode = "AUTH_2000" // Login exitoso, no requiere MFA
+	AuthPendingMfa           AppCode = "AUTH_3001" // Login exitoso, requiere verificación MFA
+	AuthSuggestMfa           AppCode = "AUTH_3002" // Login exitoso, sugiere activar MFA
+	AuthRequireMfa           AppCode = "AUTH_3003" // Login exitoso, requiere activar MFA
+	AuthInvalidCredentials   AppCode = "AUTH_4001" // Credenciales inválidas
+	AuthRuleRejectedUnknown  AppCode = "AUTH_4019"
+	AuthUserNotAuthenticated AppCode = "AUTH_4011" // Usuario no autenticado
 
 	AuthUserQueryFailed             AppCode = "AUTH_5001"
 	AuthUserRegistrationFailed      AppCode = "AUTH_5002"

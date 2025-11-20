@@ -139,7 +139,7 @@ func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 
 	userPayload, exists := c.Get("user")
 	if !exists {
-		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", appcode.AuthUserNotAuthenticated, nil))
 		return
 	}
 
@@ -170,7 +170,7 @@ func (ctrl *MfaController) MfaConfiguration(c *gin.Context) {
 func (ctrl *MfaController) MfaGetConfiguration(c *gin.Context) {
 	userPayload, exists := c.Get("user")
 	if !exists {
-		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", appcode.AuthUserNotAuthenticated, nil))
 		return
 	}
 
@@ -207,7 +207,7 @@ func (ctrl *MfaController) MfaDevicesTrust(c *gin.Context) {
 
 	userPayload, exists := c.Get("user")
 	if !exists {
-		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", appcode.AuthUserNotAuthenticated, nil))
 		return
 	}
 
@@ -234,7 +234,7 @@ func (ctrl *MfaController) MfaDevicesTrust(c *gin.Context) {
 func (ctrl *MfaController) MfaValidateAuthorization(c *gin.Context) {
 	payload, exists := c.Get("mfaAuth")
 	if !exists {
-		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", "", nil))
+		c.Error(appErrors.NewUnauthorizedException("Usuario no autenticado", appcode.AuthUserNotAuthenticated, nil))
 		return
 	}
 
