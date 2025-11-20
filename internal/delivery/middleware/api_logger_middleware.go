@@ -25,7 +25,11 @@ func (rw *responseWriter) Write(b []byte) (int, error) {
 }
 
 func ApiLogger(logger *zap.Logger, db *gorm.DB) gin.HandlerFunc {
-	skipPaths := []string{"/v1/health"}
+	skipPaths := []string{
+		"/v1/health",
+		"/swagger", // UI general
+		"/swagger/index.html",
+		"/swagger/doc.json"}
 
 	return func(c *gin.Context) {
 
