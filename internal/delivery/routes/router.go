@@ -87,5 +87,11 @@ func (r *Router) Setup() {
 	r.AuthRouter.Register(basePath)
 	r.MfaRouter.Register(basePath)
 
-	r.Engine.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerfiles.Handler))
+	r.Engine.Static("/swagger-assets", "./cmd/docs/final_version")
+	r.Engine.StaticFile("/swagger.yaml", "./cmd/docs/final_version/swagger.yaml")
+
+	r.Engine.GET("/swagger/*any", ginSwagger.WrapHandler(
+		swaggerfiles.Handler,
+		ginSwagger.URL("/swagger-assets/swagger.yaml"),
+	))
 }

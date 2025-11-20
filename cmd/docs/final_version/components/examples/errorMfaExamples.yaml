@@ -29,7 +29,7 @@ components:
       summary: MFA_DEVICE_5001 / Error registro nuevo dispositivo
       value:
         code: MFA_DEVICE_5001
-        message: No se pudo registrar el nuevo dispositivo"
+        message: No se pudo registrar el nuevo dispositivo
     MfaDeviceUpdateFailed:
       summary: MFA_DEVICE_5002 / Error actualización dispositivo
       value:
@@ -80,4 +80,4 @@ components:
       value:
         code: MFA_CHALLENGE_5003
         message: No se pudo enviar el código OTP
-    
+        
