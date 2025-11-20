@@ -9,6 +9,7 @@ import (
 	"msa-auth-mfa/internal/application/models/requests"
 	"msa-auth-mfa/internal/application/models/responses"
 	"msa-auth-mfa/internal/application/usecases/auth"
+	"msa-auth-mfa/internal/domain/constants/appcode"
 	"msa-auth-mfa/pkg/utils"
 )
 
@@ -51,8 +52,8 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 	if utils.IsMobileDevice(clientDeviceInfo.UserAgent) {
 		if request.DeviceId == "" {
 			c.Error(appErrors.NewBadRequestException(
-				"El identificar del dispositivo es requerido",
-				"",
+				"El identificador del dispositivo es requerido",
+				appcode.MfaDeviceIdRequired,
 				nil,
 			))
 			return

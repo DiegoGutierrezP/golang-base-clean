@@ -32,16 +32,19 @@ func NewMfaAConfigurationUseCase(
 func (uc *MfaAConfigurationUseCase) Execute(rq *requests.MfaConfigurationRequest, userId int64) (*responses.MfaConfigurationResponse, error) {
 	uc.logger.Info(
 		"MFA configuration execute started",
-		zap.Any("request", rq),
+		zap.Any("UserId", userId),
+		zap.Any("Request", rq),
 	)
 
 	user, err := uc.userRepository.FindById(userId)
 
 	if err != nil {
+		uc.logger.Error("Ocurrio al obtener el usuario", zap.Any("UserId", userId), zap.Error(err))
 		return nil, appErrors.NewInternalException("Ocurrio al obtener el usuario", "", err)
 	}
 
 	if user == nil {
+		uc.logger.Error("Usuario no encontrado", zap.Any("UserId", userId))
 		return nil, appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 	}
 
@@ -56,6 +59,7 @@ func (uc *MfaAConfigurationUseCase) Execute(rq *requests.MfaConfigurationRequest
 	}
 
 	if err := uc.userRepository.Update(user); err != nil {
+		uc.logger.Error("Ocurrio un error al actualizar la configuración MFA", zap.Any("UserId", userId))
 		return nil, appErrors.NewInternalException("Ocurrio un error al actualizar la configuración MFA", "", err)
 	}
 
