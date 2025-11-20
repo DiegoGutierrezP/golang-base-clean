@@ -1,0 +1,28 @@
+AuthLoginApiResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          example: AUTH_2000
+        data:
+          $ref: "#/AuthLoginResponse"
+      required:
+        - code
+        - data
+
+AuthLoginResponse:
+  type: object
+  properties:
+    accessToken:
+      type: string
+    calimacoSession:
+      type: string
+    deviceId:
+      type: string
+    idToken:
+      type: string
+  required:
+    - accessToken
+    - calimacoSession
+    - deviceId
+    - idToken

@@ -1,0 +1,47 @@
+components:
+  examples:
+    CalimacoApiFailed:
+      summary: CALIMACO_5000 / Error calimaco
+      value:
+        code: CALIMACO_5000
+        message: Error al llamar la api calimaco
+    GenericError:
+      summary: CALIMACO_AUTH_4001 / Error Generico Calimaco
+      value:
+        code: CALIMACO_AUTH_4001
+        message: hubo un error en el login
+    CalimacoInvalidCredentials:
+      summary: CALIMACO_AUTH_4002 / Credenciales inválidas
+      value:
+        code: CALIMACO_AUTH_4002
+        message: credenciales inválidas. Por favor revisa tu usuario y contraseña e inténtalo de nuevo
+    TryAgain:
+      summary: CALIMACO_AUTH_4003 / Intentelo nuevamente
+      value:
+        code: CALIMACO_AUTH_4003
+        message: hubo un error. Por favor intentalo nuevamente
+    outCountry:
+      summary: CALIMACO_AUTH_4003 / Fuera del Peru
+      value: 
+        code: CALIMACO_AUTH_4003
+        message: parece que estás fuera de Perú, por favor
+    changePassword:
+      summary: CALIMACO_AUTH_4005 / Cambiar contrasena
+      value:  
+        code: CALIMACO_AUTH_4005
+        message: por tu seguridad, cambia tu contrasena
+    invalidSession:
+      summary: CALIMACO_AUTH_4005 / Sesion invalida
+      value:  
+        code: CALIMACO_AUTH_4005
+        message: Session invalida
+    suspendedAccount:
+      summary: CALIMACO_AUTH_4007 / Cuenta suspendida
+      value:
+        code: CALIMACO_AUTH_4007
+        message: tu cuenta ha sido suspendida
+    unknownError:
+      summary: CALIMACO_4999 / Error Desconocido
+      value:
+        code : CALIMACO_4999
+        message: Ocurrio un error desconocido
