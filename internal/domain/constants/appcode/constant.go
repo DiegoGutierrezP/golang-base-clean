@@ -18,6 +18,7 @@ const (
 	AuthUserRegistrationFailed      AppCode = "AUTH_5002"
 	AuthAccessTokenGenerationFailed AppCode = "AUTH_5003"
 	AuthIdTokenGenerationFailed     AppCode = "AUTH_5004"
+	AuthRuleEngineFailed            AppCode = "AUTH_5005"
 
 	// ===== MULTI-FACTOR AUTHENTICATION (MFA) / OTP =====
 	MfaChallengeCreated AppCode = "MFA_2001" // Challenge MFA generado correctamente
@@ -29,10 +30,11 @@ const (
 	MfaActivateChallengeVerified      AppCode = "MFA_2011" // Challenge de activación verificado
 	MfaAuthorizationChallengeVerified AppCode = "MFA_2012" // Challenge de autorización verificado
 
-	MfaDeviceQueryFailed        AppCode = "MFA_DEVICE_5001"
+	MfaDeviceIdRequired         AppCode = "MFA_DEVICE_4000"
 	MfaDeviceNotFound           AppCode = "MFA_DEVICE_4001"
 	MfaDeviceInvalidStatus      AppCode = "MFA_DEVICE_4002"
 	MfaDeviceExpired            AppCode = "MFA_DEVICE_4003"
+	MfaDeviceQueryFailed        AppCode = "MFA_DEVICE_5001"
 	MfaDeviceRegistrationFailed AppCode = "MFA_DEVICE_5001"
 	MfaDeviceUpdateFailed       AppCode = "MFA_DEVICE_5002"
 

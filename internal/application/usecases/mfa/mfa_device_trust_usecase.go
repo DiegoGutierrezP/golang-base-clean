@@ -31,26 +31,30 @@ func (uc *MfaDeviceTrustUseCase) Execute(rq *requests.MfaDeviceTrustRequest, use
 
 	uc.logger.Info(
 		"MFA device trust execute started",
-		zap.Any("Request", rq),
-	)
+		zap.Int64("UserId", userId),
+		zap.Any("Request", rq))
 
 	user, err := uc.userRepository.FindById(userId)
 
 	if err != nil {
+		uc.logger.Error("Ocurrio al obtener el usuario", zap.Int64("UserId", userId), zap.Error(err))
 		return appErrors.NewInternalException("Ocurrio al obtener el usuario", "", err)
 	}
 
 	if user == nil {
+		uc.logger.Warn("Usuario no encontrado", zap.Int64("UserId", userId))
 		return appErrors.NewBadRequestException("Usuario no encontrado", "", nil)
 	}
 
 	device, err := uc.userDeviceRepository.FindByDeviceAndUserId(rq.DeviceId, userId)
 
 	if err != nil {
+		uc.logger.Error("Ocurrio al obtener el dispositivo del usuario", zap.Int64("UserId", userId), zap.String("DeviceId", rq.DeviceId))
 		return appErrors.NewInternalException("Ocurrio al obtener el dispositivo del usuario", "", err)
 	}
 
 	if device == nil {
+		uc.logger.Warn("Dispositivo no encontrado para el usuario", zap.Int64("UserId", userId), zap.String("DeviceId", rq.DeviceId))
 		return appErrors.NewBadRequestException("Dispositivo no encontrado para el usuario", "", nil)
 	}
 
@@ -61,6 +65,7 @@ func (uc *MfaDeviceTrustUseCase) Execute(rq *requests.MfaDeviceTrustRequest, use
 	device.IsTrusted = isTrusted
 
 	if err := uc.userDeviceRepository.Update(device); err != nil {
+		uc.logger.Error("Ocurrio un error al actualizar el estado de confianza del dispositivo", zap.Int64("UserId", userId), zap.String("DeviceId", rq.DeviceId))
 		return appErrors.NewInternalException("Ocurrio un error al actualizar el estado de confianza del dispositivo", "", err)
 	}
 

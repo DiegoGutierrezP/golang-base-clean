@@ -65,9 +65,8 @@ func (ctrl *MfaController) MfaGenerateChallenge(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, responses.ApiResponse{
-		Code:    resp.Code,
-		Message: resp.Message,
-		Data:    resp.Data,
+		Code: appcode.MfaChallengeCreated,
+		Data: resp,
 	})
 }
 
@@ -94,7 +93,7 @@ func (ctrl *MfaController) MfaVerifyChallenge(c *gin.Context) {
 		if request.DeviceId == "" {
 			c.Error(appErrors.NewBadRequestException(
 				"El identificar del dispositivo es requerido",
-				"",
+				appcode.MfaDeviceIdRequired,
 				nil,
 			))
 			return

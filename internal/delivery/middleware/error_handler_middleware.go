@@ -16,7 +16,14 @@ func ErrorHandler(logger *zap.Logger) gin.HandlerFunc {
 		c.Next()
 
 		if len(c.Errors) > 0 {
+
 			err := c.Errors.Last().Err
+
+			statusCode := http.StatusInternalServerError
+			apiErrorResponse := responses.ApiResponse{
+				Message:      "internal server error",
+				ErrorDetails: err.Error(),
+			}
 
 			if appErr, ok := err.(*appErrors.AppError); ok {
 
@@ -26,22 +33,20 @@ func ErrorHandler(logger *zap.Logger) gin.HandlerFunc {
 					errDetail = validations.ParseValidationErrors(appErr.OriginError)
 				}
 
-				c.JSON(appErr.StatusCode, responses.ApiResponse{
-					Code:         appErr.AppCode,
-					Message:      appErr.Message,
-					Data:         appErr.Data,
-					ErrorDetails: errDetail,
-				})
-				c.Abort()
-				return
+				statusCode = appErr.StatusCode
+				apiErrorResponse.Code = appErr.AppCode
+				apiErrorResponse.Message = appErr.Message
+				apiErrorResponse.ErrorDetails = errDetail
 			}
 
-			logger.Error("internal server error", zap.Error(err))
+			// logger.Error("Error handler",
+			// 	zap.Int("statusCode", statusCode),
+			// 	zap.String("appCode", string(apiErrorResponse.Code)),
+			// 	zap.String("message", apiErrorResponse.Message),
+			// 	zap.String("errorDetail", apiErrorResponse.ErrorDetails))
+
 			// Si es error genérico, responde 500
-			c.JSON(http.StatusInternalServerError, responses.ApiResponse{
-				Message:      "internal server error",
-				ErrorDetails: err.Error(),
-			})
+			c.JSON(statusCode, apiErrorResponse)
 			c.Abort()
 		}
 	}
