@@ -17,7 +17,7 @@ WORKDIR /app
 
 COPY --from=builder /app/app .
 COPY .env .env
-COPY --from=builder /src/docs ./docs
+COPY --from=builder /src/cmd/docs ./cmd/docs
 
 USER 1000
 
