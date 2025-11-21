@@ -1,5 +1,11 @@
 components:
   examples:
+    getConfig:
+      summary: Obtencion Correcta
+      value:
+        data:
+          mfaActive: false
+          mfaSuggestion: false
     successConfig:
       summary: MFA_2015 / Configuracion correcta
       value:  

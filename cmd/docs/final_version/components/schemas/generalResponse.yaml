@@ -1,0 +1,51 @@
+components:
+  examples:
+    SuccessResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          example: OK_RESPONSE
+        data:
+          type: object
+          properties:
+            accessToken:  
+              type: string
+              example: 12345
+            calimacoSession:
+              type: string
+              example: 12345
+            deviceId:
+              type: string
+              example: 1235
+            idToken:
+              type: string
+              example: 1235
+            isTrustedDevice:
+              type: boolean
+              example: true
+            challengeId:
+              type: string
+              example: 235121
+            mfaDeliveryOptions:
+              type: array
+              properties:
+                type:
+                  type: string
+                  example: sms
+                destination:
+                  type: string
+                  example: l*****@gmail.com
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          example: ERR_4001
+        message:
+          type: string
+          example: Credenciales inválidas
+      required:
+        - code
+        - message
+

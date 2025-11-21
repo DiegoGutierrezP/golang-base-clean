@@ -1,5 +1,10 @@
 components:
   examples:
+    AuthUserNotAuthenticated:
+      summary: AUTH_4011 / Usuario no autenticado
+      value: 
+        code: AUTH_4011
+        message: Usuario no autenticado
     AuthLoginNotAllowed:
       summary: AUTH_4010 / Acceso denegado por reglas de seguridad
       value:
