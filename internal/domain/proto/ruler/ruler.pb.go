@@ -9,6 +9,7 @@ package pb
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	wrapperspb "google.golang.org/protobuf/types/known/wrapperspb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -355,8 +356,8 @@ func (x *EvaluateUserResponse) GetTimestamp() string {
 
 type Result struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Blocking      *bool                  `protobuf:"varint,1,opt,name=blocking,proto3,oneof" json:"blocking,omitempty"`
-	NoBlocking    *bool                  `protobuf:"varint,2,opt,name=noBlocking,proto3,oneof" json:"noBlocking,omitempty"`
+	Blocking      *wrapperspb.BoolValue  `protobuf:"bytes,1,opt,name=blocking,proto3" json:"blocking,omitempty"`
+	NoBlocking    *wrapperspb.BoolValue  `protobuf:"bytes,2,opt,name=noBlocking,proto3" json:"noBlocking,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -391,25 +392,25 @@ func (*Result) Descriptor() ([]byte, []int) {
 	return file_ruler_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *Result) GetBlocking() bool {
-	if x != nil && x.Blocking != nil {
-		return *x.Blocking
+func (x *Result) GetBlocking() *wrapperspb.BoolValue {
+	if x != nil {
+		return x.Blocking
 	}
-	return false
+	return nil
 }
 
-func (x *Result) GetNoBlocking() bool {
-	if x != nil && x.NoBlocking != nil {
-		return *x.NoBlocking
+func (x *Result) GetNoBlocking() *wrapperspb.BoolValue {
+	if x != nil {
+		return x.NoBlocking
 	}
-	return false
+	return nil
 }
 
 var File_ruler_proto protoreflect.FileDescriptor
 
 const file_ruler_proto_rawDesc = "" +
 	"\n" +
-	"\vruler.proto\x12\bruler.v2\"\xa2\x01\n" +
+	"\vruler.proto\x12\bruler.v2\x1a\x1egoogle/protobuf/wrappers.proto\"\xa2\x01\n" +
 	"\x13EvaluateUserRequest\x12(\n" +
 	"\x06system\x18\x01 \x01(\v2\x10.ruler.v2.SystemR\x06system\x12+\n" +
 	"\apayload\x18\x02 \x01(\v2\x11.ruler.v2.PayloadR\apayload\x124\n" +
@@ -436,14 +437,12 @@ const file_ruler_proto_rawDesc = "" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12\x12\n" +
 	"\x04code\x18\x03 \x01(\tR\x04code\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x1c\n" +
-	"\ttimestamp\x18\x05 \x01(\tR\ttimestamp\"j\n" +
-	"\x06Result\x12\x1f\n" +
-	"\bblocking\x18\x01 \x01(\bH\x00R\bblocking\x88\x01\x01\x12#\n" +
+	"\ttimestamp\x18\x05 \x01(\tR\ttimestamp\"|\n" +
+	"\x06Result\x126\n" +
+	"\bblocking\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\bblocking\x12:\n" +
 	"\n" +
-	"noBlocking\x18\x02 \x01(\bH\x01R\n" +
-	"noBlocking\x88\x01\x01B\v\n" +
-	"\t_blockingB\r\n" +
-	"\v_noBlocking2]\n" +
+	"noBlocking\x18\x02 \x01(\v2\x1a.google.protobuf.BoolValueR\n" +
+	"noBlocking2]\n" +
 	"\fRulerService\x12M\n" +
 	"\fEvaluateUser\x12\x1d.ruler.v2.EvaluateUserRequest\x1a\x1e.ruler.v2.EvaluateUserResponseB Z\x1einternal/domain/proto/ruler;pbb\x06proto3"
 
@@ -467,19 +466,22 @@ var file_ruler_proto_goTypes = []any{
 	(*Exceptions)(nil),           // 3: ruler.v2.Exceptions
 	(*EvaluateUserResponse)(nil), // 4: ruler.v2.EvaluateUserResponse
 	(*Result)(nil),               // 5: ruler.v2.Result
+	(*wrapperspb.BoolValue)(nil), // 6: google.protobuf.BoolValue
 }
 var file_ruler_proto_depIdxs = []int32{
 	1, // 0: ruler.v2.EvaluateUserRequest.system:type_name -> ruler.v2.System
 	2, // 1: ruler.v2.EvaluateUserRequest.payload:type_name -> ruler.v2.Payload
 	3, // 2: ruler.v2.EvaluateUserRequest.exceptions:type_name -> ruler.v2.Exceptions
 	5, // 3: ruler.v2.EvaluateUserResponse.result:type_name -> ruler.v2.Result
-	0, // 4: ruler.v2.RulerService.EvaluateUser:input_type -> ruler.v2.EvaluateUserRequest
-	4, // 5: ruler.v2.RulerService.EvaluateUser:output_type -> ruler.v2.EvaluateUserResponse
-	5, // [5:6] is the sub-list for method output_type
-	4, // [4:5] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	6, // 4: ruler.v2.Result.blocking:type_name -> google.protobuf.BoolValue
+	6, // 5: ruler.v2.Result.noBlocking:type_name -> google.protobuf.BoolValue
+	0, // 6: ruler.v2.RulerService.EvaluateUser:input_type -> ruler.v2.EvaluateUserRequest
+	4, // 7: ruler.v2.RulerService.EvaluateUser:output_type -> ruler.v2.EvaluateUserResponse
+	7, // [7:8] is the sub-list for method output_type
+	6, // [6:7] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_ruler_proto_init() }
@@ -487,7 +489,6 @@ func file_ruler_proto_init() {
 	if File_ruler_proto != nil {
 		return
 	}
-	file_ruler_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
