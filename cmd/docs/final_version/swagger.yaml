@@ -3,29 +3,36 @@ openapi: 3.0.3
 info:
   title: MFA Core Authentication API
   version: "1.0.40"
-  description: API para autenticación y generación de tokens MFA Core.
+  description: API para la autenticación de usuarios y gestión de MFA (Multi-Factor Authentication). 
+    Permite iniciar sesión, generar y verificar desafíos MFA, consultar y actualizar la configuración 
+    de MFA, y gestionar dispositivos confiables asociados al usuario.
   license:
     name: Apuesta Total
 
 servers:
-  - url: http://localhost:3000/mfa-core/v1
-    description: Localhost
   - url: https://ndnqsb4ei7.execute-api.us-east-1.amazonaws.com/mfa-core/v1
     description: AWS Gateway
+  - url: http://localhost:3090/mfa-core/v1
+    description: Localhost
 
 tags:
   - name: auth
-    description: Endpoints relacionados con autenticación y gestión de sesiones
+    description: Operaciones relacionadas con autenticación y verificación de acceso del usuario.
+  - name: challenge
+    description: Operaciones relacionadas con la generación y validación de desafíos MFA.
   - name: verify
-    description: Endpoint releacionados con la verificacion del challengeId y el OTP enviado al destino
-
+    description: Operaciones para verificar códigos MFA y completar la autenticación del usuario.
+  - name: configuration
+    description: Operaciones para consultar y modificar la configuración MFA del usuario.
+  - name: trusted
+    description: Operaciones para gestionar dispositivos confiables en MFA.
 paths:
   /auth/login:
     post:
       tags:
         - auth
-      summary: Iniciar sesión
-      description: Autentica al usuario y devuelve información del dispositivo y token JWT.
+      summary: Autentica al usuario y devuelve tokens o inicia el flujo MFA.
+      description: Procesa las credenciales del usuario junto con el captcha para validar el acceso. Si la autenticación es exitosa, retorna los tokens de sesión y la información del dispositivo. Si el usuario requiere verificación adicional, inicia el flujo MFA y devuelve las opciones disponibles para completar el desafío.
       parameters:
         - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
       requestBody:
@@ -51,7 +58,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthLoginRequest'
+                $ref: './components/schemas/generalResponse.yaml#/components/examples/SuccessResponse'
               examples:
                 PrimerLogin:
                   $ref: './components/examples/authExamples.yaml#/components/examples/PrimerLogin'
@@ -64,7 +71,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: './components/schemas/generalResponse.yaml#/components/examples/ErrorResponse'
               examples:
                 GenericError:
                   $ref: './components/examples/calimacoExamples.yaml#/components/examples/GenericError'
@@ -85,7 +92,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: './components/schemas/generalResponse.yaml#/components/examples/ErrorResponse'
               examples:
                 CalimacoInvalidCredentials:
                   $ref: './components/examples/calimacoExamples.yaml#/components/examples/CalimacoInvalidCredentials'
@@ -96,7 +103,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: './components/schemas/generalResponse.yaml#/components/examples/ErrorResponse'
               examples:
                 AuthUserQueryFailed:
                   $ref: './components/examples/errorAuthExamples.yaml#/components/examples/AuthUserQueryFailed'
@@ -112,10 +119,14 @@ paths:
                   $ref: './components/examples/calimacoExamples.yaml#/components/examples/CalimacoApiFailed'
   /mfa/challenge/verify:
     post:
+      parameters:
+        - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
+      security:
+        - BearerAuth: []
       tags: 
         - verify
-      summary: Verificacion de OTP
-      description: Verificacion de OTP y challenge
+      summary: Verifica el código MFA y retorna tokens de acceso al usuario.
+      description: Valida el otp enviado por el usuario para el challengeId correspondiente. Si la verificación es correcta, devuelve los tokens de sesión, idToken y la información del dispositivo, completando así la autenticación MFA.
       requestBody:
         required: true
         content:
@@ -133,7 +144,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthLoginRequest'
+                $ref: './components/schemas/generalResponse.yaml#/components/examples/SuccessResponse'
               examples:
                 verifyLoginType:
                   summary: MFA_2010 / Verificacion Tipo Login
@@ -149,7 +160,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: './components/schemas/generalResponse.yaml#/components/examples/ErrorResponse'
               examples:
                 MfaChallengeNotFound:
                   $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeNotFound'
@@ -162,7 +173,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: './components/schemas/generalResponse.yaml#/components/examples/ErrorResponse'
               examples:
                 MfaUserQueryFailed:
                   $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaUserQueryFailed'
@@ -181,11 +192,41 @@ paths:
                 MfaDeviceNotFound:
                   $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaDeviceNotFound'
   /mfa/configuration:
-    patch:
+    get:
+      security:
+        - BearerAuth: []
       tags:
         - configuration
-      summary: Configuracion
-      description: Configuracion de MFA
+      summary: Obtiene la configuración MFA actual del usuario.
+      description: Retorna el estado de MFA del usuario indicando si está activada y si se sugiere habilitarla, permitiendo al cliente ajustar la experiencia de autenticación según la configuración disponible.
+      parameters:
+        - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
+      responses:
+        "200": 
+          description: Obtencion correcta
+          content: 
+            application/json:
+              schema:
+                $ref: './components/schemas/generalResponse.yaml#/components/examples/SuccessResponse'
+              examples:
+                successGet:
+                  $ref: './components/examples/mfaExamples.yaml#/components/examples/getConfig'
+        "401":
+          description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: './components/schemas/generalResponse.yaml#/components/examples/ErrorResponse'
+              examples:
+                AuthUserNotAuthenticated:
+                  $ref: './components/examples/errorAuthExamples.yaml#/components/examples/AuthUserNotAuthenticated'
+    patch:
+      security:
+        - BearerAuth: []
+      tags:
+        - configuration
+      summary: Activa o desactiva MFA para el usuario.
+      description: Actualiza la configuración MFA del usuario según la solicitud. Permite activar MFA o desactivarlo, incluyendo la opción de sugerir o no su activación futura. Retorna un mensaje de confirmación indicando que la configuración se actualizó correctamente.
       parameters:
         - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
       requestBody:
@@ -214,10 +255,13 @@ paths:
                   $ref: './components/examples/mfaExamples.yaml#/components/examples/successConfig'
   /mfa/devices/trusted:
     patch:
+    
+      security:
+        - BearerAuth: []
       tags:
       - trusted
-      summary: Configuracion de dispositivo de confianza
-      description: Endpoint para configuracion de dispositivo de confianza
+      summary: Marca o desmarca un dispositivo como confiable para MFA.
+      description: Actualiza el estado de confianza de un dispositivo asociado al usuario. Permite activar o desactivar la confianza de un dispositivo, de modo que se pueda omitir MFA en futuros accesos desde dicho dispositivo. Retorna un mensaje confirmando la actualización exitosa.
       parameters:
         - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
       requestBody:
@@ -247,10 +291,13 @@ paths:
                   $ref: './components/examples/mfaExamples.yaml#/components/examples/successTrustedConfig'
   /mfa/challenge:
     post:
+    
+      security:
+        - BearerAuth: []
       tags:
       - challenge
-      summary: Generar challenge
-      description: Generar el challengeId y su registro para el ttl
+      summary: Genera un nuevo desafío MFA y envía el código al usuario.
+      description: Crea un desafío MFA basado en el tipo solicitado y el método de entrega seleccionado (email, SMS, etc.). Usa el idToken para validar al usuario y retorna el challengeId, método de envío, destino y tiempo de expiración del código.
       parameters:
         - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
       requestBody:
@@ -280,7 +327,7 @@ paths:
           content:
             application/json:
               schema: 
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: './components/schemas/generalResponse.yaml#/components/examples/ErrorResponse'
               examples:
                 MfaChallengeMissingMethod:
                   $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeMissingMethod'
@@ -295,7 +342,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: './components/schemas/generalResponse.yaml#/components/examples/ErrorResponse'
               examples:
                 MfaChallengeSourceValidationFailed:
                   $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeSourceValidationFailed'
@@ -331,22 +378,8 @@ components:
         - alias
         - password
         - captcha
-
-    ErrorResponse:
-      type: object
-      properties:
-        code:
-          type: string
-          example: ERR_4001
-        message:
-          type: string
-          example: Credenciales inválidas
-        details:
-          type: string
-          example: El usuario o la contraseña no coinciden.
-      required:
-        - code
-        - message
+    
+    
     
     VerifyRequest:
       type: object
