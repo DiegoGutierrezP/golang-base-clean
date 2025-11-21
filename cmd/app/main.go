@@ -21,9 +21,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/dig"
 	"go.uber.org/zap"
-
-	_ "github.com/swaggo/files"
-	_ "github.com/swaggo/gin-swagger"
 )
 
 func main() {

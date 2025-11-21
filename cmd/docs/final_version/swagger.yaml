@@ -2,7 +2,7 @@ openapi: 3.0.3
 
 info:
   title: MFA Core Authentication API
-  version: "1.0.37"
+  version: "1.0.40"
   description: API para autenticación y generación de tokens MFA Core.
   license:
     name: Apuesta Total
