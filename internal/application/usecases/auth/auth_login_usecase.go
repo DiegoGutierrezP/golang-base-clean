@@ -124,15 +124,19 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		zap.Bool("isModifiedDevice", isModifiedDevice),
 	)
 
+	var response responses.UseCaseBaseResponse[responses.AuthLoginResponse]
+
 	// go through the rules engine
-	restrictionType, err := uc.ruleEngineEvaluation(user.ID, userDevice, clientDeviceInfo)
+	err = uc.ruleEngineEvaluation(&response, user, calimacoUser, userDevice, clientDeviceInfo)
 
 	if err != nil {
 		uc.logger.Error(
-			"Ocurrio un error al consultar el motor de reglas",
+			"Ocurrio un error en la evaluacion del motor de reglas",
 			zap.Int64("CalimacoId", calimacoUser.UserID),
 			zap.Int64("UserId", user.ID),
+			zap.Error(err),
 		)
+
 		return nil, appErrors.NewInternalException(
 			"Ocurrio un error al consultar el motor de reglas",
 			appcode.AuthRuleEngineFailed,
@@ -140,14 +144,13 @@ func (uc *AuthLoginUseCase) Execute(rq requests.AuthLoginRequest, clientDeviceIn
 		)
 	}
 
-	var response responses.UseCaseBaseResponse[responses.AuthLoginResponse]
+	if response.Code != "" {
+		uc.logger.Info("Login execute finished - response form rule engine",
+			zap.Int64("CalimacoId", calimacoUser.UserID),
+			zap.Int64("UserId", user.ID),
+			zap.String("Code", string(response.Code)),
+		)
 
-	if restrictionType != nil {
-		if err := uc.rejectedRulesHandler(&response, *restrictionType, user, calimacoUser); err != nil {
-			return nil, err
-		}
-
-		uc.logger.Info("Login execute finished", zap.String("code", string(response.Code)))
 		return &response, nil
 	}
 
@@ -341,58 +344,13 @@ func (uc *AuthLoginUseCase) registerUser(calimacoUser *dtos.CalimacoUser) (*enti
 	return user, nil
 }
 
-func (uc *AuthLoginUseCase) rejectedRulesHandler(
+func (uc *AuthLoginUseCase) ruleEngineEvaluation(
 	response *responses.UseCaseBaseResponse[responses.AuthLoginResponse],
-	restrictionType constants.LoginRestrictionType,
 	user *entities.User,
 	calimacoUser *dtos.CalimacoUser,
-) error {
-	switch restrictionType {
-	case constants.LoginRestrictionTypeLoginNotAllowed:
-		return appErrors.NewUnauthorizedException(
-			"Acceso denegado por reglas de seguridad. El usuario no tiene permitido iniciar sesión.",
-			appcode.AuthLoginNotAllowed,
-			nil,
-		)
-	case constants.LoginRestrictionTypeMfaRequired:
-		idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
-			UserId:       user.ID,
-			CalimacoUser: *calimacoUser,
-		})
-
-		if err != nil {
-			return appErrors.NewInternalException(
-				"No se pudo generar el ID token para sugerir activación de MFA",
-				appcode.AuthIdTokenGenerationFailed,
-				err,
-			)
-		}
-
-		challengeId, err := uc.generateChallengeRequest(user.ID, calimacoUser)
-
-		if err != nil {
-			return err
-		}
-
-		response.Code = appcode.AuthPendingMfa
-		response.Data.IdToken = idToken
-		response.Data.ChallengeId = challengeId
-		response.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
-		return nil
-	default:
-		return appErrors.NewUnauthorizedException(
-			"Acceso denegado por una regla desconocida",
-			appcode.AuthRuleRejectedUnknown,
-			nil,
-		)
-	}
-}
-
-func (uc *AuthLoginUseCase) ruleEngineEvaluation(
-	userId int64,
 	userDevice *entities.UserDevice,
 	clientDeviceInfo *pkgdtos.ClientDeviceInfo,
-) (*constants.LoginRestrictionType, error) {
+) error {
 
 	var deviceId string
 	var isTrustDevice = false
@@ -403,7 +361,7 @@ func (uc *AuthLoginUseCase) ruleEngineEvaluation(
 
 	systemData := &rulerpb.System{
 		AppName:  "MFA",
-		UserId:   strconv.Itoa(int(userId)),
+		UserId:   strconv.Itoa(int(user.ID)),
 		DeviceId: deviceId,
 	}
 
@@ -431,27 +389,62 @@ func (uc *AuthLoginUseCase) ruleEngineEvaluation(
 
 	if err != nil {
 		uc.logger.Error("Error en EvaluateUser", zap.Error(err))
-		return nil, err
+		return err
 	}
 
 	uc.logger.Info("Rule engine evaluate - response",
 		zap.Any("reResp", reResp),
 	)
 
-	var restrictionType *constants.LoginRestrictionType
-	if reResp.Result.Blocking != nil && reResp.Result.Blocking.Value {
-		restriction := constants.LoginRestrictionTypeLoginNotAllowed
-		restrictionType = &restriction
-	} else if reResp.Result.NoBlocking != nil && reResp.Result.NoBlocking.Value {
-		restriction := constants.LoginRestrictionTypeMfaRequired
-		restrictionType = &restriction
+	switch reResp.Code {
+	case string(constants.RuleEngineCodeBlocking):
+
+		return appErrors.NewUnauthorizedException(
+			"Acceso denegado: las reglas de seguridad bloquean el inicio de sesión para este usuario.",
+			appcode.AuthLoginNotAllowed,
+			nil,
+		)
+	case string(constants.RuleEngineCodeNoBlocking):
+		idToken, err := uc.tokenSignerService.GenerateIdToken(dtos.AuthIdTokenPayload{
+			UserId:       user.ID,
+			CalimacoUser: *calimacoUser,
+		})
+
+		if err != nil {
+			return appErrors.NewInternalException(
+				"No se pudo generar el ID token para sugerir activación de MFA",
+				appcode.AuthIdTokenGenerationFailed,
+				err,
+			)
+		}
+
+		challengeId, err := uc.generateChallengeRequest(user.ID, calimacoUser)
+
+		if err != nil {
+			return err
+		}
+
+		response.Code = appcode.AuthPendingMfa
+		response.Data.IdToken = idToken
+		response.Data.ChallengeId = challengeId
+		response.Data.MfaDeliveryOptions = calimacoUser.GetMfaDeliveryOptions()
+
+		return nil
+	case string(constants.RuleEngineCodeSystemError):
+		return appErrors.NewUnauthorizedException(
+			"Acceso denegado: error interno en el motor de reglas. Intente nuevamente más tarde.",
+			appcode.AuthRuleRejectedUnknown,
+			nil,
+		)
+	case string(constants.RuleEngineCodeParameterValidationError):
+		return appErrors.NewUnauthorizedException(
+			"Acceso denegado: parámetros inválidos en la solicitud. Verifique los datos enviados.",
+			appcode.AuthRuleRejectedUnknown,
+			nil,
+		)
+	default:
+		return nil
 	}
-
-	uc.logger.Info("Rule engine - Tipo de restriccion",
-		zap.Any("restrictionType", restrictionType),
-	)
-
-	return restrictionType, nil
 }
 
 func (uc *AuthLoginUseCase) generateChallengeRequest(userId int64, calimacoUser *dtos.CalimacoUser) (string, error) {
