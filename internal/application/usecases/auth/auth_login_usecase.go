@@ -439,10 +439,10 @@ func (uc *AuthLoginUseCase) ruleEngineEvaluation(
 	)
 
 	var restrictionType *constants.LoginRestrictionType
-	if reResp.Result.Blocking != nil && *reResp.Result.Blocking {
+	if reResp.Result.Blocking != nil && reResp.Result.Blocking.Value {
 		restriction := constants.LoginRestrictionTypeLoginNotAllowed
 		restrictionType = &restriction
-	} else if reResp.Result.NoBlocking != nil && *reResp.Result.NoBlocking {
+	} else if reResp.Result.NoBlocking != nil && reResp.Result.NoBlocking.Value {
 		restriction := constants.LoginRestrictionTypeMfaRequired
 		restrictionType = &restriction
 	}
