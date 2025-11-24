@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package ruler.v2;
 
+import "google/protobuf/wrappers.proto";
+
 option go_package = "internal/domain/proto/ruler;pb";
 
 service RulerService {
@@ -43,6 +45,6 @@ message EvaluateUserResponse {
 }
 
 message Result {
-  optional bool blocking = 1;
-  optional bool noBlocking = 2;
+  google.protobuf.BoolValue blocking = 1;
+  google.protobuf.BoolValue noBlocking = 2;
 }
