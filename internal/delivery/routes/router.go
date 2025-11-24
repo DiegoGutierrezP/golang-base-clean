@@ -94,4 +94,11 @@ func (r *Router) Setup() {
 		swaggerfiles.Handler,
 		ginSwagger.URL("/swagger-assets/swagger.yaml"),
 	))
+
+	r.Engine.StaticFile("/swagger_aws.yaml", "./cmd/docs/final_version/swagger_aws.yaml")
+
+	r.Engine.GET("/swagger_aws/*any", ginSwagger.WrapHandler(
+		swaggerfiles.Handler,
+		ginSwagger.URL("/swagger-assets/swagger_aws.yaml"),
+	))
 }
