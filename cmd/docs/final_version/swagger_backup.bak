@@ -1,21 +1,18 @@
-openapi: "3.0.1"
+openapi: 3.0.3
+
 info:
-  title: "mfa-dev-apgw-ue1"
-  version: "2025-11-24T21:58:09Z"
-  description: >-
-    API para la autenticación de usuarios y gestión de MFA (Multi-Factor Authentication).
-    Permite iniciar sesión, generar y verificar desafíos MFA, consultar y actualizar la configuración
+  title: MFA Core Authentication API
+  version: "1.0.40"
+  description: API para la autenticación de usuarios y gestión de MFA (Multi-Factor Authentication). 
+    Permite iniciar sesión, generar y verificar desafíos MFA, consultar y actualizar la configuración 
     de MFA, y gestionar dispositivos confiables asociados al usuario.
   license:
     name: Apuesta Total
 
 servers:
-  - url: "https://ndnqsb4ei7.execute-api.us-east-1.amazonaws.com/{basePath}"
+  - url: https://ndnqsb4ei7.execute-api.us-east-1.amazonaws.com/mfa-core/v1
     description: AWS Gateway
-    variables:
-      basePath:
-        default: "mfa-core"
-  - url: "http://localhost:3090/mfa-core/v1"
+  - url: http://localhost:3090/mfa-core/v1
     description: Localhost
 
 tags:
@@ -29,35 +26,13 @@ tags:
     description: Operaciones para consultar y modificar la configuración MFA del usuario.
   - name: trusted
     description: Operaciones para gestionar dispositivos confiables en MFA.
-
 paths:
-  /v1/health:
-    get:
-        responses:
-          "200":
-            description: "200 response"
-            content:
-              application/json:
-                schema:
-                  $ref: "#/components/schemas/Empty"
-        x-amazon-apigateway-integration:
-          uri: "http://internal-mfa-dev-alb-ue1-internal-1404848362.us-east-1.elb.amazonaws.com/mfa-core/v1/health"
-          connectionId: "njbbpe"
-          httpMethod: "GET"
-          responses:
-            default:
-              statusCode: "200"
-          connectionType: "VPC_LINK"
-          passthroughBehavior: "when_no_match"
-          integrationTarget: "arn:aws:elasticloadbalancing:us-east-1:767397875770:loadbalancer/app/mfa-dev-alb-ue1-internal/0cd06dac70889376"
-          type: "http"
-  /v1/auth/login:
+  /auth/login:
     post:
       tags:
         - auth
       summary: Autentica al usuario y devuelve tokens o inicia el flujo MFA.
-      description: >-
-        Procesa las credenciales del usuario junto con el captcha para validar el acceso. Si la autenticación es exitosa, retorna los tokens de sesión y la información del dispositivo. Si el usuario requiere verificación adicional, inicia el flujo MFA y devuelve las opciones disponibles para completar el desafío.
+      description: Procesa las credenciales del usuario junto con el captcha para validar el acceso. Si la autenticación es exitosa, retorna los tokens de sesión y la información del dispositivo. Si el usuario requiere verificación adicional, inicia el flujo MFA y devuelve las opciones disponibles para completar el desafío.
       parameters:
         - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
       requestBody:
@@ -142,34 +117,21 @@ paths:
                   $ref: './components/examples/errorMfaExamples.yaml#/components/examples/AuthAccessTokenGenerationFailed'
                 CalimacoApiFailed:
                   $ref: './components/examples/calimacoExamples.yaml#/components/examples/CalimacoApiFailed'
-      x-amazon-apigateway-integration:
-        uri: "http://internal-mfa-dev-alb-ue1-internal-1404848362.us-east-1.elb.amazonaws.com/mfa-core/v1/auth/login"
-        connectionId: "njbbpe"
-        httpMethod: "POST"
-        responses:
-          default:
-            statusCode: "200"
-        connectionType: "VPC_LINK"
-        passthroughBehavior: "when_no_match"
-        integrationTarget: "arn:aws:elasticloadbalancing:us-east-1:767397875770:loadbalancer/app/mfa-dev-alb-ue1-internal/0cd06dac70889376"
-        type: "http"
-
-  /v1/mfa/challenge/verify:
+  /mfa/challenge/verify:
     post:
       parameters:
         - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
       security:
         - BearerAuth: []
-      tags:
+      tags: 
         - verify
       summary: Verifica el código MFA y retorna tokens de acceso al usuario.
-      description: >-
-        Valida el otp enviado por el usuario para el challengeId correspondiente. Si la verificación es correcta, devuelve los tokens de sesión, idToken y la información del dispositivo, completando así la autenticación MFA.
+      description: Valida el otp enviado por el usuario para el challengeId correspondiente. Si la verificación es correcta, devuelve los tokens de sesión, idToken y la información del dispositivo, completando así la autenticación MFA.
       requestBody:
         required: true
         content:
           application/json:
-            schema:
+            schema: 
               $ref: '#/components/schemas/VerifyRequest'
             examples:
               verifyOtp:
@@ -229,33 +191,20 @@ paths:
                   $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaDeviceQueryFailed'
                 MfaDeviceNotFound:
                   $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaDeviceNotFound'
-      x-amazon-apigateway-integration:
-        uri: "http://internal-mfa-dev-alb-ue1-internal-1404848362.us-east-1.elb.amazonaws.com/mfa-core/v1/mfa/challenge/verify"
-        connectionId: "njbbpe"
-        httpMethod: "POST"
-        responses:
-          default:
-            statusCode: "200"
-        connectionType: "VPC_LINK"
-        passthroughBehavior: "when_no_match"
-        integrationTarget: "arn:aws:elasticloadbalancing:us-east-1:767397875770:loadbalancer/app/mfa-dev-alb-ue1-internal/0cd06dac70889376"
-        type: "http"
-
-  /v1/mfa/configuration:
+  /mfa/configuration:
     get:
       security:
         - BearerAuth: []
       tags:
         - configuration
       summary: Obtiene la configuración MFA actual del usuario.
-      description: >-
-        Retorna el estado de MFA del usuario indicando si está activada y si se sugiere habilitarla, permitiendo al cliente ajustar la experiencia de autenticación según la configuración disponible.
+      description: Retorna el estado de MFA del usuario indicando si está activada y si se sugiere habilitarla, permitiendo al cliente ajustar la experiencia de autenticación según la configuración disponible.
       parameters:
         - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
       responses:
-        "200":
+        "200": 
           description: Obtencion correcta
-          content:
+          content: 
             application/json:
               schema:
                 $ref: './components/schemas/generalResponse.yaml#/components/examples/SuccessResponse'
@@ -271,33 +220,20 @@ paths:
               examples:
                 AuthUserNotAuthenticated:
                   $ref: './components/examples/errorAuthExamples.yaml#/components/examples/AuthUserNotAuthenticated'
-      x-amazon-apigateway-integration:
-        uri: "http://internal-mfa-dev-alb-ue1-internal-1404848362.us-east-1.elb.amazonaws.com/mfa-core/v1/mfa/configuration"
-        connectionId: "njbbpe"
-        httpMethod: "GET"
-        responses:
-          default:
-            statusCode: "200"
-        connectionType: "VPC_LINK"
-        passthroughBehavior: "when_no_match"
-        integrationTarget: "arn:aws:elasticloadbalancing:us-east-1:767397875770:loadbalancer/app/mfa-dev-alb-ue1-internal/0cd06dac70889376"
-        type: "http"
-
     patch:
       security:
         - BearerAuth: []
       tags:
         - configuration
       summary: Activa o desactiva MFA para el usuario.
-      description: >-
-        Actualiza la configuración MFA del usuario según la solicitud. Permite activar MFA o desactivarlo, incluyendo la opción de sugerir o no su activación futura. Retorna un mensaje de confirmación indicando que la configuración se actualizó correctamente.
+      description: Actualiza la configuración MFA del usuario según la solicitud. Permite activar MFA o desactivarlo, incluyendo la opción de sugerir o no su activación futura. Retorna un mensaje de confirmación indicando que la configuración se actualizó correctamente.
       parameters:
         - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
       requestBody:
         required: true
         content:
           application/json:
-            schema:
+            schema: 
               $ref: '#/components/schemas/AuthLoginRequest'
             examples:
               activate sample:
@@ -310,34 +246,22 @@ paths:
       responses:
         "200":
           description: Configuracion correcta
-          content:
+          content:  
             application/json:
-              schema:
+              schema: 
                 $ref: '#/components/schemas/AuthLoginRequest'
               examples:
                 successsConfig:
                   $ref: './components/examples/mfaExamples.yaml#/components/examples/successConfig'
-      x-amazon-apigateway-integration:
-        uri: "http://internal-mfa-dev-alb-ue1-internal-1404848362.us-east-1.elb.amazonaws.com/mfa-core/v1/mfa/configuration"
-        connectionId: "njbbpe"
-        httpMethod: "PATCH"
-        responses:
-          default:
-            statusCode: "200"
-        connectionType: "VPC_LINK"
-        passthroughBehavior: "when_no_match"
-        integrationTarget: "arn:aws:elasticloadbalancing:us-east-1:767397875770:loadbalancer/app/mfa-dev-alb-ue1-internal/0cd06dac70889376"
-        type: "http"
-
-  /v1/mfa/devices/trusted:
+  /mfa/devices/trusted:
     patch:
+    
       security:
         - BearerAuth: []
       tags:
-        - trusted
+      - trusted
       summary: Marca o desmarca un dispositivo como confiable para MFA.
-      description: >-
-        Actualiza el estado de confianza de un dispositivo asociado al usuario. Permite activar o desactivar la confianza de un dispositivo, de modo que se pueda omitir MFA en futuros accesos desde dicho dispositivo. Retorna un mensaje confirmando la actualización exitosa.
+      description: Actualiza el estado de confianza de un dispositivo asociado al usuario. Permite activar o desactivar la confianza de un dispositivo, de modo que se pueda omitir MFA en futuros accesos desde dicho dispositivo. Retorna un mensaje confirmando la actualización exitosa.
       parameters:
         - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
       requestBody:
@@ -352,7 +276,7 @@ paths:
                   deviceId: ec1bbe4b-5b64-4a2e-87bf-8dad81ada13c
                   trusted: true
               Desactivar dispositivo de confianza:
-                value:
+                value: 
                   deviceId: ec1bbe4b-5b64-4a2e-87bf-8dad81ada13c
                   trusted: false
       responses:
@@ -365,27 +289,15 @@ paths:
               examples:
                 successTrustedConfig:
                   $ref: './components/examples/mfaExamples.yaml#/components/examples/successTrustedConfig'
-      x-amazon-apigateway-integration:
-        uri: "http://internal-mfa-dev-alb-ue1-internal-1404848362.us-east-1.elb.amazonaws.com/mfa-core/v1/mfa/devices/trusted"
-        connectionId: "njbbpe"
-        httpMethod: "PATCH"
-        responses:
-          default:
-            statusCode: "200"
-        connectionType: "VPC_LINK"
-        passthroughBehavior: "when_no_match"
-        integrationTarget: "arn:aws:elasticloadbalancing:us-east-1:767397875770:loadbalancer/app/mfa-dev-alb-ue1-internal/0cd06dac70889376"
-        type: "http"
-
-  /v1/mfa/challenge:
+  /mfa/challenge:
     post:
+    
       security:
         - BearerAuth: []
       tags:
-        - challenge
+      - challenge
       summary: Genera un nuevo desafío MFA y envía el código al usuario.
-      description: >-
-        Crea un desafío MFA basado en el tipo solicitado y el método de entrega seleccionado (email, SMS, etc.). Usa el idToken para validar al usuario y retorna el challengeId, método de envío, destino y tiempo de expiración del código.
+      description: Crea un desafío MFA basado en el tipo solicitado y el método de entrega seleccionado (email, SMS, etc.). Usa el idToken para validar al usuario y retorna el challengeId, método de envío, destino y tiempo de expiración del código.
       parameters:
         - $ref: './components/parameters/headersParameters.yaml#/components/parameters/DeviceIdHeader'
       requestBody:
@@ -399,7 +311,7 @@ paths:
                 value:
                   type: login
                   deliveryMethod: email
-                  idToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                  idToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjYWxpbWFjb1VzZXIiOnsiYWRkcmVzcyI6ImF2IGxhcyB0dWxpcGFuZXMgMTIzMTIzIiwiYWZmaWxpYXRlIjpudWxsLCJhbGlhcyI6IkRJRUdPLkdVVElFUlJFWkBBUFVFU1RBVE9UQUwuQ09NIiwiY2l0eSI6IjA1IiwiY2l0eU5hbWUiOiJKRUJFUk9TIiwiY2xpZW50X2RldmljZSI6IiIsImNvbXBhbnkiOiJBVFAiLCJjb3VudHJ5IjoiUEUiLCJjb3VudHJ5TmFtZSI6IlBlcnUiLCJjdXJyZW5jeSI6IlBFTiIsImRiIjoxLCJlbWFpbCI6IkRJRUdPLkdVVElFUlJFWkBBUFVFU1RBVE9UQUwuQ09NIiwiZmFjZWJvb2tfaWQiOm51bGwsImZpcnN0TmFtZSI6IkRJRUdPIENBUkxPUyIsImdlbmRlciI6Ik1BTEUiLCJnb29nbGVfaWQiOm51bGwsImlwX2xvZ2luX2Vycm9ycyI6MCwibGFzdExvZ2luIjoiMjAyNS0xMS0wNCAxNzoyMToyNCIsImxhc3ROYW1lIjoiR1VUSUVSUkVaIFBJTkVEQSIsIm1vYmlsZSI6Ijk4ODg3Njc3NyIsIm5hdGlvbmFsX2lkIjoiNzE3OTMwNzgiLCJuYXRpb25hbF9pZF90eXBlIjoiIiwibmF0aW9uYWxpdHkiOiJQRSIsIm90cCI6bnVsbCwicHJvbW90aW9uX2Nob2ljZSI6IiIsInByb3ZpbmNlIjoiMDIiLCJwcm92aW5jZU5hbWUiOiJBTFRPIEFNQVpPTkFTIiwic2Vzc2lvbiI6IiIsInN0YXRlIjoiMTUiLCJzdGF0ZU5hbWUiOiJMT1JFVE8iLCJzdGF0dXMiOiIiLCJ1c2VyIjoxMDAxOTQyODcwfSwiZXhwIjoxNzYyMjgwNTIyLCJpYXQiOjE3NjIyNzY5MjIsInN1YiI6M30.yN2Zn0_PZfTA9VVjpWQc8-lJ1M8AkrKTxRgMZeVLB5g
       responses:
         "200":
           description: Challenge generado correctamente
@@ -414,7 +326,7 @@ paths:
           description: Error de requerimiento
           content:
             application/json:
-              schema:
+              schema: 
                 $ref: './components/schemas/generalResponse.yaml#/components/examples/ErrorResponse'
               examples:
                 MfaChallengeMissingMethod:
@@ -438,20 +350,11 @@ paths:
                   $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeRedisSetFailed'
                 MfaChallengeSendFailed:
                   $ref: './components/examples/errorMfaExamples.yaml#/components/examples/MfaChallengeSendFailed'
-      x-amazon-apigateway-integration:
-        uri: "http://internal-mfa-dev-alb-ue1-internal-1404848362.us-east-1.elb.amazonaws.com/mfa-core/v1/mfa/challenge"
-        connectionId: "njbbpe"
-        httpMethod: "POST"
-        responses:
-          default:
-            statusCode: "200"
-        connectionType: "VPC_LINK"
-        passthroughBehavior: "when_no_match"
-        integrationTarget: "arn:aws:elasticloadbalancing:us-east-1:767397875770:loadbalancer/app/mfa-dev-alb-ue1-internal/0cd06dac70889376"
-        type: "http"
+
+
+
 
 components:
-
   securitySchemes:
     BearerAuth:
       type: http
@@ -459,9 +362,6 @@ components:
       bearerFormat: JWT
 
   schemas:
-    Empty:
-      title: "Empty Schema"
-      type: "object"
     AuthLoginRequest:
       type: object
       properties:
@@ -478,7 +378,9 @@ components:
         - alias
         - password
         - captcha
-
+    
+    
+    
     VerifyRequest:
       type: object
       properties:
