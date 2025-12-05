@@ -3,7 +3,9 @@ package appcode
 type AppCode string
 
 const (
-	InvalidRequestFormat AppCode = "GEN_4022"
+	InvalidRequestFormat      AppCode = "GEN_4022"
+	NotAuthorized             AppCode = "GEN_4001"
+	NotAuthorizedInvalidToken AppCode = "GEN_4002"
 
 	// ===== AUTHENTICATION =====
 	AuthLoginNotAllowed      AppCode = "AUTH_4010"
