@@ -9,8 +9,6 @@ import (
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
-	swaggerfiles "github.com/swaggo/files"
-	ginSwagger "github.com/swaggo/gin-swagger"
 	"go.uber.org/dig"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -87,11 +85,6 @@ func (r *Router) Setup() {
 	r.AuthRouter.Register(basePath)
 	r.MfaRouter.Register(basePath)
 
-	r.Engine.Static("/swagger-assets", "./cmd/docs/final_version")
-	r.Engine.StaticFile("/swagger.yaml", "./cmd/docs/final_version/swagger.yaml")
+	RegisterSwaggerRoutes(r.Engine)
 
-	r.Engine.GET("/swagger/*any", ginSwagger.WrapHandler(
-		swaggerfiles.Handler,
-		ginSwagger.URL("/swagger-assets/swagger.yaml"),
-	))
 }
