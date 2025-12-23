@@ -70,6 +70,7 @@ func ApiLogger(logger *zap.Logger, db *gorm.DB) gin.HandlerFunc {
 			zap.String("ip", ip),
 			zap.String("method", c.Request.Method),
 			zap.String("path", c.Request.URL.Path),
+			zap.String("authorization", c.Request.Header.Get("Authorization")),
 			zap.ByteString("request", bodyRequest),
 			zap.ByteString("response", bodyResponse),
 			zap.Int64p("userId", userId),
